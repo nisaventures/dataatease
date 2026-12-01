@@ -54,6 +54,27 @@ class Company extends Model
         return $this->hasMany(ClientUser::class);
     }
 
+    public function bundles(): HasMany
+    {
+        return $this->hasMany(Bundle::class);
+    }
+
+    public function clientPrices(): HasMany
+    {
+        return $this->hasMany(ClientPrice::class);
+    }
+
+    public function formTemplates(): HasMany
+    {
+        return $this->hasMany(FormTemplate::class);
+    }
+
+    /** Active users count against the client's user limit. */
+    public function hasRoomForUser(): bool
+    {
+        return $this->users()->where('is_active', true)->count() < $this->max_users;
+    }
+
     public function country(): BelongsTo
     {
         return $this->belongsTo(Country::class, 'country_code', 'code');

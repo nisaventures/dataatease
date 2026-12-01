@@ -1,0 +1,108 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Concerns\Auditable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+/**
+ * An applicant form for a country (optionally a state or a single client).
+ * Pages are edited as a draft; publishing freezes them into a version.
+ * Applications always stay on the version they started with.
+ */
+class FormTemplate extends Model
+{
+    use Auditable, SoftDeletes;
+
+    protected $fillable = ['name', 'country_code', 'state', 'company_id', 'is_default', 'is_active'];
+
+    protected function casts(): array
+    {
+        return ['is_default' => 'boolean', 'is_active' => 'boolean'];
+    }
+
+    public function pages(): HasMany
+    {
+        return $this->hasMany(FormPage::class)->orderBy('sort');
+    }
+
+    public function versions(): HasMany
+    {
+        return $this->hasMany(FormTemplateVersion::class)->orderByDesc('version');
+    }
+
+    public function latestVersion(): HasOne
+    {
+        return $this->hasOne(FormTemplateVersion::class)->latestOfMany('version');
+    }
+
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
+
+    public function country(): BelongsTo
+    {
+        return $this->belongsTo(Country::class, 'country_code', 'code');
+    }
+
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->where('is_active', true);
+    }
+
+    public function locationLabel(): string
+    {
+        return collect([
+            $this->country?->name ?? $this->country_code,
+            $this->state,
+            $this->company?->name,
+        ])->filter()->implode(' · ');
+    }
+
+    /** Re-number pages 10, 20, 30… after a move. */
+    public function renumberPages(): void
+    {
+        $this->pages()->get()->values()->each(fn (FormPage $page, int $i) => $page->sort !== ($i + 1) * 10
+            ? $page->update(['sort' => ($i + 1) * 10])
+            : null);
+    }
+
+    /** Whether the draft differs from the latest published version. */
+    public function hasUnpublishedChanges(): bool
+    {
+        $latest = $this->latestVersion;
+
+        return ! $latest || $latest->pages !== $this->snapshotPages(withConsentText: false);
+    }
+
+    /**
+     * Snapshot of the draft pages. With consent text, the snapshot also
+     * freezes the current wording (and version number) of each consent.
+     */
+    public function snapshotPages(bool $withConsentText = true): array
+    {
+        return $this->pages()->with('consentDocument.currentVersion')->get()->map(function (FormPage $page) use ($withConsentText) {
+            $data = $page->only(['key', 'type', 'title', 'body', 'section_key', 'settings', 'applicant_only', 'is_required', 'sort']);
+            $data['consent_document_id'] = $page->consent_document_id;
+
+            if ($withConsentText && $page->consentDocument) {
+                $current = $page->consentDocument->currentVersion;
+                $data['consent'] = [
+                    'key' => $page->consentDocument->key,
+                    'title' => $page->consentDocument->title,
+                    'version_id' => $current?->id,
+                    'version' => $current?->version,
+                    'body' => $current?->body,
+                ];
+            }
+
+            return $data;
+        })->all();
+    }
+}

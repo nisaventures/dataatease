@@ -10,7 +10,10 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         Audit::withoutAuditing(function () {
-            $this->call([CountrySeeder::class, RoleSeeder::class]);
+            $this->call([
+                CountrySeeder::class, RoleSeeder::class, ConsentDocumentSeeder::class,
+                ProductCatalogSeeder::class, DefaultFormTemplateSeeder::class, HolidaySeeder::class,
+            ]);
 
             if (app()->environment(['local', 'testing', 'demo'])) {
                 $this->call(DemoSeeder::class);

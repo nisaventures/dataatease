@@ -3,8 +3,19 @@
 namespace App\Providers;
 
 use App\Models\AuditLog;
+use App\Models\Bundle;
+use App\Models\ClientPrice;
 use App\Models\ClientUser;
 use App\Models\Company;
+use App\Models\ConsentDocument;
+use App\Models\ConsentDocumentVersion;
+use App\Models\FormPage;
+use App\Models\FormTemplate;
+use App\Models\FormTemplateVersion;
+use App\Models\Holiday;
+use App\Models\Product;
+use App\Models\ProductRequirement;
+use App\Models\ProductResultField;
 use App\Models\StaffUser;
 use App\Subscribers\RecordAuthenticationEvents;
 use Illuminate\Auth\Notifications\ResetPassword;
@@ -33,6 +44,17 @@ class AppServiceProvider extends ServiceProvider
             'client_user' => ClientUser::class,
             'company' => Company::class,
             'audit_log' => AuditLog::class,
+            'product' => Product::class,
+            'product_requirement' => ProductRequirement::class,
+            'product_result_field' => ProductResultField::class,
+            'consent_document' => ConsentDocument::class,
+            'consent_document_version' => ConsentDocumentVersion::class,
+            'client_price' => ClientPrice::class,
+            'bundle' => Bundle::class,
+            'form_template' => FormTemplate::class,
+            'form_page' => FormPage::class,
+            'form_template_version' => FormTemplateVersion::class,
+            'holiday' => Holiday::class,
         ]);
 
         // Catch lazy-loading and silently discarded attributes during development.
