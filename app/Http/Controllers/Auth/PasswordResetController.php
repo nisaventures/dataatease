@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Services\AccountInvitations;
 use App\Support\Audit;
 use App\Support\AuthArea;
 use Illuminate\Auth\Events\PasswordReset;
@@ -29,7 +30,11 @@ class PasswordResetController extends Controller
         $area = AuthArea::make($request->route('area'));
         $request->validate(['email' => ['required', 'email', 'max:255']]);
 
-        Password::broker($area->broker)->sendResetLink(['email' => mb_strtolower($request->input('email'))]);
+        try {
+            Password::broker($area->broker)->sendResetLink(['email' => mb_strtolower($request->input('email'))]);
+        } catch (\Throwable $e) {
+            report($e); // the response must not reveal whether the account exists or mail failed
+        }
 
         return back()->with('status', 'If that email address has an account, a link to reset the password has been sent.');
     }
@@ -40,6 +45,7 @@ class PasswordResetController extends Controller
             'area' => AuthArea::make($request->route('area')),
             'token' => $token,
             'email' => $request->query('email'),
+            'invite' => $request->boolean('invite'),
         ]);
     }
 
@@ -53,8 +59,15 @@ class PasswordResetController extends Controller
             'password' => ['required', 'confirmed', PasswordRule::defaults()],
         ]);
 
-        $status = Password::broker($area->broker)->reset(
-            $request->only('email', 'password', 'password_confirmation', 'token'),
+        // A new account that never chose a password uses its (longer) invitation link.
+        $broker = Password::broker($area->broker);
+        $user = $broker->getUser(['email' => mb_strtolower((string) $request->input('email'))]);
+        if ($user && AccountInvitations::isPendingInvitation($user)) {
+            $broker = Password::broker($area->broker.'_invites');
+        }
+
+        $status = $broker->reset(
+            ['email' => mb_strtolower((string) $request->input('email'))] + $request->only('password', 'password_confirmation', 'token'),
             function ($user, string $password) {
                 $user->forceFill([
                     'password' => $password,

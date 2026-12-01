@@ -25,6 +25,7 @@
         'Administration' => [
             ['Staff & roles', 'users', 'ops.staff.index', null, 'staff.manage'],
             ['Holidays', 'calendar', 'ops.holidays.index', null, 'settings.manage'],
+            ['Email', 'mail', 'ops.email.index', null, 'settings.manage'],
             ['Design system', 'palette', 'ops.design-system', null],
         ],
     ];
@@ -96,6 +97,12 @@
         </header>
 
         <main id="main" class="content animate-in">
+            @if (session('warning'))
+                <div class="alert alert-warning" role="alert"><x-icon name="alert" /><span>{{ session('warning') }}</span></div>
+            @endif
+            @if (($mailProblem = \App\Services\AccountInvitations::deliveryProblem()) && $staff->can('settings.manage') && ! request()->routeIs('ops.email.*'))
+                <div class="alert alert-info"><x-icon name="mail" /><span>{{ $mailProblem }} <a href="{{ route('ops.email.index') }}">Set up email</a></span></div>
+            @endif
             {{ $slot }}
         </main>
     </div>

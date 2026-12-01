@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\AuditLog;
 use App\Models\Holiday;
 use App\Models\StaffUser;
-use Illuminate\Auth\Notifications\ResetPassword;
+use App\Notifications\AccountInvitation;
 use Illuminate\Support\Facades\Notification;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -31,7 +31,7 @@ class StaffAndRolesTest extends TestCase
 
         $kim = StaffUser::where('email', 'kim@dataatease.test')->firstOrFail();
         $this->assertTrue($kim->hasRole('Operations'));
-        Notification::assertSentTo($kim, ResetPassword::class);
+        Notification::assertSentTo($kim, AccountInvitation::class);
         $this->get("/ops/staff/{$kim->id}")->assertOk();
     }
 

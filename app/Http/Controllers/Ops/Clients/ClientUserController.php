@@ -5,10 +5,10 @@ namespace App\Http\Controllers\Ops\Clients;
 use App\Http\Controllers\Controller;
 use App\Models\ClientUser;
 use App\Models\Company;
+use App\Services\AccountInvitations;
 use App\Support\Audit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -37,10 +37,11 @@ class ClientUserController extends Controller
         ]);
         $user->assignRole($data['role']);
 
-        Password::broker('client_users')->sendResetLink(['email' => $user->email]);
         Audit::event('user_invited', $user, ['role' => $data['role']]);
+        $result = app(AccountInvitations::class)->invite($user, $request->user('staff'));
 
-        return to_route('ops.clients.show', [$company, 'tab' => 'users'])->with('status', "Invitation sent to {$user->email}.");
+        return to_route('ops.clients.show', [$company, 'tab' => 'users'])
+            ->with($result['sent'] ? 'status' : 'warning', $result['sent'] ? $result['message'] : "{$user->name} was added. ".$result['message']);
     }
 
     public function update(Request $request, Company $company, ClientUser $user): RedirectResponse
@@ -65,12 +66,11 @@ class ClientUserController extends Controller
         return to_route('ops.clients.show', [$company, 'tab' => 'users'])->with('status', "{$user->name} updated.");
     }
 
-    public function sendReset(Company $company, ClientUser $user): RedirectResponse
+    public function sendReset(Request $request, Company $company, ClientUser $user): RedirectResponse
     {
-        Password::broker('client_users')->sendResetLink(['email' => $user->email]);
-        Audit::event('password_reset_sent', $user);
+        $result = app(AccountInvitations::class)->resend($user, $request->user('staff'));
 
-        return to_route('ops.clients.show', [$company, 'tab' => 'users'])->with('status', "Password reset link sent to {$user->email}.");
+        return to_route('ops.clients.show', [$company, 'tab' => 'users'])->with($result['sent'] ? 'status' : 'warning', $result['message']);
     }
 
     public function resetTwoFactor(Request $request, Company $company, ClientUser $user): RedirectResponse

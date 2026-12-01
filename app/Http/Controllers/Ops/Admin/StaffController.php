@@ -5,10 +5,10 @@ namespace App\Http\Controllers\Ops\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\StaffUser;
+use App\Services\AccountInvitations;
 use App\Support\Audit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -43,10 +43,11 @@ class StaffController extends Controller
         ]);
         $staff->assignRole($data['role']);
 
-        Password::broker('staff_users')->sendResetLink(['email' => $staff->email]);
         Audit::event('user_invited', $staff, ['role' => $data['role']]);
+        $result = app(AccountInvitations::class)->invite($staff, $request->user('staff'));
 
-        return to_route('ops.staff.index')->with('status', "Invitation sent to {$staff->email}. They set a password and two-step login on first sign-in.");
+        return to_route('ops.staff.index')
+            ->with($result['sent'] ? 'status' : 'warning', $result['sent'] ? $result['message'] : "{$staff->name} was added. ".$result['message']);
     }
 
     public function edit(StaffUser $staff): View
@@ -97,12 +98,11 @@ class StaffController extends Controller
         return to_route('ops.staff.edit', $staff)->with('status', "{$staff->name} saved.");
     }
 
-    public function sendReset(StaffUser $staff): RedirectResponse
+    public function sendReset(Request $request, StaffUser $staff): RedirectResponse
     {
-        Password::broker('staff_users')->sendResetLink(['email' => $staff->email]);
-        Audit::event('password_reset_sent', $staff);
+        $result = app(AccountInvitations::class)->resend($staff, $request->user('staff'));
 
-        return back()->with('status', "Password reset link sent to {$staff->email}.");
+        return back()->with($result['sent'] ? 'status' : 'warning', $result['message']);
     }
 
     public function resetTwoFactor(Request $request, StaffUser $staff): RedirectResponse

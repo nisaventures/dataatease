@@ -114,6 +114,21 @@ return [
             'expire' => 30,
             'throttle' => 60,
         ],
+
+        // Invitations for new accounts: same token tables, longer validity (72 hours).
+        'client_users_invites' => [
+            'provider' => 'client_users',
+            'table' => 'password_reset_tokens',
+            'expire' => 4320,
+            'throttle' => 0,
+        ],
+
+        'staff_users_invites' => [
+            'provider' => 'staff_users',
+            'table' => 'staff_password_reset_tokens',
+            'expire' => 4320,
+            'throttle' => 0,
+        ],
     ],
 
     /*

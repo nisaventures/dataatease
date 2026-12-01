@@ -7,9 +7,9 @@ use App\Models\AuditLog;
 use App\Models\ClientUser;
 use App\Models\Company;
 use App\Models\Product;
+use App\Notifications\AccountInvitation;
 use Database\Seeders\ConsentDocumentSeeder;
 use Database\Seeders\ProductCatalogSeeder;
-use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
@@ -58,7 +58,7 @@ class ClientsModuleTest extends TestCase
             ->assertRedirect();
         $user = ClientUser::where('email', 'ann@example.com')->firstOrFail();
         $this->assertTrue($user->hasRole('Client Administrator'));
-        Notification::assertSentTo($user, ResetPassword::class);
+        Notification::assertSentTo($user, AccountInvitation::class);
 
         // The limit of one active user is reached.
         $this->post("/ops/clients/{$company->id}/users", ['name' => 'Bob', 'email' => 'bob@example.com', 'role' => 'Client Manager'])
