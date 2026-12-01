@@ -6,7 +6,7 @@ Each part is built on its own branch (`part-N-name`), reviewed and approved by D
 |---|---|---|
 | **1. Foundation** ✅ | Laravel project and environment configuration; core database; staff and client accounts on separate guards; sign-in with two-step login (mandatory for staff) and recovery codes; password reset; roles and permissions; append-only audit history; security headers; Liquid Glass design system; Operations, Client Portal, Applicant and sign-in layouts; tests | Security & compliance, OP-22, OP-23, AX-13, design standards |
 | **2. Configuration Studio** ✅ | Client management (Client Settings workspace, "View as client"), client users, staff and roles, product catalogue (requirements, result forms, consents), applicant form builder with versioned templates and consent texts, price lists, bundles, holiday calendar | OP-19–OP-22, 9.1, 9.2, BL-01, BL-12 |
-| **3. Applicant experience** | Secure expiring invitations, dynamic form from template + products, consent and e-signature, signed release for on-behalf entry, uploads, address autocomplete (Geoapify) and ZIP lookup, employment form rules, save and resume | AX-01–AX-14, CP-05a/b |
+| **3. Applicant experience** ✅ | Secure expiring invitations, dynamic form from template + products, consent and e-signature, signed release for on-behalf entry, uploads, address autocomplete (Geoapify) and ZIP lookup, employment form rules, save and resume | AX-01–AX-14, CP-05a/b |
 | **4. Client Portal** | New order, bulk upload, edit while Requested, order tracking with completed results, downloads, team management, company profile | CP-01–CP-16 |
 | **5. Operations Console** | Work queues, assignment, case workspace, result entry with two save actions, verifications, corrections and reopening, add or remove searches, business-day counter, staff attribution, notes and messages | OP-01–OP-18, OP-14a, OP-23a |
 | **6. Reports** | Report design (sample for approval first), automatic per-search and full PDFs, manual upload backup, secure downloads | RP-01–RP-08 |
@@ -26,3 +26,16 @@ Each part is built on its own branch (`part-N-name`), reviewed and approved by D
 - **Consent texts** (`/ops/consents`): versioned wording; starting texts are marked as drafts to be replaced with counsel-approved wording.
 
 Not yet used by the rest of the system (arrives later): the applicant form renders templates in Part 3; orders use products, bundles and prices in Part 4; the business-day counter uses holidays in Part 5.
+
+## Part 3 – what was delivered
+
+- **Ordering (minimum, completed in Part 4):** Client Portal → New order: applicant name and email, a package (bundle) and/or individual searches, and who completes the form (email the applicant, or fill in on their behalf). Prices are copied onto the order. Orders list, order page with status, searches, submitted answers (SSN masked), consents, documents and history. Resend invitation (older links stop working).
+- **Secure invitation links:** 48-character random token, only its SHA-256 hash stored, valid 14 days (`APPLICANT_INVITATION_DAYS`), replaced on resend, closed once submitted.
+- **Dynamic applicant form:** pages come from the published form version of the client (or the country default); "Sections required by ordered products" expands to one page per section with the strictest rules of all ordered products; state-specific pages (e.g. California notice) appear only for residents of that state; CA/MN/OK free-copy request.
+- **Consents and e-signature:** each acceptance stores the exact consent version, a hash of the text shown, time, IP and browser; the signature is the typed full name, checked against the applicant's name. Consents are immutable.
+- **On behalf of the applicant:** applicant-only pages (e-signature) are replaced by a mandatory upload of the authorization signed by the applicant, plus a confirmation.
+- **Employment rules:** no franchise or military fields; "I currently work here" can be ticked and unticked (end date and reason for leaving appear again).
+- **Addresses:** ZIP → city/state from a built-in US table (GeoNames, CC BY 4.0, ~41,000 ZIP codes); address autocomplete through Geoapify, proxied by the server so the key is never sent to browsers (`GEOAPIFY_API_KEY`; without a key, addresses are typed manually). No previous-address page.
+- **Uploads:** photo ID and supporting documents (JPG, PNG, HEIC, WEBP, PDF, 10 MB) on the private disk, downloadable only by users of the same client.
+- **Save and resume:** every page is saved when completed; the applicant can close the form and continue with the same link.
+- **Privacy:** date of birth, national ID and every section answer are encrypted in the database and never written to the audit history in clear text. Answers as submitted are kept in `original_data` for later staff corrections (Part 5).

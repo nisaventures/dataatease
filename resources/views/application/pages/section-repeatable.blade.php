@@ -1,12 +1,12 @@
-@php $schema = $page->schema(); $need = max($page->minEntries, 1); @endphp
+@php $schema = $page->schema(); $need = max($page->minEntries, 1); $noun = config("screening.sections.{$page->section}.entry", 'entry'); @endphp
 <p class="small">
     @if ($page->yearsHistory) Cover at least the last <strong>{{ $page->yearsHistory }} years</strong>. @endif
-    Add at least <strong>{{ $need }}</strong>{{ $page->maxEntries ? ', up to '.$page->maxEntries : '' }}.
+    Add at least <strong>{{ $need }} {{ str($noun)->plural($need) }}</strong>{{ $page->maxEntries ? ', up to '.$page->maxEntries : '' }}.
 </p>
 
 @if (! empty($entryMode))
     <section class="card mt-2">
-        <div class="card-header"><h3>{{ $editing ? 'Edit' : 'Add' }} {{ str($schema->label())->singular()->lower() }}</h3></div>
+        <div class="card-header"><h3>{{ $editing ? 'Edit' : 'Add' }} {{ $noun }}</h3></div>
         <form method="POST" action="{{ $editing ? $ctx->route('entries.update', ['page' => $page->key, 'entry' => $editing->id]) : $ctx->route('entries.store', ['page' => $page->key]) }}" novalidate>
             @csrf @if ($editing) @method('PUT') @endif
             <div class="card-body">@include('application._fields', ['schema' => $schema])</div>
@@ -37,7 +37,7 @@
         @endforelse
     </ul>
     @if (! $page->maxEntries || $entries->count() < $page->maxEntries)
-        <a href="{{ $ctx->route('page', ['page' => $page->key, 'entry' => 'new']) }}" class="btn mt-2"><x-icon name="plus" /> Add {{ str($schema->label())->singular()->lower() }}</a>
+        <a href="{{ $ctx->route('page', ['page' => $page->key, 'entry' => 'new']) }}" class="btn mt-2"><x-icon name="plus" /> Add {{ $entries->isEmpty() ? '' : 'another ' }}{{ $noun }}</a>
     @endif
     @error('entries')<p class="field-error mt-2">{{ $message }}</p>@enderror
 

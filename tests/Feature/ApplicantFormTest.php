@@ -86,6 +86,7 @@ class ApplicantFormTest extends TestCase
         $this->get('/apply/form/review')->assertRedirect('/apply/form/welcome');
 
         $this->post('/apply/form/welcome')->assertRedirect('/apply/form/personal_details');
+        $this->get('/apply/form/personal_details')->assertOk()->assertSee('id="f-first_name"', false)->assertDontSee('<x-field', false);
         $this->post('/apply/form/personal_details', $this->identity(['national_id' => '12-34']))->assertSessionHasErrors('national_id');
         $this->post('/apply/form/personal_details', $this->identity())->assertRedirect('/apply/form/current_address');
         $this->post('/apply/form/current_address', $this->address('Georgia'))->assertRedirect('/apply/form/fcra_disclosure');
@@ -100,6 +101,7 @@ class ApplicantFormTest extends TestCase
 
         // Employment: at least one entry; "currently working" makes the end date optional, unticking needs it again.
         $this->post('/apply/form/section_employment')->assertSessionHasErrors('entries');
+        $this->get('/apply/form/section_employment?entry=new')->assertOk()->assertSee('id="f-employer"', false)->assertSee('data-show-when="is_current|!=|1"', false)->assertDontSee('<x-field', false);
         $job = ['employer' => 'Acme', 'position' => 'Nurse', 'city' => 'Atlanta', 'country_code' => 'US', 'start' => '2020-01', 'may_contact' => 'yes'];
         $this->post('/apply/form/section_employment/entries', $job + ['is_current' => '0'])->assertSessionHasErrors('end');
         $this->post('/apply/form/section_employment/entries', $job + ['is_current' => '1', 'end' => '2019-01'])->assertSessionHasNoErrors();

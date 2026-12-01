@@ -59,7 +59,7 @@
         @php $type = ['month' => 'month', 'date' => 'date', 'email' => 'email', 'tel' => 'tel', 'number' => 'number'][$field['type']] ?? 'text'; @endphp
         <x-field :name="$key" :label="$field['label']" :type="$type" :value="$value" :id="$id" :required="$required" :hint="$field['hint'] ?? ($type === 'month' ? 'Month and year (YYYY-MM).' : null)"
                  autocomplete="{{ $field['autocomplete'] ?? 'off' }}" :data-address-part="$addressPart"
-                 @if ($type === 'month') placeholder="YYYY-MM" @endif
-                 @if ($type === 'number') min="{{ $field['min'] ?? 0 }}" max="{{ $field['max'] ?? 9999 }}" @endif />
+                 :placeholder="$type === 'month' ? 'YYYY-MM' : null"
+                 :min="$type === 'number' ? ($field['min'] ?? 0) : null" :max="$type === 'number' ? ($field['max'] ?? 9999) : null" />
 @endswitch
 </div>

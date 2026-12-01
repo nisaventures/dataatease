@@ -32,13 +32,13 @@ return [
     'sections' => [
         'identity' => ['label' => 'Personal details', 'repeatable' => false, 'description' => 'Legal name, date of birth, phone, email and national ID (SSN in the US).'],
         'address' => ['label' => 'Current address', 'repeatable' => false, 'description' => 'Current residential address with autocomplete and ZIP lookup.'],
-        'address_history' => ['label' => 'Address history', 'repeatable' => true, 'description' => 'Previous addresses covering a number of years.'],
-        'employment' => ['label' => 'Employment history', 'repeatable' => true, 'description' => 'Employers, dates, position, contact permission.'],
-        'education' => ['label' => 'Education', 'repeatable' => true, 'description' => 'Institutions, degrees and graduation dates.'],
-        'reference' => ['label' => 'Professional references', 'repeatable' => true, 'description' => 'Name, relationship, phone, email and company.'],
-        'licence' => ['label' => 'Professional licences', 'repeatable' => true, 'description' => 'Licence number, type, issuing state and agency.'],
+        'address_history' => ['entry' => 'previous address', 'label' => 'Address history', 'repeatable' => true, 'description' => 'Previous addresses covering a number of years.'],
+        'employment' => ['entry' => 'employer', 'label' => 'Employment history', 'repeatable' => true, 'description' => 'Employers, dates, position, contact permission.'],
+        'education' => ['entry' => 'school', 'label' => 'Education', 'repeatable' => true, 'description' => 'Institutions, degrees and graduation dates.'],
+        'reference' => ['entry' => 'reference', 'label' => 'Professional references', 'repeatable' => true, 'description' => 'Name, relationship, phone, email and company.'],
+        'licence' => ['entry' => 'licence', 'label' => 'Professional licences', 'repeatable' => true, 'description' => 'Licence number, type, issuing state and agency.'],
         'driver_licence' => ['label' => "Driver's licence (MVR)", 'repeatable' => false, 'description' => 'Licence number and issuing state.'],
-        'documents' => ['label' => 'Identity documents', 'repeatable' => true, 'description' => 'Photo ID and supporting documents.'],
+        'documents' => ['entry' => 'document', 'label' => 'Identity documents', 'repeatable' => true, 'description' => 'Photo ID and supporting documents.'],
     ],
 
     /* Field types available in product result forms. */
