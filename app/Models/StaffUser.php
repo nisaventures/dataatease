@@ -1,0 +1,54 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Concerns\Auditable;
+use App\Models\Concerns\HasTwoFactorAuthentication;
+use Database\Factories\StaffUserFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Spatie\Permission\Traits\HasRoles;
+
+/**
+ * Data@Ease internal staff ("Super Admin") using the Operations Console.
+ * Two-step login is mandatory for every staff account.
+ */
+class StaffUser extends Authenticatable
+{
+    /** @use HasFactory<StaffUserFactory> */
+    use Auditable, HasFactory, HasRoles, HasTwoFactorAuthentication, Notifiable, SoftDeletes;
+
+    protected string $guard_name = 'staff';
+
+    protected $fillable = ['name', 'email', 'phone', 'password', 'is_active'];
+
+    protected $hidden = ['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'];
+
+    protected function casts(): array
+    {
+        return [
+            'password' => 'hashed',
+            'is_active' => 'boolean',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_recovery_codes' => 'encrypted',
+            'two_factor_confirmed_at' => 'datetime',
+            'last_login_at' => 'datetime',
+            'password_changed_at' => 'datetime',
+        ];
+    }
+
+    public function requiresTwoFactor(): bool
+    {
+        return true;
+    }
+
+    public function initials(): string
+    {
+        return collect(explode(' ', trim($this->name)))
+            ->filter()->take(2)
+            ->map(fn ($part) => mb_strtoupper(mb_substr($part, 0, 1)))
+            ->implode('');
+    }
+}

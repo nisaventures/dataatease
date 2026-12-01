@@ -1,0 +1,69 @@
+<?php
+
+namespace App\Providers;
+
+use App\Models\AuditLog;
+use App\Models\ClientUser;
+use App\Models\Company;
+use App\Models\StaffUser;
+use App\Subscribers\RecordAuthenticationEvents;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
+
+class AppServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        //
+    }
+
+    public function boot(): void
+    {
+        // Stable names stored in polymorphic columns (audit log, roles).
+        Relation::enforceMorphMap([
+            'staff_user' => StaffUser::class,
+            'client_user' => ClientUser::class,
+            'company' => Company::class,
+            'audit_log' => AuditLog::class,
+        ]);
+
+        // Catch lazy-loading and silently discarded attributes during development.
+        Model::shouldBeStrict(! $this->app->isProduction());
+
+        // Staff with the Owner role have every permission.
+        Gate::before(function ($user) {
+            return $user instanceof StaffUser && $user->hasRole('Owner', 'staff') ? true : null;
+        });
+
+        Password::defaults(fn () => Password::min(12)->mixedCase()->numbers()->symbols()->uncompromised(
+            $this->app->isProduction() ? 0 : PHP_INT_MAX
+        ));
+
+        RateLimiter::for('login', function (Request $request) {
+            $key = mb_strtolower((string) $request->input('email')).'|'.$request->ip();
+
+            return [Limit::perMinute(5)->by($key), Limit::perMinute(30)->by($request->ip())];
+        });
+
+        RateLimiter::for('two-factor', function (Request $request) {
+            return Limit::perMinute(5)->by($request->session()->getId());
+        });
+
+        Event::subscribe(RecordAuthenticationEvents::class);
+
+        // Password reset links point to the sign-in area the account belongs to.
+        ResetPassword::createUrlUsing(function ($user, string $token) {
+            $area = $user instanceof StaffUser ? 'ops' : 'portal';
+
+            return route("{$area}.password.reset", ['token' => $token, 'email' => $user->email]);
+        });
+    }
+}

@@ -1,0 +1,76 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Concerns\Auditable;
+use Database\Factories\CompanyFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
+
+/**
+ * A client company that orders background checks.
+ */
+class Company extends Model
+{
+    /** @use HasFactory<CompanyFactory> */
+    use Auditable, HasFactory, SoftDeletes;
+
+    protected $fillable = [
+        'name', 'legal_name', 'email', 'phone',
+        'address_line1', 'address_line2', 'city', 'state', 'postal_code', 'country_code',
+        'tax_id', 'status', 'max_users', 'require_two_factor', 'settings',
+    ];
+
+    /** Default per-client settings (managed in the Client Settings workspace). */
+    public const DEFAULT_SETTINGS = [
+        'notify_report_reopened' => false,
+        'notify_search_completed' => true,
+        'notify_order_completed' => true,
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'settings' => 'array',
+            'require_two_factor' => 'boolean',
+            'max_users' => 'integer',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (Company $company) {
+            $company->uuid ??= (string) Str::uuid();
+            $company->settings = array_merge(self::DEFAULT_SETTINGS, $company->settings ?? []);
+        });
+    }
+
+    public function users(): HasMany
+    {
+        return $this->hasMany(ClientUser::class);
+    }
+
+    public function country(): BelongsTo
+    {
+        return $this->belongsTo(Country::class, 'country_code', 'code');
+    }
+
+    public function setting(string $key, mixed $default = null): mixed
+    {
+        return data_get($this->settings, $key, self::DEFAULT_SETTINGS[$key] ?? $default);
+    }
+
+    public function auditCompanyId(): ?int
+    {
+        return $this->getKey();
+    }
+
+    public function isActive(): bool
+    {
+        return $this->status === 'active';
+    }
+}

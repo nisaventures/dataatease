@@ -1,0 +1,53 @@
+# Architecture
+
+## Overview
+
+One Laravel application serves three experiences:
+
+```
+                 ┌──────────────────────────── Laravel 13 ────────────────────────────┐
+ Data@Ease staff │  /ops      Operations Console   guard "staff"  → staff_users        │
+ Client users    │  /portal   Client Portal        guard "client" → client_users       │
+ Applicants      │  /apply    Applicant form       signed, expiring token (Part 3)      │
+                 │                                                                      │
+                 │  Shared: audit history · roles & permissions · design system         │
+                 └──────────────────────────────── MySQL / MariaDB ─────────────────────┘
+```
+
+### Why one application?
+
+The legacy system was two copies of similar code sharing one database and one session cookie, and it accepted a client's session in the Super Admin panel. A single codebase with **separate guards** removes the duplication and makes the separation explicit and testable (`tests/Feature/AreaIsolationTest.php`).
+
+## Security model (Part 1)
+
+| Concern | Implementation |
+|---|---|
+| Passwords | bcrypt via Laravel `hashed` cast. Minimum 12 characters with mixed case, number and symbol; checked against breached-password lists in production. Rehashed automatically if the algorithm cost changes. |
+| Two-step login | TOTP (authenticator apps) with 8 single-use recovery codes. **Mandatory for staff**; enforceable per client company (`companies.require_two_factor`). The secret is stored encrypted and is not written to the database until the first code is confirmed. |
+| Sign-in flow | The password step does **not** sign the user in when two-step login applies: the user is parked as "pending" for 10 minutes and signed in only after the code is verified. The session ID is regenerated on sign-in. |
+| Brute force | `throttle:login` (5 per minute per email+IP, 30 per minute per IP) and `throttle:two-factor` (5 per minute per session). |
+| Account state | `account.usable` middleware signs a user out on their next request if the account or client company is deactivated, or if a required two-step login was removed. |
+| Area isolation | Separate guards, providers, password-reset tables and route groups. A client session cannot open `/ops`, and staff credentials are not accepted on `/portal`. |
+| Authorisation | `spatie/laravel-permission`, roles per guard in `config/roles.php`. Staff role **Owner** has every permission (`Gate::before`). |
+| Audit history | `audit_logs` table, append-only (model refuses update and delete). Records actor, event, old and new values, reason, IP, user agent and URL. Secrets are redacted. Sign-in, sign-out, failed sign-in, lockout, 2FA enrolment and recovery-code use are recorded. |
+| Browser hardening | `SecurityHeaders` middleware: strict Content Security Policy (no inline scripts or styles, no third-party origins), `X-Frame-Options: DENY`, `nosniff`, strict referrer policy, HSTS on HTTPS. |
+| Configuration | All credentials come from `.env` (never committed). Session cookies are HTTP-only, and `secure` in production. |
+
+## Code organisation
+
+| Path | Purpose |
+|---|---|
+| `app/Support/AuthArea.php` | The `ops` and `portal` areas: guard, password broker, routes, usability rules |
+| `app/Http/Controllers/Auth/*` | Shared sign-in, two-step login and password-reset controllers |
+| `app/Http/Middleware/EnsureAccountIsUsable.php` | Signs out deactivated accounts |
+| `app/Http/Middleware/SecurityHeaders.php` | Browser security headers |
+| `app/Support/Audit.php` | `Audit::withReason()`, `Audit::event()`, `Audit::withoutAuditing()` |
+| `app/Models/Concerns/Auditable.php` | Automatic audit of create, update, delete and restore |
+| `app/Subscribers/RecordAuthenticationEvents.php` | Writes sign-in activity to the audit history |
+| `app/Services/TwoFactorService.php` | TOTP secrets, verification, QR codes, recovery codes |
+| `config/roles.php` | Roles and permissions per guard |
+| `public/assets/dae/` | Liquid Glass CSS and JS (no build step) |
+
+## Time zone
+
+`config/app.php` uses `APP_TIMEZONE`, default `America/New_York` (Atlanta, with daylight saving). All timestamps are stored and shown on Atlanta time.

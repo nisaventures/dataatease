@@ -1,0 +1,48 @@
+@props([
+    'name',
+    'label',
+    'type' => 'text',
+    'value' => null,
+    'hint' => null,
+    'required' => false,
+    'autocomplete' => null,
+    'inputClass' => '',
+])
+@php
+    $id = $attributes->get('id', 'f-'.str_replace(['[', ']', '.'], '-', $name));
+    $error = $errors->first($name);
+    $describedBy = trim(($hint ? $id.'-hint ' : '').($error ? $id.'-error' : ''));
+@endphp
+<div class="field {{ $error ? 'has-error' : '' }}">
+    <label class="label" for="{{ $id }}">{{ $label }}@if ($required)<span class="req" aria-hidden="true">*</span>@endif</label>
+    @if ($type === 'password')
+        <div class="input-group">
+            <input id="{{ $id }}" name="{{ $name }}" type="password" class="input {{ $inputClass }}"
+                   @if ($autocomplete) autocomplete="{{ $autocomplete }}" @endif
+                   @if ($required) required @endif
+                   @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif
+                   @if ($error) aria-invalid="true" @endif
+                   {{ $attributes->except('id') }}>
+            <button type="button" class="input-action" data-toggle-password aria-label="Show password" aria-pressed="false"><x-icon name="eye" /></button>
+        </div>
+    @elseif ($type === 'textarea')
+        <textarea id="{{ $id }}" name="{{ $name }}" class="textarea {{ $inputClass }}" @if ($required) required @endif
+                  @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif
+                  {{ $attributes->except('id') }}>{{ old($name, $value) }}</textarea>
+    @elseif ($type === 'select')
+        <select id="{{ $id }}" name="{{ $name }}" class="select {{ $inputClass }}" @if ($required) required @endif
+                @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif
+                {{ $attributes->except('id') }}>
+            {{ $slot }}
+        </select>
+    @else
+        <input id="{{ $id }}" name="{{ $name }}" type="{{ $type }}" value="{{ old($name, $value) }}" class="input {{ $inputClass }}"
+               @if ($autocomplete) autocomplete="{{ $autocomplete }}" @endif
+               @if ($required) required @endif
+               @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif
+               @if ($error) aria-invalid="true" @endif
+               {{ $attributes->except('id') }}>
+    @endif
+    @if ($hint)<span class="hint" id="{{ $id }}-hint">{{ $hint }}</span>@endif
+    @if ($error)<span class="field-error" id="{{ $id }}-error">{{ $error }}</span>@endif
+</div>
