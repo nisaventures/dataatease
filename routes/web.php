@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\Ops;
+use App\Http\Controllers\Ops\Admin;
 use App\Http\Controllers\Ops\Clients;
 use App\Http\Controllers\Portal;
 use Illuminate\Support\Facades\Route;
@@ -45,6 +46,26 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
         // Living style guide for the Liquid Glass design system.
         Route::get('design-system', [Ops\DesignSystemController::class, 'index'])->name('design-system');
         Route::get('design-system/applicant', [Ops\DesignSystemController::class, 'applicant'])->name('design-system.applicant');
+
+        // Staff, roles and holidays (Part 2)
+        Route::middleware('permission:staff.manage,staff')->group(function () {
+            Route::get('staff', [Admin\StaffController::class, 'index'])->name('staff.index');
+            Route::post('staff', [Admin\StaffController::class, 'store'])->name('staff.store');
+            Route::get('staff/{staff}', [Admin\StaffController::class, 'edit'])->name('staff.edit');
+            Route::put('staff/{staff}', [Admin\StaffController::class, 'update'])->name('staff.update');
+            Route::post('staff/{staff}/password-reset', [Admin\StaffController::class, 'sendReset'])->name('staff.password-reset');
+            Route::post('staff/{staff}/two-factor-reset', [Admin\StaffController::class, 'resetTwoFactor'])->name('staff.two-factor-reset');
+
+            Route::get('roles', [Admin\RoleController::class, 'index'])->name('roles.index');
+            Route::post('roles', [Admin\RoleController::class, 'store'])->name('roles.store');
+            Route::put('roles', [Admin\RoleController::class, 'update'])->name('roles.update');
+        });
+        Route::middleware('permission:settings.manage,staff')->group(function () {
+            Route::get('holidays', [Admin\HolidayController::class, 'index'])->name('holidays.index');
+            Route::post('holidays', [Admin\HolidayController::class, 'store'])->name('holidays.store');
+            Route::post('holidays/federal', [Admin\HolidayController::class, 'addFederal'])->name('holidays.federal');
+            Route::delete('holidays/{holiday}', [Admin\HolidayController::class, 'destroy'])->name('holidays.destroy');
+        });
 
         // Clients and the Client Settings workspace (Part 2)
         Route::prefix('clients')->name('clients.')->scopeBindings()->group(function () {

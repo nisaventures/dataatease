@@ -653,3 +653,4 @@ body[data-preview-mode] form button[type="submit"], body[data-preview-mode] [dat
 .consent-text { white-space: pre-wrap; font-size: 14px; line-height: 1.65; color: var(--ink-2); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 16px 18px; max-height: 420px; overflow-y: auto; }
 .matrix th, .matrix td { text-align: center; }
 .matrix th:first-child, .matrix td:first-child { text-align: left; }
+.icon.flip, .flip .icon { transform: scaleX(-1); }
