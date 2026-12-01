@@ -733,3 +733,8 @@ a.card { display: block; color: inherit; text-decoration: none; }
 .option-sub { font-size: 12.5px; color: var(--muted); line-height: 1.4; }
 .option[hidden], .picker-group[hidden] { display: none; }
 .empty-note { color: var(--muted); font-size: 14px; padding: 8px 2px; }
+.date-input { position: relative; }
+.date-input .date-native { position: absolute; right: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }
+.date-input .input { font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.format-option { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.format-example { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ink); }

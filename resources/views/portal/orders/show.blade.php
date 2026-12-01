@@ -8,7 +8,7 @@
         <div>
             <div class="breadcrumbs"><a href="{{ route('portal.orders.index') }}">Orders</a> <span>/</span> <span>{{ $order->reference }}</span></div>
             <h1>{{ $applicant->fullName() }}</h1>
-            <p><x-status-badge :status="$order->status" /> · {{ $order->reference }}@if ($order->client_reference) · your ref. {{ $order->client_reference }}@endif · ordered {{ $order->created_at->format('M j, Y') }}</p>
+            <p><x-status-badge :status="$order->status" /> · {{ $order->reference }}@if ($order->client_reference) · your ref. {{ $order->client_reference }}@endif · ordered {{ $order->created_at->appDate() }}</p>
         </div>
         @if ($order->isAwaitingForm())
             @can('orders.create')
@@ -25,7 +25,7 @@
             @if ($order->isAwaitingForm())
                 <div class="alert alert-info"><x-icon name="info" /><span>
                     Waiting for the applicant's form.
-                    @if ($invitation) Link sent to {{ $invitation->sent_to }} on {{ $invitation->created_at->format('M j, Y') }}{{ $invitation->opened_at ? ', opened '.$invitation->opened_at->format('M j, Y') : ', not opened yet' }}; it works until {{ $invitation->expires_at->format('M j, Y') }}. @endif
+                    @if ($invitation) Link sent to {{ $invitation->sent_to }} on {{ $invitation->created_at->appDate() }}{{ $invitation->opened_at ? ', opened '.$invitation->opened_at->appDate() : ', not opened yet' }}; it works until {{ $invitation->expires_at->appDate() }}. @endif
                 </span></div>
             @endif
 
@@ -40,12 +40,12 @@
 
             @if (! $order->isAwaitingForm())
                 <section class="card">
-                    <div class="card-header"><h3>Applicant information</h3><span class="small muted">Submitted {{ $order->submitted_at?->format('M j, Y g:i A') }}</span></div>
+                    <div class="card-header"><h3>Applicant information</h3><span class="small muted">Submitted {{ $order->submitted_at?->appDateTime() }}</span></div>
                     <div class="card-body">
                         <dl class="summary">
                             <dt>Name</dt><dd>{{ $applicant->fullName() }}</dd>
                             @if ($applicant->other_names)<dt>Other names</dt><dd>{{ $applicant->other_names }}</dd>@endif
-                            <dt>Date of birth</dt><dd>{{ $applicant->date_of_birth ? \Carbon\Carbon::parse($applicant->date_of_birth)->format('M j, Y') : '—' }}</dd>
+                            <dt>Date of birth</dt><dd>{{ $applicant->date_of_birth ? \Carbon\Carbon::parse($applicant->date_of_birth)->appDate() : '—' }}</dd>
                             <dt>Email</dt><dd>{{ $applicant->email }}</dd>
                             <dt>Phone</dt><dd>{{ $applicant->phone ?: '—' }}</dd>
                             <dt>SSN / ID</dt><dd>{{ $applicant->maskedNationalId() ?? '—' }}</dd>
@@ -73,7 +73,7 @@
                 <div class="card-body small">
                     @forelse ($consents as $consent)
                         <p class="mt-0">{{ $consent->version?->document?->title }} (v{{ $consent->version?->version }})<br>
-                            <span class="muted">{{ $consent->typed_name ? 'Signed “'.$consent->typed_name.'”' : 'Accepted' }} {{ $consent->signed_at->format('M j, Y g:i A') }}{{ $consent->on_behalf_by_id ? ' · on behalf' : '' }}</span></p>
+                            <span class="muted">{{ $consent->typed_name ? 'Signed “'.$consent->typed_name.'”' : 'Accepted' }} {{ $consent->signed_at->appDateTime() }}{{ $consent->on_behalf_by_id ? ' · on behalf' : '' }}</span></p>
                     @empty
                         <p class="muted mb-0">None yet.</p>
                     @endforelse
@@ -94,7 +94,7 @@
                 <div class="card-body">
                     <ul class="timeline small">
                         @foreach ($order->statusHistory as $h)
-                            <li><strong>{{ ucfirst($h->to) }}</strong>@if ($h->reason) · {{ $h->reason }}@endif<div class="muted xsmall">{{ $h->created_at->format('M j, Y g:i A') }}</div></li>
+                            <li><strong>{{ ucfirst($h->to) }}</strong>@if ($h->reason) · {{ $h->reason }}@endif<div class="muted xsmall">{{ $h->created_at->appDateTime() }}</div></li>
                         @endforeach
                     </ul>
                 </div>

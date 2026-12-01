@@ -25,6 +25,20 @@
                    {{ $attributes->except('id') }}>
             <button type="button" class="input-action" data-toggle-password aria-label="Show password" aria-pressed="false"><x-icon name="eye" /></button>
         </div>
+    @elseif (in_array($type, ['date', 'month'], true))
+        {{-- Typed in the system date format (System settings); a calendar button opens the browser picker. --}}
+        <div class="input-group date-input" data-date-input="{{ $type }}" data-date-format="{{ $type === 'month' ? \App\Support\DateFormat::monthPhp() : \App\Support\DateFormat::php() }}">
+            <input id="{{ $id }}" name="{{ $name }}" type="text" inputmode="numeric" autocomplete="{{ $autocomplete ?? 'off' }}"
+                   value="{{ \App\Support\DateFormat::forInput(old($name, $value), $type) }}" class="input {{ $inputClass }}"
+                   placeholder="{{ \App\Support\DateFormat::placeholder($type) }}" maxlength="{{ $type === 'month' ? 7 : 10 }}"
+                   @if ($required) required @endif
+                   aria-describedby="{{ trim($id.'-format '.$describedBy) }}"
+                   @if ($error) aria-invalid="true" @endif
+                   {{ $attributes->except(['id', 'placeholder', 'min', 'max']) }}>
+            <input type="{{ $type }}" class="date-native" tabindex="-1" aria-hidden="true" data-date-native>
+            <button type="button" class="input-action" data-date-picker aria-label="Choose a date from a calendar"><x-icon name="calendar" /></button>
+        </div>
+        <span class="sr-only" id="{{ $id }}-format">Format {{ \App\Support\DateFormat::placeholder($type) }}</span>
     @elseif ($type === 'textarea')
         <textarea id="{{ $id }}" name="{{ $name }}" class="textarea {{ $inputClass }}" @if ($required) required @endif
                   @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif

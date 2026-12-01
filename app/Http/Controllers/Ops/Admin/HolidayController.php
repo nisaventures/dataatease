@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Ops\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Holiday;
+use App\Support\DateFormat;
 use Database\Seeders\HolidaySeeder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,10 +26,11 @@ class HolidayController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $request->merge(['date' => DateFormat::toIso($request->input('date'))]);
         $data = $request->validate([
             'date' => ['required', 'date', 'unique:holidays,date'],
             'name' => ['required', 'string', 'max:120'],
-        ], ['date.unique' => 'That date is already a holiday.']);
+        ], ['date.unique' => 'That date is already a holiday.', 'date.date' => 'Enter the date as '.DateFormat::placeholder().'.']);
 
         $holiday = Holiday::create($data);
 

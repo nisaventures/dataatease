@@ -24,6 +24,7 @@
         ],
         'Administration' => [
             ['Staff & roles', 'users', 'ops.staff.index', null, 'staff.manage'],
+            ['System settings', 'settings', 'ops.settings.index', null, 'settings.manage'],
             ['Holidays', 'calendar', 'ops.holidays.index', null, 'settings.manage'],
             ['Email', 'mail', 'ops.email.index', null, 'settings.manage'],
             ['Design system', 'palette', 'ops.design-system', null],

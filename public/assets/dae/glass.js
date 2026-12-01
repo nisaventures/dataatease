@@ -423,3 +423,56 @@
     updateCounts();
   });
 })();
+
+/* Date fields in the system format (System settings): separators are added while typing,
+   and the calendar button opens the browser's own picker and writes the date back. */
+(function () {
+  'use strict';
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function fromIso(iso, format) {
+    var p = iso.split('-');               // [Y, m, d?]
+    var map = { Y: p[0], m: p[1], d: p[2] };
+    var sep = format.indexOf('/') !== -1 ? '/' : '-';
+    return format.split(sep).map(function (t) { return map[t]; }).join(sep);
+  }
+  function toIso(value, format, type) {
+    var sep = format.indexOf('/') !== -1 ? '/' : '-';
+    var parts = value.split(sep), tokens = format.split(sep), map = {};
+    if (parts.length !== tokens.length) { return ''; }
+    tokens.forEach(function (t, i) { map[t] = parts[i]; });
+    if (!map.Y || map.Y.length !== 4) { return ''; }
+    var iso = map.Y + '-' + pad(parseInt(map.m, 10));
+    return type === 'month' ? iso : iso + '-' + pad(parseInt(map.d, 10));
+  }
+  document.querySelectorAll('[data-date-input]').forEach(function (wrap) {
+    var type = wrap.getAttribute('data-date-input');
+    var format = wrap.getAttribute('data-date-format');
+    var input = wrap.querySelector('input[type=text]');
+    var native = wrap.querySelector('[data-date-native]');
+    var sep = format.indexOf('/') !== -1 ? '/' : '-';
+    var lengths = format.split(sep).map(function (t) { return t === 'Y' ? 4 : 2; });
+
+    input.addEventListener('input', function (e) {
+      if (e.inputType && e.inputType.indexOf('delete') === 0) { return; }
+      var digits = input.value.replace(/\D/g, '');
+      var out = '', pos = 0;
+      for (var i = 0; i < lengths.length && pos < digits.length; i++) {
+        var chunk = digits.substr(pos, lengths[i]);
+        out += (i ? sep : '') + chunk;
+        pos += lengths[i];
+        if (chunk.length === lengths[i] && i < lengths.length - 1 && pos === digits.length) { out += sep; }
+      }
+      input.value = out;
+    });
+
+    var button = wrap.querySelector('[data-date-picker]');
+    if (!native.showPicker || native.type !== type) { button.hidden = true; return; } // browser without a picker for this type
+    button.addEventListener('click', function () {
+      native.value = toIso(input.value, format, type);
+      try { native.showPicker(); } catch (err) { button.hidden = true; }
+    });
+    native.addEventListener('change', function () {
+      if (native.value) { input.value = fromIso(native.value, format); input.dispatchEvent(new Event('change', { bubbles: true })); input.focus(); }
+    });
+  });
+})();

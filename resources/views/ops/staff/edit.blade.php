@@ -35,8 +35,8 @@
             <div class="card-header"><h3>Sign-in</h3></div>
             <div class="card-body stack">
                 <div class="small">
-                    <div>Two-step login: <strong>{{ $member->two_factor_confirmed_at ? 'Set up '.$member->two_factor_confirmed_at->format('M j, Y') : 'Not set up yet' }}</strong></div>
-                    <div>Last sign-in: <strong>{{ $member->last_login_at?->format('M j, Y g:i A') ?? 'Never' }}</strong></div>
+                    <div>Two-step login: <strong>{{ $member->two_factor_confirmed_at ? 'Set up '.$member->two_factor_confirmed_at->appDate() : 'Not set up yet' }}</strong></div>
+                    <div>Last sign-in: <strong>{{ $member->last_login_at?->appDateTime() ?? 'Never' }}</strong></div>
                 </div>
                 <form method="POST" action="{{ route('ops.staff.password-reset', $member) }}">
                     @csrf
@@ -61,7 +61,7 @@
                 <tbody>
                 @forelse ($logs as $log)
                     <tr>
-                        <td class="nowrap">{{ $log->created_at->format('M j, Y g:i A') }}</td>
+                        <td class="nowrap">{{ $log->created_at->appDateTime() }}</td>
                         <td>{{ $log->actor_name ?? 'System' }}</td>
                         <td>{{ str_replace('_', ' ', ucfirst($log->event)) }}<span class="cell-sub">{{ str_replace('_', ' ', $log->auditable_type ?? '') }}</span></td>
                         <td><x-audit-diff :log="$log" /></td>

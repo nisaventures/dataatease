@@ -15,7 +15,7 @@
                         <td>{{ $user->roles->pluck('name')->implode(', ') ?: '—' }}</td>
                         <td><span class="badge {{ $user->is_active ? 'badge-completed' : '' }}">{{ $user->is_active ? 'Active' : 'Inactive' }}</span></td>
                         <td>{{ $user->two_factor_confirmed_at ? 'Set up' : 'Not set up' }}</td>
-                        <td class="nowrap">{{ $user->last_login_at?->format('M j, Y g:i A') ?? 'Never' }}</td>
+                        <td class="nowrap">{{ $user->last_login_at?->appDateTime() ?? 'Never' }}</td>
                         <td class="text-right">
                             @can('clients.manage')
                                 <button type="button" class="btn btn-sm btn-ghost" data-modal-open="user-{{ $user->id }}"><x-icon name="pencil" /> Manage</button>

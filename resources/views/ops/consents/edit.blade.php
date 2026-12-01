@@ -40,7 +40,7 @@
                         @foreach ($document->versions as $version)
                             <li>
                                 <strong>v{{ $version->version }}</strong> · {{ $version->change_note }}
-                                <div class="muted xsmall">{{ $version->created_at->format('M j, Y g:i A') }} · {{ $version->author?->name ?? 'System' }}</div>
+                                <div class="muted xsmall">{{ $version->created_at->appDateTime() }} · {{ $version->author?->name ?? 'System' }}</div>
                                 @unless ($loop->first)
                                     <details class="mt-1"><summary class="xsmall">Show text</summary><div class="consent-text mt-1">{{ $version->body }}</div></details>
                                 @endunless

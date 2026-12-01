@@ -17,7 +17,7 @@
                         <td class="cell-primary"><a href="{{ route('ops.forms.edit', $template) }}">{{ $template->name }}</a>@if ($template->is_default)<span class="cell-sub">Default for {{ $template->country?->name }}</span>@endif</td>
                         <td>{{ $template->locationLabel() }}</td>
                         <td class="text-right num">{{ $template->pages_count }}</td>
-                        <td>@if ($template->latestVersion) v{{ $template->latestVersion->version }}<span class="cell-sub">{{ $template->latestVersion->published_at->format('M j, Y') }}</span>@else <span class="muted">Not published</span>@endif</td>
+                        <td>@if ($template->latestVersion) v{{ $template->latestVersion->version }}<span class="cell-sub">{{ $template->latestVersion->published_at->appDate() }}</span>@else <span class="muted">Not published</span>@endif</td>
                         <td><span class="badge {{ $template->is_active ? 'badge-completed' : '' }}">{{ $template->is_active ? 'Active' : 'Inactive' }}</span></td>
                     </tr>
                 @empty

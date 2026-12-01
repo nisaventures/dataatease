@@ -19,7 +19,7 @@
                     <tbody>
                     @forelse ($holidays as $holiday)
                         <tr>
-                            <td class="nowrap">{{ $holiday->date->format('D, M j, Y') }}</td>
+                            <td class="nowrap">{{ $holiday->date->format('D') . ' ' . $holiday->date->appDate() }}</td>
                             <td class="cell-primary">{{ $holiday->name }}</td>
                             <td class="text-right">
                                 <form method="POST" action="{{ route('ops.holidays.destroy', $holiday) }}" class="inline-form" data-confirm="Remove {{ $holiday->name }}?">

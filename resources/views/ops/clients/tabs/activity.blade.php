@@ -6,7 +6,7 @@
             <tbody>
             @forelse ($logs as $log)
                 <tr>
-                    <td class="nowrap">{{ $log->created_at->format('M j, Y') }}<span class="cell-sub">{{ $log->created_at->format('g:i A') }}</span></td>
+                    <td class="nowrap">{{ $log->created_at->appDate() }}<span class="cell-sub">{{ $log->created_at->format('g:i A') }}</span></td>
                     <td>{{ $log->actor_name ?? 'System' }}<span class="cell-sub">{{ ucfirst($log->actor_type ?? '') }}</span></td>
                     <td>{{ str_replace('_', ' ', ucfirst($log->event)) }}<span class="cell-sub">{{ str_replace('_', ' ', $log->auditable_type ?? '') }}</span></td>
                     <td><x-audit-diff :log="$log" /></td>

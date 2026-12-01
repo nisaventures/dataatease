@@ -3,7 +3,7 @@
         <div>
             <div class="breadcrumbs"><a href="{{ route('ops.forms.index') }}">Form builder</a> <span>/</span> <a href="{{ route('ops.forms.edit', $template) }}">{{ $template->name }}</a> <span>/</span> <span>v{{ $version->version }}</span></div>
             <h1>{{ $template->name }} · version {{ $version->version }}</h1>
-            <p>Published {{ $version->published_at->format('M j, Y g:i A') }} by {{ $version->publisher?->name ?? 'System' }} · {{ $version->change_note }}</p>
+            <p>Published {{ $version->published_at->appDateTime() }} by {{ $version->publisher?->name ?? 'System' }} · {{ $version->change_note }}</p>
         </div>
     </div>
     <div class="alert alert-info"><x-icon name="lock" /><span>Published versions are frozen. This is exactly what applicants on this version see, including the consent wording.</span></div>

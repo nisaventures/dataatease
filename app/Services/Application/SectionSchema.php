@@ -3,7 +3,7 @@
 namespace App\Services\Application;
 
 use App\Models\Country;
-use Carbon\Carbon;
+use App\Support\DateFormat;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -80,7 +80,8 @@ class SectionSchema
 
         Validator::make($input, $rules, [
             'national_id.regex' => 'Enter a 9-digit Social Security number, for example 123-45-6789.',
-            '*.regex' => 'Use the format YYYY-MM, for example 2021-06.',
+            '*.regex' => 'Enter the month as '.DateFormat::placeholder('month').'.',
+            '*.date' => 'Enter the date as '.DateFormat::placeholder('date').'.',
         ], $attributes)->validate();
 
         $clean = [];
@@ -142,6 +143,13 @@ class SectionSchema
         $input = Arr::only($input, array_keys($this->fields()));
         $input = array_map(fn ($v) => is_string($v) ? trim($v) : $v, $input);
 
+        // Dates are typed in the system format (System settings) and stored as ISO.
+        foreach ($this->fields() as $key => $field) {
+            if (in_array($field['type'], ['date', 'month'], true) && isset($input[$key])) {
+                $input[$key] = DateFormat::toIso($input[$key], $field['type']);
+            }
+        }
+
         // Accept full US state names ("Georgia") as well as codes ("GA", "ga").
         $states = config('screening.us_states');
         foreach ($this->fields() as $key => $field) {
@@ -168,8 +176,8 @@ class SectionSchema
             'yes_no' => ucfirst($value),
             'country' => Country::find($value)?->name ?? $value,
             'state' => config("screening.us_states.{$value}", $value),
-            'month' => Carbon::createFromFormat('!Y-m', $value)->format('M Y'),
-            'date' => Carbon::parse($value)->format('M j, Y'),
+            'month' => DateFormat::displayMonth($value),
+            'date' => DateFormat::display($value),
             default => (string) $value,
         };
     }
@@ -198,7 +206,7 @@ class SectionSchema
         }
         $to = ($data['is_current'] ?? '0') === '1' ? 'present' : ($data['end'] ?? $data['to'] ?? null);
 
-        $month = fn ($v) => preg_match('/^\d{4}-\d{2}$/', (string) $v) ? Carbon::createFromFormat('!Y-m', $v)->format('M Y') : (string) $v;
+        $month = fn ($v) => DateFormat::displayMonth((string) $v);
 
         return $month($from).' – '.($to === 'present' ? 'present' : ($to ? $month($to) : '…'));
     }

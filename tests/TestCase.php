@@ -3,6 +3,7 @@
 namespace Tests;
 
 use App\Models\StaffUser;
+use App\Models\SystemSetting;
 use Database\Seeders\CountrySeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -15,6 +16,7 @@ abstract class TestCase extends BaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        SystemSetting::flushCache();
 
         $this->seed([CountrySeeder::class, RoleSeeder::class]);
     }

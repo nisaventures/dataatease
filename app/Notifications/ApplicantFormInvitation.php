@@ -31,7 +31,7 @@ class ApplicantFormInvitation extends Notification
             ->line("{$company} has asked Data@Ease to carry out a background check as part of your application. Please complete the secure form below.")
             ->action('Open my secure form', route('apply.open', ['token' => $this->token]))
             ->line('It takes about 10 minutes. Your answers are saved as you go, so you can stop and come back using this same link.')
-            ->line('This link is personal to you and works until '.$this->expiresAt->format('F j, Y').'. Please do not forward it.')
+            ->line('This link is personal to you and works until '.$this->expiresAt->appDate().'. Please do not forward it.')
             ->line('Order reference: '.$this->order->reference)
             ->salutation("Thank you,\nData@Ease");
     }

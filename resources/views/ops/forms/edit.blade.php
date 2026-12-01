@@ -75,7 +75,7 @@
                             @foreach ($template->versions as $version)
                                 <li>
                                     <a href="{{ route('ops.forms.version', [$template, $version]) }}"><strong>v{{ $version->version }}</strong></a> · {{ $version->change_note }}
-                                    <div class="muted xsmall">{{ $version->published_at->format('M j, Y g:i A') }} · {{ $version->publisher?->name ?? 'System' }}</div>
+                                    <div class="muted xsmall">{{ $version->published_at->appDateTime() }} · {{ $version->publisher?->name ?? 'System' }}</div>
                                 </li>
                             @endforeach
                         </ul>

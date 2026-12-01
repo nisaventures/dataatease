@@ -19,7 +19,7 @@
                         <td class="cell-primary"><a href="{{ route('ops.consents.edit', $document) }}">{{ $document->title }}</a><span class="cell-sub">{{ $document->key }}</span></td>
                         <td>{{ $document->jurisdiction }}</td>
                         <td>{{ $document->requires_signature ? 'E-signature' : 'Acknowledge' }}</td>
-                        <td>v{{ $document->currentVersion?->version }}<span class="cell-sub">{{ $document->currentVersion?->created_at?->format('M j, Y') }}</span></td>
+                        <td>v{{ $document->currentVersion?->version }}<span class="cell-sub">{{ $document->currentVersion?->created_at?->appDate() }}</span></td>
                         <td><span class="badge {{ $document->is_active ? 'badge-completed' : '' }}">{{ $document->is_active ? 'Active' : 'Inactive' }}</span>
                             @if (str_starts_with((string) $document->currentVersion?->body, '[DRAFT')) <span class="badge badge-ongoing">Draft wording</span>@endif</td>
                     </tr>

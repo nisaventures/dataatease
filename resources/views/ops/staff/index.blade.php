@@ -19,7 +19,7 @@
                             <td>{{ $member->roles->pluck('name')->implode(', ') ?: '—' }}</td>
                             <td><span class="badge {{ $member->is_active ? 'badge-completed' : '' }}">{{ $member->is_active ? 'Active' : 'Inactive' }}</span></td>
                             <td>{{ $member->two_factor_confirmed_at ? 'Set up' : 'Pending first sign-in' }}</td>
-                            <td class="nowrap">{{ $member->last_login_at?->format('M j, Y g:i A') ?? 'Never' }}</td>
+                            <td class="nowrap">{{ $member->last_login_at?->appDateTime() ?? 'Never' }}</td>
                             <td class="text-right"><a href="{{ route('ops.staff.edit', $member) }}" class="btn btn-sm btn-ghost"><x-icon name="pencil" /> Manage</a></td>
                         </tr>
                     @endforeach

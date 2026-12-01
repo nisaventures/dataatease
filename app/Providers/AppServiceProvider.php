@@ -24,7 +24,11 @@ use App\Models\Product;
 use App\Models\ProductRequirement;
 use App\Models\ProductResultField;
 use App\Models\StaffUser;
+use App\Models\SystemSetting;
 use App\Subscribers\RecordAuthenticationEvents;
+use App\Support\DateFormat;
+use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -70,12 +74,19 @@ class AppServiceProvider extends ServiceProvider
             'applicant_entry' => ApplicantEntry::class,
             'applicant_consent' => ApplicantConsent::class,
             'document' => Document::class,
+            'system_setting' => SystemSetting::class,
         ]);
 
         // Catch lazy-loading and silently discarded attributes during development.
         Model::shouldBeStrict(! $this->app->isProduction());
 
         // Staff with the Owner role have every permission.
+        // Dates follow the format chosen in System settings: $date->appDate(), $date->appDateTime().
+        foreach ([Carbon::class, CarbonImmutable::class] as $carbon) {
+            $carbon::macro('appDate', fn () => DateFormat::display($this));
+            $carbon::macro('appDateTime', fn () => DateFormat::displayDateTime($this));
+        }
+
         Paginator::defaultView('partials.pagination');
         Paginator::defaultSimpleView('partials.pagination');
 

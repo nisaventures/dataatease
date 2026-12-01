@@ -33,7 +33,7 @@
                         <td class="nowrap">{{ $order->reference }}@if ($order->client_reference)<span class="cell-sub">{{ $order->client_reference }}</span>@endif</td>
                         <td class="num">{{ $order->searches->count() }}</td>
                         <td><x-status-badge :status="$order->status" /></td>
-                        <td class="nowrap">{{ $order->created_at->format('M j, Y') }}</td>
+                        <td class="nowrap">{{ $order->created_at->appDate() }}</td>
                     </tr>
                 @empty
                     <tr><td colspan="5"><div class="empty"><x-icon name="folder" /><h3>No orders yet</h3><p>Place your first order to invite an applicant.</p></div></td></tr>

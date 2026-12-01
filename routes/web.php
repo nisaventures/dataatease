@@ -71,6 +71,8 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
             Route::post('holidays', [Admin\HolidayController::class, 'store'])->name('holidays.store');
             Route::post('holidays/federal', [Admin\HolidayController::class, 'addFederal'])->name('holidays.federal');
             Route::delete('holidays/{holiday}', [Admin\HolidayController::class, 'destroy'])->name('holidays.destroy');
+            Route::get('settings', [Admin\SystemSettingsController::class, 'index'])->name('settings.index');
+            Route::put('settings', [Admin\SystemSettingsController::class, 'update'])->name('settings.update');
             Route::get('email', [Admin\EmailController::class, 'index'])->name('email.index');
             Route::post('email/test', [Admin\EmailController::class, 'test'])->middleware('throttle:6,1')->name('email.test');
         });

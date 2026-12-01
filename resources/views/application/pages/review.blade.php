@@ -10,7 +10,7 @@
         <dl class="summary">
             <dt>Name</dt><dd>{{ $applicant->fullName() }}</dd>
             @if ($applicant->other_names)<dt>Other names</dt><dd>{{ $applicant->other_names }}</dd>@endif
-            <dt>Date of birth</dt><dd>{{ $applicant->date_of_birth ? \Carbon\Carbon::parse($applicant->date_of_birth)->format('M j, Y') : '—' }}</dd>
+            <dt>Date of birth</dt><dd>{{ $applicant->date_of_birth ? \Carbon\Carbon::parse($applicant->date_of_birth)->appDate() : '—' }}</dd>
             <dt>Email</dt><dd>{{ $applicant->email }}</dd>
             <dt>Phone</dt><dd>{{ $applicant->phone ?: '—' }}</dd>
             <dt>ID number</dt><dd>{{ $applicant->maskedNationalId() ?? '—' }}</dd>
