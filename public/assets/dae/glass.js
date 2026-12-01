@@ -20,11 +20,31 @@
   }
   applyTheme(document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
 
+  // Signed-in users: save the choice to their account so it follows them to every device.
+  function saveTheme(theme) {
+    var endpoint = document.querySelector('meta[name="dae-theme-endpoint"]');
+    var token = document.querySelector('meta[name="csrf-token"]');
+    if (!endpoint || !window.fetch) { return; }
+    fetch(endpoint.getAttribute('content'), {
+      method: 'PUT',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': token ? token.getAttribute('content') : '' },
+      body: JSON.stringify({ theme: theme })
+    }).catch(function () { /* offline: the device still remembers it */ });
+  }
+
+  // First sign-in after choosing a theme on the sign-in page: keep that choice.
+  var serverTheme = document.querySelector('meta[name="dae-theme"]');
+  if (serverTheme && serverTheme.getAttribute('content') === '') {
+    saveTheme(document.documentElement.getAttribute('data-theme'));
+  }
+
   document.addEventListener('click', function (e) {
     if (!e.target.closest('[data-theme-toggle]')) { return; }
     var next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
     store.set('dae-theme', next);
     applyTheme(next);
+    saveTheme(next);
   });
 
   // ------------------------------------------------------------ Sidebar collapse + mobile drawer

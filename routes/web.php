@@ -9,6 +9,7 @@ use App\Http\Controllers\Ops\Catalogue;
 use App\Http\Controllers\Ops\Clients;
 use App\Http\Controllers\Ops\Forms;
 use App\Http\Controllers\Portal;
+use App\Http\Controllers\PreferenceController;
 use Illuminate\Support\Facades\Route;
 
 // Works when the app is installed in a sub-folder (e.g. /data) as well as at the domain root.
@@ -44,6 +45,7 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
         Route::get('/', [Ops\DashboardController::class, 'index'])->name('dashboard');
         Route::get('two-factor/recovery-codes', [TwoFactorController::class, 'recoveryCodes'])->name('two-factor.recovery-codes');
         Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
+        Route::put('preferences/theme', [PreferenceController::class, 'theme'])->name('preferences.theme');
 
         // Living style guide for the Liquid Glass design system.
         Route::get('design-system', [Ops\DesignSystemController::class, 'index'])->name('design-system');
@@ -143,6 +145,7 @@ Route::prefix('portal')->name('portal.')->group(function () use ($authRoutes) {
         Route::get('/', [Portal\DashboardController::class, 'index'])->name('dashboard');
         Route::get('two-factor/recovery-codes', [TwoFactorController::class, 'recoveryCodes'])->name('two-factor.recovery-codes');
         Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
+        Route::put('preferences/theme', [PreferenceController::class, 'theme'])->name('preferences.theme');
     });
 });
 

@@ -30,7 +30,7 @@
     ];
 @endphp
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="{{ $staff->theme === 'light' ? 'light' : 'dark' }}">
 <head>
     @include('partials.head', ['title' => $title])
 </head>

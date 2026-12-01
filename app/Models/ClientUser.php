@@ -25,6 +25,12 @@ class ClientUser extends Authenticatable
 
     protected $fillable = ['company_id', 'name', 'email', 'phone', 'password', 'is_active'];
 
+    /** Appearance changes are preferences, not business data: not written to the audit history. */
+    protected array $auditIgnore = ['theme'];
+
+    /** No theme chosen yet: the device's last choice (or dark) applies. */
+    protected $attributes = ['theme' => null];
+
     protected $hidden = ['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'];
 
     protected function casts(): array

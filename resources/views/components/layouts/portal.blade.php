@@ -12,7 +12,8 @@
     ];
 @endphp
 <!doctype html>
-<html lang="en" data-theme="dark">
+@php $themeOwner = $preview ? auth('staff')->user() : $client; @endphp
+<html lang="en" data-theme="{{ $themeOwner?->theme === 'light' ? 'light' : 'dark' }}">
 <head>
     @include('partials.head', ['title' => $title])
 </head>
