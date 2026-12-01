@@ -25,7 +25,9 @@ class OnBehalfApplication
         }
 
         $request->attributes->set('application', new ApplicationContext($order, 'client', $user, 'portal.orders.form.', ['order' => $order->uuid]));
-        $request->route()->forgetParameter('order'); // controller actions take only the page parameters
+        // Controller actions take only the page parameters: drop the order and the area default.
+        $request->route()->forgetParameter('order');
+        $request->route()->forgetParameter('area');
 
         return $next($request);
     }

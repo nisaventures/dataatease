@@ -375,3 +375,51 @@
     input.addEventListener('blur', function () { setTimeout(close, 150); });
   });
 })();
+
+/* New order: find searches by name, count what is selected. */
+(function () {
+  'use strict';
+  document.querySelectorAll('[data-picker]').forEach(function (picker) {
+    var filter = picker.querySelector('[data-picker-filter]');
+    var count = picker.querySelector('[data-picker-count]');
+    var empty = picker.querySelector('[data-picker-empty]');
+    var groups = picker.querySelectorAll('[data-picker-group]');
+    var wasOpen = Array.prototype.map.call(groups, function (g) { return g.open; });
+
+    function updateCounts() {
+      var total = 0;
+      groups.forEach(function (g) {
+        var n = g.querySelectorAll('input[type=checkbox]:checked').length;
+        total += n;
+        g.querySelector('[data-group-selected]').textContent = n ? n + ' selected ·' : '';
+      });
+      count.textContent = total + (total === 1 ? ' search selected' : ' searches selected');
+    }
+    function applyFilter() {
+      var terms = filter.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      var anyVisible = false;
+      groups.forEach(function (g, i) {
+        var visible = 0;
+        g.querySelectorAll('[data-option]').forEach(function (opt) {
+          var text = opt.getAttribute('data-option');
+          var match = terms.every(function (t) { return text.indexOf(t) !== -1; });
+          opt.hidden = !match;
+          if (match) { visible++; }
+        });
+        g.hidden = visible === 0;
+        g.open = terms.length ? visible > 0 : wasOpen[i];
+        if (visible) { anyVisible = true; }
+      });
+      empty.hidden = anyVisible;
+    }
+    filter.addEventListener('input', applyFilter);
+    filter.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); } });
+    picker.addEventListener('change', updateCounts);
+    picker.querySelector('[data-picker-clear]').addEventListener('click', function () {
+      picker.querySelectorAll('input[type=checkbox]:checked').forEach(function (c) { c.checked = false; });
+      filter.value = ''; applyFilter(); updateCounts(); filter.focus();
+    });
+    groups.forEach(function (g, i) { g.addEventListener('toggle', function () { if (!filter.value.trim()) { wasOpen[i] = g.open; } }); });
+    updateCounts();
+  });
+})();

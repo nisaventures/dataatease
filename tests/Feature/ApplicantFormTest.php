@@ -174,6 +174,10 @@ class ApplicantFormTest extends TestCase
         $this->actingAs($this->client, 'client');
         $base = "/portal/orders/{$order->uuid}/form";
 
+        // The link used by "Fill in on behalf" (no page) opens the first page.
+        $this->get($base)->assertRedirect("{$base}/welcome");
+        $this->get("{$base}/welcome")->assertOk()->assertSee('on behalf of');
+
         $this->post("{$base}/welcome");
         $this->post("{$base}/personal_details", $this->identity());
         $this->post("{$base}/current_address", $this->address());

@@ -35,16 +35,37 @@
                     </x-field>
                 @endif
                 @error('products')<div class="alert alert-danger"><x-icon name="alert" /><span>{{ $message }}</span></div>@enderror
-                @foreach ($products as $category => $items)
-                    <details class="details-card card mt-1" @if ($loop->first || $items->pluck('id')->intersect($oldProducts)->isNotEmpty()) open @endif>
-                        <summary>{{ config("screening.product_categories.$category") }} <span class="small muted">{{ $items->count() }}</span></summary>
-                        <div class="card-body check-grid">
-                            @foreach ($items as $product)
-                                <label class="check"><input type="checkbox" name="products[]" value="{{ $product->id }}" @checked(in_array($product->id, $oldProducts, true))> {{ $product->name }}</label>
-                            @endforeach
-                        </div>
-                    </details>
-                @endforeach
+                <div class="picker" data-picker>
+                    <div class="picker-toolbar">
+                        <label class="search-box picker-search">
+                            <span class="sr-only">Find a search</span>
+                            <x-icon name="search" class="icon" />
+                            <input type="search" class="input" placeholder="Find a search, e.g. county, OIG, drug…" data-picker-filter autocomplete="off">
+                        </label>
+                        <span class="picker-count" data-picker-count aria-live="polite">{{ count($oldProducts) }} selected</span>
+                        <button type="button" class="btn btn-sm btn-ghost" data-picker-clear>Clear</button>
+                    </div>
+                    <p class="empty-note" data-picker-empty hidden>No searches match. Try another word.</p>
+                    @foreach ($products as $category => $items)
+                        <details class="picker-group" data-picker-group @if ($loop->first || $items->pluck('id')->intersect($oldProducts)->isNotEmpty()) open @endif>
+                            <summary>
+                                <span>{{ config("screening.product_categories.$category") }}</span>
+                                <span class="picker-group-meta"><span data-group-selected></span>{{ $items->count() }}</span>
+                            </summary>
+                            <div class="option-grid">
+                                @foreach ($items as $product)
+                                    <label class="option" data-option="{{ mb_strtolower($product->name.' '.$product->code.' '.config("screening.product_categories.$category")) }}">
+                                        <input type="checkbox" name="products[]" value="{{ $product->id }}" @checked(in_array($product->id, $oldProducts, true))>
+                                        <span class="option-text">
+                                            <span class="option-title">{{ $product->name }}</span>
+                                            @if ($product->description)<span class="option-sub">{{ \Illuminate\Support\Str::limit($product->description, 90) }}</span>@endif
+                                        </span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </details>
+                    @endforeach
+                </div>
             </div>
         </section>
 
