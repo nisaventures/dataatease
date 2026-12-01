@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\Ops;
 use App\Http\Controllers\Ops\Admin;
+use App\Http\Controllers\Ops\Catalogue;
 use App\Http\Controllers\Ops\Clients;
 use App\Http\Controllers\Portal;
 use Illuminate\Support\Facades\Route;
@@ -65,6 +66,22 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
             Route::post('holidays', [Admin\HolidayController::class, 'store'])->name('holidays.store');
             Route::post('holidays/federal', [Admin\HolidayController::class, 'addFederal'])->name('holidays.federal');
             Route::delete('holidays/{holiday}', [Admin\HolidayController::class, 'destroy'])->name('holidays.destroy');
+        });
+
+        // Product catalogue (Part 2)
+        Route::prefix('products')->name('products.')->middleware('permission:products.manage,staff')->scopeBindings()->group(function () {
+            Route::get('/', [Catalogue\ProductController::class, 'index'])->name('index');
+            Route::get('create', [Catalogue\ProductController::class, 'create'])->name('create');
+            Route::post('/', [Catalogue\ProductController::class, 'store'])->name('store');
+            Route::get('{product}', [Catalogue\ProductController::class, 'edit'])->name('edit');
+            Route::put('{product}', [Catalogue\ProductController::class, 'update'])->name('update');
+            Route::put('{product}/requirements', [Catalogue\ProductController::class, 'updateRequirements'])->name('requirements.update');
+            Route::put('{product}/status', [Catalogue\ProductController::class, 'updateStatus'])->name('status.update');
+
+            Route::post('{product}/fields', [Catalogue\ResultFieldController::class, 'store'])->name('fields.store');
+            Route::put('{product}/fields/{field}', [Catalogue\ResultFieldController::class, 'update'])->name('fields.update');
+            Route::post('{product}/fields/{field}/move', [Catalogue\ResultFieldController::class, 'move'])->name('fields.move');
+            Route::delete('{product}/fields/{field}', [Catalogue\ResultFieldController::class, 'destroy'])->name('fields.destroy');
         });
 
         // Clients and the Client Settings workspace (Part 2)

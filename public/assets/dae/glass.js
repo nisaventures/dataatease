@@ -198,3 +198,11 @@
     if (e.target.hasAttribute('data-preview-only') || document.body.hasAttribute('data-preview-mode')) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
 })();
+
+/* Part 2: submit a filter form when its select changes. */
+(function () {
+  'use strict';
+  document.addEventListener('change', function (e) {
+    if (e.target.matches('[data-autosubmit-select]') && e.target.form) { e.target.form.submit(); }
+  });
+})();

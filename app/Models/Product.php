@@ -44,6 +44,12 @@ class Product extends Model
         return $this->hasMany(ProductResultField::class)->orderBy('sort');
     }
 
+    /** Alias used by scoped route binding ({product}/fields/{field}). */
+    public function fields(): HasMany
+    {
+        return $this->resultFields();
+    }
+
     public function consents(): BelongsToMany
     {
         return $this->belongsToMany(ConsentDocument::class);
