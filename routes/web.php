@@ -7,7 +7,8 @@ use App\Http\Controllers\Ops;
 use App\Http\Controllers\Portal;
 use Illuminate\Support\Facades\Route;
 
-Route::redirect('/', '/portal');
+// Works when the app is installed in a sub-folder (e.g. /data) as well as at the domain root.
+Route::get('/', fn () => to_route('portal.dashboard'))->name('home');
 
 /*
 | Sign-in routes, identical for both areas:
