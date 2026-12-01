@@ -1,0 +1,232 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\ApplicantInvitation;
+use App\Models\AuditLog;
+use App\Models\ClientUser;
+use App\Models\Company;
+use App\Models\Order;
+use App\Models\Product;
+use App\Notifications\ApplicantFormInvitation;
+use Database\Seeders\ConsentDocumentSeeder;
+use Database\Seeders\DefaultFormTemplateSeeder;
+use Database\Seeders\ProductCatalogSeeder;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class ApplicantFormTest extends TestCase
+{
+    private ClientUser $client;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed([ConsentDocumentSeeder::class, ProductCatalogSeeder::class, DefaultFormTemplateSeeder::class]);
+        Storage::fake('local');
+        Notification::fake();
+        config(['mail.default' => 'array']);
+
+        $this->client = ClientUser::factory()->create();
+        $this->client->assignRole('Client Administrator');
+    }
+
+    private function products(int ...$legacy): array
+    {
+        return Product::whereIn('legacy_id', $legacy)->pluck('id')->all();
+    }
+
+    /** Place an order as the client and return [order, token]. */
+    private function placeOrder(array $products, string $mode = 'applicant'): array
+    {
+        $this->actingAs($this->client, 'client')->post('/portal/orders', [
+            'first_name' => 'Jamie', 'last_name' => 'Rivera', 'email' => 'jamie@example.com',
+            'products' => $products, 'fill_mode' => $mode,
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $order = Order::latest('id')->firstOrFail();
+        $token = null;
+        if ($mode === 'applicant') {
+            Notification::assertSentOnDemand(ApplicantFormInvitation::class, function ($n, $channels, $notifiable) use (&$token) {
+                $token = $n->token;
+
+                return array_key_exists('jamie@example.com', $notifiable->routes['mail']);
+            });
+        }
+        $this->app['auth']->forgetGuards();
+
+        return [$order, $token];
+    }
+
+    private function identity(array $overrides = []): array
+    {
+        return $overrides + ['first_name' => 'Jamie', 'last_name' => 'Rivera', 'date_of_birth' => '1990-04-12', 'phone' => '404-555-0101',
+            'email' => 'jamie@example.com', 'id_country' => 'US', 'national_id' => '123456789'];
+    }
+
+    private function address(string $state = 'GA'): array
+    {
+        return ['line1' => '100 Peachtree St NW', 'postal_code' => '30303', 'country_code' => 'US', 'city' => 'Atlanta', 'state' => $state];
+    }
+
+    public function test_applicant_completes_and_submits_the_form_from_the_emailed_link(): void
+    {
+        [$order, $token] = $this->placeOrder($this->products(3, 5));
+        $this->assertSame('invited', $order->status);
+        $this->assertSame(2, $order->searches()->count());
+
+        $this->get("/apply/{$token}")->assertRedirect('/apply/form');
+        $this->get('/apply/form')->assertRedirect('/apply/form/welcome');
+        $this->get('/apply/form/welcome')->assertOk()->assertSee($order->company->name);
+
+        // Cannot skip ahead.
+        $this->get('/apply/form/review')->assertRedirect('/apply/form/welcome');
+
+        $this->post('/apply/form/welcome')->assertRedirect('/apply/form/personal_details');
+        $this->post('/apply/form/personal_details', $this->identity(['national_id' => '12-34']))->assertSessionHasErrors('national_id');
+        $this->post('/apply/form/personal_details', $this->identity())->assertRedirect('/apply/form/current_address');
+        $this->post('/apply/form/current_address', $this->address('Georgia'))->assertRedirect('/apply/form/fcra_disclosure');
+        $this->assertSame('GA', $order->entries()->where('section_key', 'address')->first()->data['state'], 'State names are stored as codes.');
+
+        $this->post('/apply/form/fcra_disclosure')->assertSessionHasErrors('acknowledge');
+        $this->post('/apply/form/fcra_disclosure', ['acknowledge' => 1])->assertRedirect('/apply/form/authorization');
+        $this->post('/apply/form/authorization', ['acknowledge' => 1, 'typed_name' => 'Someone Else'])->assertSessionHasErrors('typed_name');
+        $this->post('/apply/form/authorization', ['acknowledge' => 1, 'typed_name' => '  jamie   rivera '])->assertRedirect('/apply/form/state_notices');
+        // California notice is skipped for a Georgia resident.
+        $this->post('/apply/form/state_notices', ['acknowledge' => 1])->assertRedirect('/apply/form/section_employment');
+
+        // Employment: at least one entry; "currently working" makes the end date optional, unticking needs it again.
+        $this->post('/apply/form/section_employment')->assertSessionHasErrors('entries');
+        $job = ['employer' => 'Acme', 'position' => 'Nurse', 'city' => 'Atlanta', 'country_code' => 'US', 'start' => '2020-01', 'may_contact' => 'yes'];
+        $this->post('/apply/form/section_employment/entries', $job + ['is_current' => '0'])->assertSessionHasErrors('end');
+        $this->post('/apply/form/section_employment/entries', $job + ['is_current' => '1', 'end' => '2019-01'])->assertSessionHasNoErrors();
+        $entry = $order->entries()->where('section_key', 'employment')->first();
+        $this->assertArrayNotHasKey('end', $entry->data, 'A hidden end date is not stored.');
+        $this->put("/apply/form/section_employment/entries/{$entry->id}", $job + ['is_current' => '0', 'end' => '2023-06'])->assertSessionHasNoErrors();
+        $this->assertSame('2023-06', $entry->fresh()->data['end']);
+        $this->post('/apply/form/section_employment')->assertRedirect('/apply/form/documents');
+
+        $this->post('/apply/form/documents/documents', ['category' => 'applicant_id', 'file' => UploadedFile::fake()->image('id.jpg')])->assertSessionHasNoErrors();
+        $this->post('/apply/form/documents/documents', ['category' => 'applicant_id', 'file' => UploadedFile::fake()->create('virus.exe', 10)])->assertSessionHasErrors('file');
+        $this->post('/apply/form/documents')->assertRedirect('/apply/form/review');
+
+        $this->get('/apply/form/review')->assertOk()->assertSee('***-**-6789')->assertDontSee('123-45-6789');
+        $this->post('/apply/submit')->assertSessionHasErrors('attest');
+        $this->post('/apply/submit', ['attest' => 1])->assertRedirect('/apply/done');
+        $this->get('/apply/done')->assertOk()->assertSee($order->reference);
+
+        $order->refresh();
+        $this->assertSame('requested', $order->status);
+        $this->assertNotNull($order->submitted_at);
+        $this->assertSame($order->entries()->first()->data, $order->entries()->first()->original_data);
+        $this->assertSame('6789', $order->applicant->national_id_last4);
+        $this->assertSame('123-45-6789', $order->applicant->national_id);
+
+        // Personal identifiers are encrypted at rest and never in the audit history.
+        $raw = DB::table('applicants')->where('id', $order->applicant_id)->first();
+        $this->assertStringNotContainsString('123-45-6789', $raw->national_id);
+        $this->assertStringNotContainsString('1990-04-12', $raw->date_of_birth);
+        $this->assertStringNotContainsString('Acme', DB::table('applicant_entries')->value('data'));
+        $this->assertFalse(AuditLog::where('new_values', 'like', '%6789%')->orWhere('new_values', 'like', '%1990-04-12%')->exists());
+        $this->assertTrue(AuditLog::where('event', 'consent_signed')->where('actor_type', 'applicant')->exists());
+
+        // The link no longer opens the form.
+        $this->get("/apply/{$token}")->assertOk()->assertSee('already been submitted');
+        $this->get('/apply/form/welcome')->assertForbidden();
+    }
+
+    public function test_california_resident_sees_the_california_notice_and_copy_request(): void
+    {
+        [, $token] = $this->placeOrder($this->products(5));
+        $this->get("/apply/{$token}");
+        $this->post('/apply/form/welcome');
+        $this->post('/apply/form/personal_details', $this->identity());
+        $this->post('/apply/form/current_address', ['line1' => '1 Market St', 'postal_code' => '94105', 'country_code' => 'US', 'city' => 'San Francisco', 'state' => 'CA']);
+        $this->post('/apply/form/fcra_disclosure', ['acknowledge' => 1]);
+        $this->post('/apply/form/authorization', ['acknowledge' => 1, 'typed_name' => 'Jamie Rivera']);
+        $this->get('/apply/form/state_notices')->assertSee('send me a free copy');
+        $this->post('/apply/form/state_notices', ['acknowledge' => 1, 'copy_requested' => 1])->assertRedirect('/apply/form/california_notice');
+        $this->assertTrue(Order::first()->consents()->where('page_key', 'state_notices')->value('copy_requested'));
+    }
+
+    public function test_invalid_replaced_and_expired_links_do_not_open_the_form(): void
+    {
+        [$order, $token] = $this->placeOrder($this->products(5));
+
+        $this->get('/apply/'.str_repeat('A', 48))->assertOk()->assertSee('not valid');
+
+        $this->travel(15)->days();
+        $this->get("/apply/{$token}")->assertSee('expired');
+        $this->travelBack();
+
+        ApplicantInvitation::issue($order);
+        $this->get("/apply/{$token}")->assertSee('newer link');
+    }
+
+    public function test_client_fills_on_behalf_with_a_mandatory_signed_release(): void
+    {
+        [$order] = $this->placeOrder($this->products(5), 'client');
+        $this->actingAs($this->client, 'client');
+        $base = "/portal/orders/{$order->uuid}/form";
+
+        $this->post("{$base}/welcome");
+        $this->post("{$base}/personal_details", $this->identity());
+        $this->post("{$base}/current_address", $this->address());
+        $this->post("{$base}/fcra_disclosure", ['acknowledge' => 1])->assertRedirect("{$base}/signed_release");
+
+        // The e-signature page is replaced by the signed release upload.
+        $this->get("{$base}/authorization")->assertNotFound();
+        $this->post("{$base}/signed_release", ['confirm' => 1])->assertSessionHasErrors('file');
+        $this->post("{$base}/signed_release/documents", ['category' => 'signed_release', 'file' => UploadedFile::fake()->create('release.pdf', 200, 'application/pdf')])->assertSessionHasNoErrors();
+        $this->post("{$base}/signed_release")->assertSessionHasErrors('confirm');
+        $this->post("{$base}/signed_release", ['confirm' => 1])->assertRedirect("{$base}/state_notices");
+
+        $this->post("{$base}/state_notices", ['acknowledge' => 1]);
+        $this->post("{$base}/documents");
+        $this->post('/portal/orders/'.$order->uuid.'/submit', ['attest' => 1])->assertRedirect("/portal/orders/{$order->uuid}");
+
+        $order->refresh();
+        $this->assertSame('requested', $order->status);
+        $this->assertSame('client', $order->fill_mode);
+        $this->assertSame($this->client->id, $order->consents()->first()->on_behalf_by_id);
+        $this->get("/portal/orders/{$order->uuid}")->assertOk()->assertSee('***-**-6789')->assertSee('release.pdf');
+    }
+
+    public function test_orders_are_isolated_between_clients(): void
+    {
+        [$order] = $this->placeOrder($this->products(5));
+        $intruder = ClientUser::factory()->create();
+        $intruder->assignRole('Client Administrator');
+
+        $this->actingAs($intruder, 'client')->get("/portal/orders/{$order->uuid}")->assertNotFound();
+        $this->actingAs($intruder, 'client')->get("/portal/orders/{$order->uuid}/form/welcome")->assertNotFound();
+        $this->actingAs($intruder, 'client')->get('/portal/orders')->assertDontSee('Jamie');
+    }
+
+    public function test_client_cannot_order_retired_products_or_another_clients_bundle(): void
+    {
+        $retired = Product::where('status', 'retired')->value('id');
+        $otherBundle = Company::factory()->create()->bundles()->create(['name' => 'Theirs']);
+
+        $this->actingAs($this->client, 'client')->post('/portal/orders', [
+            'first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.com', 'products' => [$retired], 'fill_mode' => 'applicant',
+        ])->assertSessionHasErrors('products.0');
+        $this->actingAs($this->client, 'client')->post('/portal/orders', [
+            'first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.com', 'bundle_id' => $otherBundle->id, 'fill_mode' => 'applicant',
+        ])->assertSessionHasErrors('bundle_id');
+    }
+
+    public function test_client_order_pages_render(): void
+    {
+        $this->placeOrder($this->products(3));
+        $this->actingAs($this->client, 'client');
+
+        $this->get('/portal/orders')->assertOk()->assertSee('Jamie Rivera');
+        $this->get('/portal/orders/new')->assertOk();
+        $this->get('/portal')->assertOk()->assertSee('Jamie Rivera');
+        $this->get('/portal/orders/'.Order::first()->uuid)->assertOk()->assertSee('Waiting for the applicant')->assertDontSee('turnaround');
+    }
+}

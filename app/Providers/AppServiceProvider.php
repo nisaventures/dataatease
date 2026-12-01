@@ -2,6 +2,10 @@
 
 namespace App\Providers;
 
+use App\Models\Applicant;
+use App\Models\ApplicantConsent;
+use App\Models\ApplicantEntry;
+use App\Models\ApplicantInvitation;
 use App\Models\AuditLog;
 use App\Models\Bundle;
 use App\Models\ClientPrice;
@@ -9,10 +13,13 @@ use App\Models\ClientUser;
 use App\Models\Company;
 use App\Models\ConsentDocument;
 use App\Models\ConsentDocumentVersion;
+use App\Models\Document;
 use App\Models\FormPage;
 use App\Models\FormTemplate;
 use App\Models\FormTemplateVersion;
 use App\Models\Holiday;
+use App\Models\Order;
+use App\Models\OrderSearch;
 use App\Models\Product;
 use App\Models\ProductRequirement;
 use App\Models\ProductResultField;
@@ -56,6 +63,13 @@ class AppServiceProvider extends ServiceProvider
             'form_page' => FormPage::class,
             'form_template_version' => FormTemplateVersion::class,
             'holiday' => Holiday::class,
+            'order' => Order::class,
+            'order_search' => OrderSearch::class,
+            'applicant' => Applicant::class,
+            'applicant_invitation' => ApplicantInvitation::class,
+            'applicant_entry' => ApplicantEntry::class,
+            'applicant_consent' => ApplicantConsent::class,
+            'document' => Document::class,
         ]);
 
         // Catch lazy-loading and silently discarded attributes during development.

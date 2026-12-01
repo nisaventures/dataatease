@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    // Address autocomplete and non-US postcode lookup (https://www.geoapify.com). Optional.
+    'geoapify' => [
+        'key' => env('GEOAPIFY_API_KEY'),
+    ],
+
 ];

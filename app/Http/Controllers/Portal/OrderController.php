@@ -1,0 +1,127 @@
+<?php
+
+namespace App\Http\Controllers\Portal;
+
+use App\Http\Controllers\Controller;
+use App\Models\Order;
+use App\Models\Product;
+use App\Services\OrderPlacement;
+use App\Support\Audit;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+/**
+ * Client orders. Every query is scoped to the signed-in user's company.
+ * Clients never see turnaround times, ETAs, day counters or staff names.
+ */
+class OrderController extends Controller
+{
+    private function findOrder(Request $request, string $uuid): Order
+    {
+        return Order::forCompany($request->user('client')->company_id)->where('uuid', $uuid)->firstOrFail();
+    }
+
+    public function index(Request $request): View
+    {
+        $company = $request->user('client')->company;
+        $status = in_array($request->query('status'), Order::STATUSES, true) ? $request->query('status') : null;
+        $search = trim((string) $request->query('q'));
+
+        $orders = Order::forCompany($company)->with(['applicant', 'searches'])
+            ->when($status, fn ($q) => $q->where('status', $status))
+            ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q->where('reference', 'like', "%{$search}%")
+                ->orWhere('client_reference', 'like', "%{$search}%")
+                ->orWhereHas('applicant', fn ($a) => $a->where('first_name', 'like', "%{$search}%")->orWhere('last_name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"))))
+            ->latest('id')->paginate(25)->withQueryString();
+
+        return view('portal.orders.index', compact('orders', 'status', 'search'));
+    }
+
+    public function create(Request $request): View
+    {
+        $company = $request->user('client')->company;
+
+        return view('portal.orders.create', [
+            'bundles' => $company->bundles()->where('is_active', true)->with(['products' => fn ($q) => $q->where('status', 'active')])->orderBy('name')->get(),
+            'products' => Product::active()->ordered()->get()->groupBy('category'),
+        ]);
+    }
+
+    public function store(Request $request, OrderPlacement $placement): RedirectResponse
+    {
+        $user = $request->user('client');
+        $company = $user->company;
+
+        $data = $request->validate([
+            'first_name' => ['required', 'string', 'max:100'],
+            'last_name' => ['required', 'string', 'max:100'],
+            'email' => ['required', 'email', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:40'],
+            'bundle_id' => ['nullable', 'integer', Rule::exists('bundles', 'id')->where('company_id', $company->id)->where('is_active', true)->whereNull('deleted_at')],
+            'products' => ['array'],
+            'products.*' => ['integer', Rule::exists('products', 'id')->where('status', 'active')],
+            'fill_mode' => ['required', Rule::in(['applicant', 'client'])],
+            'client_reference' => ['nullable', 'string', 'max:100'],
+            'instructions' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $bundle = $data['bundle_id'] ?? null ? $company->bundles()->find($data['bundle_id']) : null;
+        $productIds = array_unique(array_merge($bundle ? $bundle->products()->pluck('products.id')->all() : [], $data['products'] ?? []));
+        if (! $productIds) {
+            return back()->withInput()->withErrors(['products' => 'Choose a package or at least one search.']);
+        }
+
+        try {
+            $order = $placement->place($company, $user, $data, $productIds, $bundle, $data['fill_mode'], $data['client_reference'] ?? null, $data['instructions'] ?? null);
+        } catch (RuntimeException $e) {
+            return back()->withInput()->withErrors(['products' => $e->getMessage()]);
+        }
+
+        if ($data['fill_mode'] === 'client') {
+            return redirect()->route('portal.orders.form.form', ['order' => $order->uuid])
+                ->with('status', "Order {$order->reference} created. Complete the form for the applicant; a signed authorization upload is required.");
+        }
+
+        $result = $placement->sendInvitation($order, $user);
+
+        return redirect()->route('portal.orders.show', $order)->with($result['sent'] ? 'status' : 'warning', "Order {$order->reference} created. ".$result['message']);
+    }
+
+    public function show(Request $request, string $order): View
+    {
+        $order = $this->findOrder($request, $order)->load(['applicant', 'searches.product', 'invitations', 'statusHistory', 'documents', 'createdBy']);
+
+        return view('portal.orders.show', [
+            'order' => $order,
+            'entriesBySection' => $order->entries()->get()->groupBy('section_key'),
+            'consents' => $order->consents()->with('version.document')->get(),
+        ]);
+    }
+
+    public function resendInvitation(Request $request, string $order, OrderPlacement $placement): RedirectResponse
+    {
+        $order = $this->findOrder($request, $order);
+        if (! $order->isAwaitingForm()) {
+            return back()->with('status', 'The form has already been submitted.');
+        }
+
+        $result = $placement->sendInvitation($order, $request->user('client'));
+
+        return back()->with($result['sent'] ? 'status' : 'warning', $result['message'].' Earlier links no longer work.');
+    }
+
+    /** Files uploaded with the application, streamed only to users of the same company. */
+    public function document(Request $request, string $order, string $document): StreamedResponse
+    {
+        $order = $this->findOrder($request, $order);
+        $doc = $order->documents()->where('uuid', $document)->firstOrFail();
+        Audit::event('document_downloaded', $order, ['document' => $doc->uuid]);
+
+        return Storage::disk($doc->disk)->download($doc->path, $doc->original_name, ['X-Content-Type-Options' => 'nosniff']);
+    }
+}

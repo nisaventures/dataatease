@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\Application;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\TwoFactorController;
+use App\Http\Controllers\LookupController;
 use App\Http\Controllers\Ops;
 use App\Http\Controllers\Ops\Admin;
 use App\Http\Controllers\Ops\Catalogue;
@@ -145,10 +147,50 @@ Route::prefix('portal')->name('portal.')->group(function () use ($authRoutes) {
 
     Route::middleware(['auth:client', 'account.usable:portal'])->group(function () {
         Route::get('/', [Portal\DashboardController::class, 'index'])->name('dashboard');
+
+        // Orders (Part 3 minimum: place, invite or fill on behalf, follow the form). Part 4 completes this area.
+        Route::middleware('permission:orders.view,client')->group(function () {
+            Route::get('orders', [Portal\OrderController::class, 'index'])->name('orders.index');
+            Route::get('orders/new', [Portal\OrderController::class, 'create'])->middleware('permission:orders.create,client')->name('orders.create');
+            Route::post('orders', [Portal\OrderController::class, 'store'])->middleware('permission:orders.create,client')->name('orders.store');
+            Route::get('orders/{order}', [Portal\OrderController::class, 'show'])->whereUuid('order')->name('orders.show');
+            Route::post('orders/{order}/invitation', [Portal\OrderController::class, 'resendInvitation'])->whereUuid('order')->middleware('permission:orders.create,client')->name('orders.invitation');
+            Route::get('orders/{order}/documents/{document}', [Portal\OrderController::class, 'document'])->whereUuid(['order', 'document'])->name('orders.document');
+        });
         Route::get('two-factor/recovery-codes', [TwoFactorController::class, 'recoveryCodes'])->name('two-factor.recovery-codes');
         Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
         Route::put('preferences/theme', [PreferenceController::class, 'theme'])->name('preferences.theme');
     });
+});
+
+// ---------------------------------------------------------------- Applicant form (Part 3)
+// The same form pages serve the applicant (emailed link) and client staff filling on their behalf.
+$formRoutes = function () {
+    Route::get('form', [Application\ApplicationController::class, 'show'])->name('form');
+    Route::get('form/{page}', [Application\ApplicationController::class, 'show'])->name('page');
+    Route::post('form/{page}', [Application\ApplicationController::class, 'save'])->name('page.save');
+    Route::post('form/{page}/entries', [Application\ApplicationController::class, 'storeEntry'])->name('entries.store');
+    Route::put('form/{page}/entries/{entry}', [Application\ApplicationController::class, 'updateEntry'])->whereNumber('entry')->name('entries.update');
+    Route::delete('form/{page}/entries/{entry}', [Application\ApplicationController::class, 'destroyEntry'])->whereNumber('entry')->name('entries.destroy');
+    Route::post('form/{page}/documents', [Application\ApplicationController::class, 'storeDocument'])->middleware('throttle:30,1')->name('documents.store');
+    Route::delete('form/{page}/documents/{document}', [Application\ApplicationController::class, 'destroyDocument'])->whereUuid('document')->name('documents.destroy');
+    Route::post('submit', [Application\ApplicationController::class, 'submit'])->name('submit');
+};
+
+Route::prefix('apply')->name('apply.')->group(function () use ($formRoutes) {
+    Route::get('done', [Application\InvitationController::class, 'done'])->name('done');
+    Route::get('{token}', [Application\InvitationController::class, 'open'])->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:30,1')->name('open');
+    Route::middleware('applicant.session')->group($formRoutes);
+});
+
+Route::prefix('portal/orders/{order}')->name('portal.orders.form.')->whereUuid('order')
+    ->middleware(['auth:client', 'account.usable:portal', 'permission:orders.create,client', 'application.on-behalf'])
+    ->group($formRoutes);
+
+// Address autocomplete and ZIP lookup for the form (applicant session or signed-in user).
+Route::prefix('lookup')->name('lookup.')->middleware(['lookup.access', 'throttle:120,1'])->group(function () {
+    Route::get('postal-code', [LookupController::class, 'postalCode'])->name('postal-code');
+    Route::get('address', [LookupController::class, 'address'])->name('address');
 });
 
 // Every route tells the shared controllers which area it belongs to.

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Ops\Clients;
 use App\Http\Controllers\Controller;
 use App\Models\ClientUser;
 use App\Models\Company;
+use App\Models\Order;
 use App\Support\Audit;
 use Illuminate\Support\Facades\View as ViewFactory;
 use Illuminate\View\View;
@@ -28,6 +29,8 @@ class ClientPreviewController extends Controller
             'user' => $user,
             'company' => $company,
             'teamSize' => $company->users()->where('is_active', true)->count(),
+            'counts' => Order::forCompany($company)->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
+            'recent' => Order::forCompany($company)->with('applicant')->latest('id')->limit(6)->get(),
         ]);
     }
 }

@@ -5,8 +5,8 @@
     $client = $preview['user'] ?? auth('client')->user();
     $nav = [
         ['Dashboard', 'dashboard', 'portal.dashboard', null],
-        ['New order', 'plus', null, 'Part 4'],
-        ['Orders', 'folder', null, 'Part 4'],
+        ['New order', 'plus', 'portal.orders.create', null],
+        ['Orders', 'folder', 'portal.orders.index', null],
         ['Invoices', 'receipt', null, 'Part 8'],
         ['Team', 'users', null, 'Part 4'],
     ];
@@ -32,7 +32,7 @@
     <nav class="topnav-links" aria-label="Main navigation">
         @foreach ($nav as [$label, $icon, $route, $soon])
             @if ($route)
-                <a href="{{ $preview ? '#main' : route($route) }}" class="nav-link" @if (request()->routeIs($route)) aria-current="page" @endif><x-icon :name="$icon" /> {{ $label }}</a>
+                <a href="{{ $preview ? '#main' : route($route) }}" class="nav-link" @if (request()->routeIs($route) || ($route === 'portal.orders.index' && request()->routeIs('portal.orders.show'))) aria-current="page" @endif><x-icon :name="$icon" /> {{ $label }}</a>
             @else
                 <span class="nav-link is-disabled" aria-disabled="true" title="Arrives in {{ $soon }}"><x-icon :name="$icon" /> {{ $label }}</span>
             @endif
@@ -61,6 +61,9 @@
 </header>
 
 <main id="main" class="content animate-in">
+    @if (session('warning'))
+        <div class="alert alert-warning" role="alert"><x-icon name="alert" /><span>{{ session('warning') }}</span></div>
+    @endif
     {{ $slot }}
 </main>
 @include('partials.flash')

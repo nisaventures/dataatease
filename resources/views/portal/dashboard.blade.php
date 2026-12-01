@@ -5,17 +5,17 @@
             <p>{{ $company->name }} · background screening overview</p>
         </div>
         <div class="page-actions">
-            <span class="btn btn-primary" aria-disabled="true" title="Ordering arrives in Part 4"><x-icon name="plus" /> New order</span>
+            @if (empty($portalPreview))<a href="{{ route('portal.orders.create') }}" class="btn btn-primary"><x-icon name="plus" /> New order</a>@endif
         </div>
     </div>
 
     <div class="grid grid-4 mb-2">
         @foreach (['invited' => 'Waiting for the applicant', 'requested' => 'Submitted to Data@Ease', 'ongoing' => 'Searches in progress', 'completed' => 'Reports ready'] as $status => $caption)
-            <div class="card stat is-interactive">
+            <a class="card stat is-interactive" href="{{ empty($portalPreview) ? route('portal.orders.index', ['status' => $status]) : '#main' }}">
                 <x-status-badge :status="$status" />
-                <div class="stat-value mt-1">0</div>
+                <div class="stat-value mt-1">{{ $counts[$status] ?? 0 }}</div>
                 <div class="stat-foot">{{ $caption }}</div>
-            </div>
+            </a>
         @endforeach
     </div>
 
@@ -23,11 +23,22 @@
         <section class="card span-2">
             <div class="card-header"><h3>Recent orders</h3></div>
             <div class="card-body">
-                <div class="empty">
-                    <x-icon name="folder" />
-                    <h3>No orders yet</h3>
-                    <p>Placing orders, tracking each search and downloading reports arrive in Part 4.</p>
-                </div>
+                @if ($recent->isEmpty())
+                    <div class="empty">
+                        <x-icon name="folder" />
+                        <h3>No orders yet</h3>
+                        <p>Place an order to invite your first applicant.</p>
+                    </div>
+                @else
+                    <ul class="page-list">
+                        @foreach ($recent as $order)
+                            <li>
+                                <span class="w-full"><a href="{{ empty($portalPreview) ? route('portal.orders.show', $order) : '#main' }}"><strong>{{ $order->applicant->fullName() }}</strong></a><span class="cell-sub small muted"> · {{ $order->reference }} · {{ $order->created_at->format('M j') }}</span></span>
+                                <x-status-badge :status="$order->status" />
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
             </div>
         </section>
         <section class="card">

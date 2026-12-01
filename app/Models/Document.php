@@ -1,0 +1,90 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Concerns\Auditable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
+/**
+ * A stored file. Always on the private disk (never under public_html) and
+ * only downloaded through authorised routes.
+ */
+class Document extends Model
+{
+    use Auditable, SoftDeletes;
+
+    public const CATEGORIES = [
+        'applicant_id' => 'Photo ID',
+        'supporting' => 'Supporting document',
+        'signed_release' => 'Signed authorization (release)',
+        'report_upload' => 'Uploaded report',
+        'internal' => 'Internal',
+    ];
+
+    protected $fillable = ['owner_type', 'owner_id', 'category', 'disk', 'path', 'original_name', 'mime', 'size', 'sha256', 'uploaded_by_type', 'uploaded_by_id'];
+
+    protected static function booted(): void
+    {
+        static::creating(fn (Document $d) => $d->uuid ??= (string) Str::uuid());
+    }
+
+    public static function store(Model $owner, UploadedFile $file, string $category, ?Model $uploadedBy = null): self
+    {
+        $folder = $owner->getMorphClass().'/'.($owner->uuid ?? $owner->getKey());
+        $path = $file->storeAs($folder, Str::random(40).'.'.strtolower($file->extension() ?: 'bin'), 'local');
+
+        return static::create([
+            'owner_type' => $owner->getMorphClass(),
+            'owner_id' => $owner->getKey(),
+            'category' => $category,
+            'disk' => 'local',
+            'path' => $path,
+            'original_name' => mb_substr($file->getClientOriginalName(), 0, 255),
+            'mime' => $file->getMimeType() ?? 'application/octet-stream',
+            'size' => $file->getSize(),
+            'sha256' => hash_file('sha256', $file->getRealPath()),
+            'uploaded_by_type' => $uploadedBy?->getMorphClass(),
+            'uploaded_by_id' => $uploadedBy?->getKey(),
+        ]);
+    }
+
+    public function owner(): MorphTo
+    {
+        return $this->morphTo();
+    }
+
+    public function uploadedBy(): MorphTo
+    {
+        return $this->morphTo();
+    }
+
+    public function categoryLabel(): string
+    {
+        return self::CATEGORIES[$this->category] ?? $this->category;
+    }
+
+    public function isImage(): bool
+    {
+        return str_starts_with($this->mime, 'image/');
+    }
+
+    public function readableSize(): string
+    {
+        return $this->size >= 1048576 ? round($this->size / 1048576, 1).' MB' : max(1, round($this->size / 1024)).' KB';
+    }
+
+    public function contents(): ?string
+    {
+        return Storage::disk($this->disk)->get($this->path);
+    }
+
+    public function auditCompanyId(): ?int
+    {
+        return $this->owner?->company_id ?? null;
+    }
+}

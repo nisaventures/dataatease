@@ -1,6 +1,9 @@
 <?php
 
+use App\Http\Middleware\ApplicantSession;
 use App\Http\Middleware\EnsureAccountIsUsable;
+use App\Http\Middleware\LookupAccess;
+use App\Http\Middleware\OnBehalfApplication;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -22,6 +25,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'account.usable' => EnsureAccountIsUsable::class,
             'role' => RoleMiddleware::class,
             'permission' => PermissionMiddleware::class,
+            'applicant.session' => ApplicantSession::class,
+            'application.on-behalf' => OnBehalfApplication::class,
+            'lookup.access' => LookupAccess::class,
         ]);
 
         // Send signed-out users to the sign-in page of the area they tried to open.

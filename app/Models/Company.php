@@ -54,6 +54,16 @@ class Company extends Model
         return $this->hasMany(ClientUser::class);
     }
 
+    public function applicants(): HasMany
+    {
+        return $this->hasMany(Applicant::class);
+    }
+
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class);
+    }
+
     public function bundles(): HasMany
     {
         return $this->hasMany(Bundle::class);

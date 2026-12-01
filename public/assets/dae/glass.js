@@ -235,3 +235,143 @@
     if (dlg && dlg.showModal && !dlg.open) { dlg.showModal(); }
   });
 })();
+
+/* Part 3: applicant form behaviour. Everything still works without JavaScript. */
+(function () {
+  'use strict';
+
+  // ---- Show a field only when another answer allows it (data-show-when="field|op|value").
+  function fieldValue(form, name) {
+    var inputs = form.querySelectorAll('[name="' + name + '"]');
+    var value = '';
+    inputs.forEach(function (el) {
+      if (el.type === 'checkbox') { if (el.checked) { value = el.value; } else if (value === '') { value = '0'; } }
+      else if (el.type === 'radio') { if (el.checked) { value = el.value; } }
+      else if (el.type !== 'hidden' || inputs.length === 1) { value = el.value; }
+    });
+    return value;
+  }
+  function applyConditions(form) {
+    form.querySelectorAll('[data-show-when]').forEach(function (wrap) {
+      var parts = wrap.getAttribute('data-show-when').split('|');
+      var actual = fieldValue(form, parts[0]);
+      var show = parts[1] === '!=' ? actual !== parts[2] : actual === parts[2];
+      wrap.hidden = !show;
+      wrap.querySelectorAll('input, select, textarea').forEach(function (el) { el.disabled = !show; });
+    });
+  }
+  document.querySelectorAll('form').forEach(function (form) {
+    if (!form.querySelector('[data-show-when]')) { return; }
+    applyConditions(form);
+    form.addEventListener('change', function () { applyConditions(form); });
+  });
+
+  // ---- Helpers for an address group (line1, city, state, postal_code, country_code).
+  function part(group, name) { return group ? group.querySelector('[data-address-part="' + name + '"]') : null; }
+  function setPart(group, name, value, onlyIfEmpty) {
+    var el = part(group, name);
+    if (!el || value == null || value === '') { return; }
+    if (onlyIfEmpty && el.value && el.getAttribute('data-auto') !== '1') { return; }
+    el.value = value;
+    el.setAttribute('data-auto', '1');
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  function getJson(url) {
+    return fetch(url, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+      .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+  }
+
+  // ---- ZIP / postal code → city and state.
+  document.querySelectorAll('[data-postal-lookup]').forEach(function (input) {
+    var group = input.closest('[data-address-group]');
+    var last = '';
+    function lookup() {
+      var code = input.value.trim();
+      var country = part(group, 'country_code');
+      var cc = country ? country.value : 'US';
+      if (code.length < 3 || code + cc === last) { return; }
+      if (cc === 'US' && code.replace(/\D/g, '').length < 5) { return; }
+      last = code + cc;
+      getJson(input.getAttribute('data-postal-lookup') + '?code=' + encodeURIComponent(code) + '&country=' + cc).then(function (res) {
+        if (!res || !res.found) { return; }
+        setPart(group, 'city', res.city, true);
+        setPart(group, 'state', res.state, true);
+      });
+    }
+    input.addEventListener('input', function () { if (input.value.replace(/\D/g, '').length === 5) { lookup(); } });
+    input.addEventListener('change', lookup);
+  });
+
+  // ---- Address autocomplete (accessible combobox; the server proxies Geoapify).
+  document.querySelectorAll('[data-address-search]').forEach(function (input) {
+    var group = input.closest('[data-address-group]');
+    var list = document.getElementById(input.getAttribute('aria-controls'));
+    var results = [];
+    var active = -1;
+    var timer = null;
+    var disabled = false;
+
+    function close() { list.hidden = true; input.setAttribute('aria-expanded', 'false'); active = -1; }
+    function highlight(i) {
+      active = i;
+      list.querySelectorAll('[role="option"]').forEach(function (li, n) { li.setAttribute('aria-selected', String(n === i)); });
+      var el = list.querySelector('[aria-selected="true"]');
+      input.setAttribute('aria-activedescendant', el ? el.id : '');
+    }
+    function choose(i) {
+      var r = results[i];
+      if (!r) { return; }
+      setPart(group, 'country_code', r.country_code, false);
+      input.value = r.line1 || input.value;
+      setPart(group, 'city', r.city, false);
+      setPart(group, 'state', (r.country_code === 'US' ? r.state_code : r.state) || r.state, false);
+      setPart(group, 'postal_code', r.postal_code, false);
+      close();
+      var next = part(group, 'line2');
+      if (next) { next.focus(); }
+    }
+    function render() {
+      list.innerHTML = '';
+      results.forEach(function (r, i) {
+        var li = document.createElement('li');
+        li.id = input.id + '-opt-' + i;
+        li.setAttribute('role', 'option');
+        li.textContent = r.label;
+        li.addEventListener('mousedown', function (e) { e.preventDefault(); choose(i); });
+        list.appendChild(li);
+      });
+      if (results.length) {
+        var note = document.createElement('li');
+        note.className = 'ac-note';
+        note.textContent = 'Not listed? Keep typing or enter the address manually.';
+        list.appendChild(note);
+      }
+      list.hidden = results.length === 0;
+      input.setAttribute('aria-expanded', String(results.length > 0));
+      active = -1;
+    }
+    input.addEventListener('input', function () {
+      if (disabled) { return; }
+      clearTimeout(timer);
+      var q = input.value.trim();
+      if (q.length < 4) { close(); return; }
+      timer = setTimeout(function () {
+        var country = part(group, 'country_code');
+        getJson(input.getAttribute('data-address-search') + '?q=' + encodeURIComponent(q) + (country && country.value ? '&country=' + country.value : '')).then(function (res) {
+          if (!res) { return; }
+          if (res.enabled === false) { disabled = true; return; }
+          results = res.results || [];
+          render();
+        });
+      }, 300);
+    });
+    input.addEventListener('keydown', function (e) {
+      if (list.hidden) { return; }
+      if (e.key === 'ArrowDown') { e.preventDefault(); highlight(Math.min(active + 1, results.length - 1)); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); highlight(Math.max(active - 1, 0)); }
+      else if (e.key === 'Enter' && active >= 0) { e.preventDefault(); choose(active); }
+      else if (e.key === 'Escape') { close(); }
+    });
+    input.addEventListener('blur', function () { setTimeout(close, 150); });
+  });
+})();

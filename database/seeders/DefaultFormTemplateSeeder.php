@@ -27,12 +27,12 @@ class DefaultFormTemplateSeeder extends Seeder
 
         $pages = [
             ['welcome', 'content', 'Welcome', 'You have been asked to complete a background screening for {company}. It takes about 10 minutes. Your answers are saved as you go.', null, null, [], false],
+            ['personal_details', 'section', 'Personal details', null, 'identity', null, [], false],
+            ['current_address', 'section', 'Current address', null, 'address', null, [], false],
             ['fcra_disclosure', 'consent', 'Disclosure', null, null, 'fcra_disclosure', [], false],
             ['authorization', 'signature', 'Authorization and e-signature', null, null, 'fcra_authorization', [], true],
             ['state_notices', 'consent', 'State notices', null, null, 'state_notices', ['copy_request_states' => ['CA', 'MN', 'OK']], false],
             ['california_notice', 'consent', 'California notice', null, null, 'california_notice', ['show_for_states' => ['CA']], false],
-            ['personal_details', 'section', 'Personal details', null, 'identity', null, [], false],
-            ['current_address', 'section', 'Current address', null, 'address', null, [], false],
             ['searches', 'product_sections', 'Information for your searches', 'Only the sections the ordered searches need are shown.', null, null, [], false],
             ['documents', 'documents', 'Identity documents', 'Upload a clear photo of a government-issued photo ID.', 'documents', null, ['required' => false], false],
             ['review', 'review', 'Review and submit', null, null, null, [], false],
