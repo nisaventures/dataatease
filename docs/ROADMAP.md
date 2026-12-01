@@ -8,8 +8,8 @@ Each part is built on its own branch (`part-N-name`), reviewed and approved by D
 | **2. Configuration Studio** ✅ | Client management (Client Settings workspace, "View as client"), client users, staff and roles, product catalogue (requirements, result forms, consents), applicant form builder with versioned templates and consent texts, price lists, bundles, holiday calendar | OP-19–OP-22, 9.1, 9.2, BL-01, BL-12 |
 | **3. Applicant experience** ✅ | Secure expiring invitations, dynamic form from template + products, consent and e-signature, signed release for on-behalf entry, uploads, address autocomplete (Geoapify) and ZIP lookup, employment form rules, save and resume | AX-01–AX-14, CP-05a/b |
 | **4. Client Portal** ✅ | New order, bulk upload, edit while Requested, order tracking with completed results, downloads, team management, company profile | CP-01–CP-16 |
-| **5. Operations Console** | Work queues, assignment, case workspace, result entry with two save actions, verifications, corrections and reopening, add or remove searches, business-day counter, staff attribution, notes and messages | OP-01–OP-18, OP-14a, OP-23a |
-| **6. Reports** | Report design (sample for approval first), automatic per-search and full PDFs, manual upload backup, secure downloads | RP-01–RP-08 |
+| **5. Operations Console** ✅ | Work queues, assignment, case workspace, result entry with two save actions, verifications, corrections and reopening, add or remove searches, business-day counter, staff attribution, notes and messages | OP-01–OP-18, OP-14a, OP-23a |
+| **6. Reports** ✅ | Report design (sample for approval first), automatic per-search and full PDFs, manual upload backup, secure downloads | RP-01–RP-08 |
 | **7. Notifications** | Email templates, per-client settings, reopen notifications, reminders | Section 12 |
 | **8. Billing** | Invoices, re-invoicing reopened work, quantity and price overrides, third-party fees, payments, client invoice view | BL-01–BL-13 |
 | **9. Dashboards & Activity Explorer** | Management and staff quality views, audit search and export | OP-23b/c, Section 13 |
@@ -52,3 +52,26 @@ Not yet used by the rest of the system (arrives later): the applicant form rende
 - **Team (CP-12):** Client Administrators invite users (within the limit set by Data@Ease), change roles, deactivate and resend invitations; they cannot lock themselves out.
 - **Company profile (CP-13):** contact details, address and the client-controlled email preferences; "report reopened" emails stay a Data@Ease setting.
 - **Date format:** System settings → MM/DD/YYYY (default), DD/MM/YYYY or YYYY-MM-DD for every date field and displayed date.
+
+## Part 5 – what was delivered
+
+- **Work queues (OP-02):** Requested, Ongoing, My work, Due soon, Overdue, Waiting on applicant, Completed, All; filters by client, assignee and text; bulk **Move to Ongoing** (OP-03, staff only) and bulk assignment (OP-04).
+- **Business-day counter (OP-07/07a):** from REQUESTED to COMPLETED in Atlanta time, excluding weekends and the holiday calendar, continuing after a reopen; colour-coded against the longest product target (`turnaround_days`). Super Admin only.
+- **Case workspace (OP-05/06):** searches with status, outcome and attribution; applicant information with originals; full SSN shown only on request and logged; consents, documents, signed release; internal notes; client messages (staff appear as “Data@Ease” to clients); history.
+- **Findings (OP-10/11/12):** result forms from the product configuration; **Save & Complete** / **Save & Keep Ongoing**; per-entry verification for employment, education, references and licences; edit or delete with a reason (a completed search returns to Ongoing); findings encrypted at rest and never copied into the audit log.
+- **Reopen (OP-13):** a single search or the whole case, with a reason; the case follows its searches.
+- **Applicant information and searches (OP-14/14a):** staff add, edit or delete entries and add or remove searches at any status, with a reason; originals kept.
+- **Verification attempts (OP-15), third-party fees (OP-18), staff attribution per search (OP-23a).**
+- **Emergency completion of the form by staff**, with the same signed-release rule as clients (CP-05b).
+- **Operations dashboard (OP-01), global search (OP-08) and duplicate-applicant warning (OP-09).**
+
+Not in this part (proposed items to schedule): saved queue views, request-more-information pause (OP-16), quality review (OP-17).
+
+## Part 6 – what was delivered
+
+- **Automatic PDFs:** per search as soon as it is completed (RP-01); the full report when the case is completed (RP-02); rebuilt from the latest data on each download and unavailable while reopened (RP-04).
+- **Layout (RP-05):** Data@Ease header, applicant identifiers masked (SSN last 4, year of birth only), summary page with result pills and a review banner, per-search details with sources and completion dates, confidentiality footer with Atlanta time, page numbers, and the official CFPB *Summary of Your Rights Under the FCRA* appended unchanged (`resources/reports/`). No staff names, turnaround or day counts.
+- **Manual upload backup (RP-03/03a):** for the full report and each search, only once completed; replace or remove; Super Admin sees both versions; the client gets the upload when present.
+- **Signed authorization PDF (RP-07):** each consent with its exact wording, version, typed signature, date, IP and text fingerprint, plus the signed release when completed on behalf.
+- **Secure delivery (RP-06):** downloads only for signed-in users of the right client (or staff), every download logged.
+- **Client Portal:** findings of completed searches, record-found flags, per-search PDF and full report downloads, signed authorization.

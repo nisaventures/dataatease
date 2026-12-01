@@ -122,9 +122,17 @@ class Reports
         $data['reports'] = $this;
         $data['generatedAt'] = now();
 
-        return Pdf::loadView($view, $data)
+        $pdf = Pdf::loadView($view, $data)
             ->setPaper('letter')
-            ->setOption(['isRemoteEnabled' => false, 'chroot' => base_path(), 'defaultFont' => 'DejaVu Sans', 'isPhpEnabled' => false]);
+            ->setOption(['isRemoteEnabled' => false, 'chroot' => base_path(), 'defaultFont' => 'DejaVu Sans', 'isPhpEnabled' => false, 'isFontSubsettingEnabled' => true]);
+
+        // Page numbers ("Page 2 of 5") drawn on every page after layout.
+        $pdf->render();
+        $canvas = $pdf->getDomPDF()->getCanvas();
+        $font = $pdf->getDomPDF()->getFontMetrics()->getFont('DejaVu Sans');
+        $canvas->page_text($canvas->get_width() - 100, $canvas->get_height() - 42, 'Page {PAGE_NUM} of {PAGE_COUNT}', $font, 7, [0.4, 0.4, 0.4]);
+
+        return $pdf;
     }
 
     private function stream(Document $doc, string $name): Response

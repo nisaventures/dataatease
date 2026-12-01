@@ -19,8 +19,6 @@
     header .doc strong { display: block; font-size: 10.5pt; color: #1d1d24; }
     footer { position: fixed; bottom: -48px; left: 0; right: 0; height: 36px; border-top: 1px solid #ccc; font-size: 7pt; color: #666; }
     footer .conf { position: absolute; left: 0; top: 6px; width: 78%; }
-    footer .page { position: absolute; right: 0; top: 6px; }
-    footer .page:after { content: "Page " counter(page) " of " counter(pages); }
     h1 { font-size: 16pt; margin: 0 0 4px; color: #1d1d24; }
     h2 { font-size: 11.5pt; margin: 18px 0 6px; padding: 6px 10px; background: #f4eef3; border-left: 4px solid #D4418E; color: #1d1d24; }
     h3 { font-size: 10pt; margin: 12px 0 4px; color: #1d1d24; }
@@ -43,20 +41,20 @@
     .entry-title { font-weight: bold; margin-bottom: 4px; }
     .pre { white-space: pre-wrap; }
     .page-break { page-break-before: always; }
-    .notice img { width: 100%; }
+    .notice { text-align: center; }
+    .notice img { height: 590pt; width: auto; }
     .legal { font-size: 7.5pt; color: #555; border-top: 1px solid #ddd; margin-top: 18px; padding-top: 8px; }
 </style>
 </head>
 <body>
 <header>
-    <img class="logo" src="{{ public_path('assets/dae/favicon.svg') }}" alt="">
+    <img class="logo" src="{{ resource_path('reports/logo.png') }}" alt="">
     <div class="brand">DATA<span>@</span>EASE</div>
     <div class="sub">Employment background screening · dataatease.com</div>
     <div class="doc"><strong>{{ $title }}</strong>Reference {{ $order->reference }}<br>{{ $applicant->fullName() }}</div>
 </header>
 <footer>
     <div class="conf">CONFIDENTIAL. This consumer report contains personal information protected by the Fair Credit Reporting Act and state law. It may be used only for the permissible purpose for which it was requested and must not be shared with anyone else. Generated {{ $generatedAt->appDateTime() }} {{ $generatedAt->format('T') }} (Atlanta time).</div>
-    <div class="page"></div>
 </footer>
 
 <table class="grid">
@@ -87,5 +85,7 @@
     Information comes from public records and from the sources listed, as available on the dates shown. Users of this report must comply with the Fair Credit Reporting Act,
     including the pre-adverse and adverse action requirements, and with applicable state and local laws. Questions about this report: assistance@dataatease.com.
 </div>
+
+@yield('appendix')
 </body>
 </html>
