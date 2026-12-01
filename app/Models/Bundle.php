@@ -29,4 +29,9 @@ class Bundle extends Model
     {
         return $this->belongsToMany(Product::class)->orderBy('sort')->orderBy('name');
     }
+
+    public function auditCompanyId(): ?int
+    {
+        return $this->company_id;
+    }
 }

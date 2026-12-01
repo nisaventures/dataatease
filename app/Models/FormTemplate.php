@@ -105,4 +105,9 @@ class FormTemplate extends Model
             return $data;
         })->all();
     }
+
+    public function auditCompanyId(): ?int
+    {
+        return $this->company_id;
+    }
 }

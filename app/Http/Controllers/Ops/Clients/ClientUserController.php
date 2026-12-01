@@ -1,0 +1,91 @@
+<?php
+
+namespace App\Http\Controllers\Ops\Clients;
+
+use App\Http\Controllers\Controller;
+use App\Models\ClientUser;
+use App\Models\Company;
+use App\Support\Audit;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+
+/** Client users managed by Data@Ease staff from the Client Settings workspace. */
+class ClientUserController extends Controller
+{
+    public function store(Request $request, Company $company): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('client_users', 'email')],
+            'phone' => ['nullable', 'string', 'max:40'],
+            'role' => ['required', Rule::in(array_keys(config('roles.client.roles')))],
+        ]);
+
+        if (! $company->hasRoomForUser()) {
+            return back()->withErrors(['email' => "{$company->name} already has {$company->max_users} active users, the limit set in Settings."])->withInput();
+        }
+
+        $user = $company->users()->create([
+            'name' => $data['name'],
+            'email' => mb_strtolower($data['email']),
+            'phone' => $data['phone'] ?? null,
+            'password' => Str::password(40), // unusable until the user sets their own
+            'is_active' => true,
+        ]);
+        $user->assignRole($data['role']);
+
+        Password::broker('client_users')->sendResetLink(['email' => $user->email]);
+        Audit::event('user_invited', $user, ['role' => $data['role']]);
+
+        return to_route('ops.clients.show', [$company, 'tab' => 'users'])->with('status', "Invitation sent to {$user->email}.");
+    }
+
+    public function update(Request $request, Company $company, ClientUser $user): RedirectResponse
+    {
+        $data = $request->validate([
+            'role' => ['required', Rule::in(array_keys(config('roles.client.roles')))],
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        if ($data['is_active'] && ! $user->is_active && ! $company->hasRoomForUser()) {
+            return back()->with('status', "Cannot reactivate: {$company->name} is at its limit of {$company->max_users} users.");
+        }
+
+        $user->update(['is_active' => $data['is_active']]);
+
+        if (! $user->hasRole($data['role'])) {
+            $old = $user->getRoleNames()->all();
+            $user->syncRoles([$data['role']]);
+            Audit::event('role_changed', $user, ['from' => $old, 'to' => [$data['role']]]);
+        }
+
+        return to_route('ops.clients.show', [$company, 'tab' => 'users'])->with('status', "{$user->name} updated.");
+    }
+
+    public function sendReset(Company $company, ClientUser $user): RedirectResponse
+    {
+        Password::broker('client_users')->sendResetLink(['email' => $user->email]);
+        Audit::event('password_reset_sent', $user);
+
+        return to_route('ops.clients.show', [$company, 'tab' => 'users'])->with('status', "Password reset link sent to {$user->email}.");
+    }
+
+    public function resetTwoFactor(Request $request, Company $company, ClientUser $user): RedirectResponse
+    {
+        $reason = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:500']])['reason'];
+
+        Audit::withReason($reason, function () use ($user) {
+            $user->forceFill([
+                'two_factor_secret' => null,
+                'two_factor_recovery_codes' => null,
+                'two_factor_confirmed_at' => null,
+            ])->save();
+            Audit::event('two_factor_reset', $user);
+        });
+
+        return to_route('ops.clients.show', [$company, 'tab' => 'users'])->with('status', "Two-step login reset for {$user->name}. They set it up again at next sign-in.");
+    }
+}

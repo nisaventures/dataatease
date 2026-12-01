@@ -1,6 +1,8 @@
 @props(['title' => null])
 @php
-    $client = auth('client')->user();
+    // In "View as client" (Operations Console) a preview user is shared instead of a signed-in client.
+    $preview = $portalPreview ?? null;
+    $client = $preview['user'] ?? auth('client')->user();
     $nav = [
         ['Dashboard', 'dashboard', 'portal.dashboard', null],
         ['New order', 'plus', null, 'Part 4'],
@@ -14,15 +16,22 @@
 <head>
     @include('partials.head', ['title' => $title])
 </head>
-<body class="portal-shell">
+<body class="portal-shell" @if ($preview) data-preview-mode @endif>
 <a class="skip-link" href="#main">Skip to content</a>
+@if ($preview)
+    <div class="preview-banner" role="status">
+        <x-icon name="eye" class="icon" />
+        <span>Read-only preview of the Client Portal for <strong>{{ $preview['company']->name }}</strong>. Nothing can be changed here.</span>
+        <a href="{{ route('ops.clients.show', $preview['company']) }}">Back to Operations Console</a>
+    </div>
+@endif
 
 <header class="topnav glass" data-open="false">
-    <x-brand :href="route('portal.dashboard')" :sub="$client->company->name" />
+    <x-brand :href="$preview ? '#main' : route('portal.dashboard')" :sub="$client->company->name" />
     <nav class="topnav-links" aria-label="Main navigation">
         @foreach ($nav as [$label, $icon, $route, $soon])
             @if ($route)
-                <a href="{{ route($route) }}" class="nav-link" @if (request()->routeIs($route)) aria-current="page" @endif><x-icon :name="$icon" /> {{ $label }}</a>
+                <a href="{{ $preview ? '#main' : route($route) }}" class="nav-link" @if (request()->routeIs($route)) aria-current="page" @endif><x-icon :name="$icon" /> {{ $label }}</a>
             @else
                 <span class="nav-link is-disabled" aria-disabled="true" title="Arrives in {{ $soon }}"><x-icon :name="$icon" /> {{ $label }}</span>
             @endif

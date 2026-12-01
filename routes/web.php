@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\Ops;
+use App\Http\Controllers\Ops\Clients;
 use App\Http\Controllers\Portal;
 use Illuminate\Support\Facades\Route;
 
@@ -44,6 +45,34 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
         // Living style guide for the Liquid Glass design system.
         Route::get('design-system', [Ops\DesignSystemController::class, 'index'])->name('design-system');
         Route::get('design-system/applicant', [Ops\DesignSystemController::class, 'applicant'])->name('design-system.applicant');
+
+        // Clients and the Client Settings workspace (Part 2)
+        Route::prefix('clients')->name('clients.')->scopeBindings()->group(function () {
+            Route::middleware('permission:clients.view,staff')->group(function () {
+                Route::get('/', [Clients\ClientController::class, 'index'])->name('index');
+                Route::get('{company}', [Clients\ClientController::class, 'show'])->whereNumber('company')->name('show');
+            });
+            Route::get('{company}/view-as', [Clients\ClientPreviewController::class, 'show'])
+                ->middleware('permission:clients.impersonate-view,staff')->name('preview');
+            Route::put('{company}/pricing', [Clients\ClientPricingController::class, 'update'])
+                ->middleware('permission:pricing.manage,staff')->name('pricing.update');
+
+            Route::middleware('permission:clients.manage,staff')->group(function () {
+                Route::get('create', [Clients\ClientController::class, 'create'])->name('create');
+                Route::post('/', [Clients\ClientController::class, 'store'])->name('store');
+                Route::put('{company}', [Clients\ClientController::class, 'update'])->name('update');
+                Route::put('{company}/settings', [Clients\ClientController::class, 'updateSettings'])->name('settings.update');
+
+                Route::post('{company}/users', [Clients\ClientUserController::class, 'store'])->name('users.store');
+                Route::put('{company}/users/{user}', [Clients\ClientUserController::class, 'update'])->name('users.update');
+                Route::post('{company}/users/{user}/password-reset', [Clients\ClientUserController::class, 'sendReset'])->name('users.password-reset');
+                Route::post('{company}/users/{user}/two-factor-reset', [Clients\ClientUserController::class, 'resetTwoFactor'])->name('users.two-factor-reset');
+
+                Route::post('{company}/bundles', [Clients\BundleController::class, 'store'])->name('bundles.store');
+                Route::put('{company}/bundles/{bundle}', [Clients\BundleController::class, 'update'])->name('bundles.update');
+                Route::delete('{company}/bundles/{bundle}', [Clients\BundleController::class, 'destroy'])->name('bundles.destroy');
+            });
+        });
     });
 });
 

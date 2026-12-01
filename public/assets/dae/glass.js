@@ -195,6 +195,6 @@
     if (e.target.closest('[data-toast-demo]') && window.DAE) { window.DAE.toast('Report generated and ready to download', 'success'); }
   });
   document.addEventListener('submit', function (e) {
-    if (e.target.hasAttribute('data-preview-only')) { e.preventDefault(); e.stopImmediatePropagation(); }
+    if (e.target.hasAttribute('data-preview-only') || document.body.hasAttribute('data-preview-mode')) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
 })();

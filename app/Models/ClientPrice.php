@@ -27,4 +27,9 @@ class ClientPrice extends Model
     {
         return $this->belongsTo(Product::class);
     }
+
+    public function auditCompanyId(): ?int
+    {
+        return $this->company_id;
+    }
 }

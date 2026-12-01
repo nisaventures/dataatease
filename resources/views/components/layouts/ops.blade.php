@@ -1,8 +1,9 @@
 @props(['title' => null, 'heading' => null])
 @php
     $staff = auth('staff')->user();
-    // Operations Console navigation. Items not yet built are shown greyed out
-    // with the part in which they arrive, so the full scope is visible.
+    // Operations Console navigation: [label, icon, route, part, permission].
+    // Items not yet built are greyed out with the part they arrive in.
+    // Items the signed-in staff member may not use are hidden.
     $nav = [
         'Overview' => [
             ['Dashboard', 'dashboard', 'ops.dashboard', null],
@@ -12,16 +13,18 @@
             ['Cases', 'folder', null, 'Part 5'],
         ],
         'Clients & catalogue' => [
-            ['Clients', 'building', null, 'Part 2'],
-            ['Products', 'box', null, 'Part 2'],
-            ['Form builder', 'form', null, 'Part 2'],
+            ['Clients', 'building', 'ops.clients.index', null, 'clients.view'],
+            ['Products', 'box', 'ops.products.index', null, 'products.manage'],
+            ['Form builder', 'form', 'ops.forms.index', null, 'forms.manage'],
+            ['Consent texts', 'shield', 'ops.consents.index', null, 'forms.manage'],
         ],
         'Finance & oversight' => [
             ['Billing', 'receipt', null, 'Part 8'],
             ['Activity Explorer', 'activity', null, 'Part 9'],
         ],
         'Administration' => [
-            ['Staff & roles', 'users', null, 'Part 2'],
+            ['Staff & roles', 'users', 'ops.staff.index', null, 'staff.manage'],
+            ['Holidays', 'calendar', 'ops.holidays.index', null, 'settings.manage'],
             ['Design system', 'palette', 'ops.design-system', null],
         ],
     ];
@@ -39,9 +42,13 @@
         <nav class="nav">
             @foreach ($nav as $section => $items)
                 <div class="nav-section">{{ $section }}</div>
-                @foreach ($items as [$label, $icon, $route, $soon])
+                @foreach ($items as $item)
+                    @php [$label, $icon, $route, $soon] = $item; $permission = $item[4] ?? null; @endphp
+                    @continue($permission && ! $staff->can($permission))
+                    @php if ($route && ! \Illuminate\Support\Facades\Route::has($route)) { [$route, $soon] = [null, 'Part 2']; } @endphp
                     @if ($route)
-                        <a href="{{ route($route) }}" class="nav-link" @if (request()->routeIs($route)) aria-current="page" @endif title="{{ $label }}">
+                        @php $active = request()->routeIs($route) || ($route !== 'ops.dashboard' && request()->routeIs(\Illuminate\Support\Str::beforeLast($route, '.').'.*')); @endphp
+                        <a href="{{ route($route) }}" class="nav-link" @if ($active) aria-current="page" @endif title="{{ $label }}">
                             <x-icon :name="$icon" /><span class="nav-label">{{ $label }}</span>
                         </a>
                     @else
