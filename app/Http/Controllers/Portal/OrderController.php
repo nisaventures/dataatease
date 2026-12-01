@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Portal;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\OrderSearch;
 use App\Models\Product;
 use App\Services\OrderPlacement;
 use App\Support\Audit;
+use App\Support\DateFormat;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -32,14 +34,69 @@ class OrderController extends Controller
         $status = in_array($request->query('status'), Order::STATUSES, true) ? $request->query('status') : null;
         $search = trim((string) $request->query('q'));
 
-        $orders = Order::forCompany($company)->with(['applicant', 'searches'])
-            ->when($status, fn ($q) => $q->where('status', $status))
-            ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q->where('reference', 'like', "%{$search}%")
-                ->orWhere('client_reference', 'like', "%{$search}%")
-                ->orWhereHas('applicant', fn ($a) => $a->where('first_name', 'like', "%{$search}%")->orWhere('last_name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"))))
+        $orders = $this->filtered($request)->with(['applicant', 'searches'])
             ->latest('id')->paginate(25)->withQueryString();
 
-        return view('portal.orders.index', compact('orders', 'status', 'search'));
+        return view('portal.orders.index', [
+            'orders' => $orders, 'status' => $status, 'search' => $search,
+            'filters' => $request->only(['from', 'to', 'product', 'requester']),
+            'products' => Product::whereIn('id', OrderSearch::whereIn('order_id', Order::forCompany($company)->select('id'))->select('product_id'))->orderBy('name')->get(['id', 'name']),
+            'requesters' => $company->users()->orderBy('name')->get(['id', 'name']),
+        ]);
+    }
+
+    /** Orders of the signed-in company matching the list filters (CP-09). */
+    private function filtered(Request $request)
+    {
+        $company = $request->user('client')->company;
+        $status = in_array($request->query('status'), Order::STATUSES, true) ? $request->query('status') : null;
+        $search = trim((string) $request->query('q'));
+        $from = DateFormat::toIso((string) $request->query('from'));
+        $to = DateFormat::toIso((string) $request->query('to'));
+
+        return Order::forCompany($company)
+            ->when($status, fn ($q) => $q->where('status', $status))
+            ->when(preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $from), fn ($q) => $q->whereDate('created_at', '>=', $from))
+            ->when(preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $to), fn ($q) => $q->whereDate('created_at', '<=', $to))
+            ->when($request->integer('product'), fn ($q, $id) => $q->whereHas('searches', fn ($s) => $s->where('product_id', $id)))
+            ->when($request->integer('requester'), fn ($q, $id) => $q->where('created_by_type', 'client_user')->where('created_by_id', $id))
+            ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q->where('reference', 'like', "%{$search}%")
+                ->orWhere('client_reference', 'like', "%{$search}%")
+                ->orWhereHas('applicant', fn ($a) => $a->where('first_name', 'like', "%{$search}%")->orWhere('last_name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"))));
+    }
+
+    /** CSV of the filtered orders. Never includes SSN, date of birth or any turnaround information. */
+    public function export(Request $request): StreamedResponse
+    {
+        $orders = $this->filtered($request)->with(['applicant', 'searches.product', 'createdBy'])->latest('id')->limit(5000)->get();
+        Audit::event('orders_exported', $request->user('client')->company, ['count' => $orders->count()]);
+
+        return response()->streamDownload(function () use ($orders) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF"); // so Excel reads accents correctly
+            fputcsv($out, ['Reference', 'Your reference', 'Applicant', 'Email', 'Status', 'Searches', 'Ordered', 'Submitted', 'Completed', 'Ordered by']);
+            foreach ($orders as $order) {
+                fputcsv($out, [
+                    $order->reference, $order->client_reference, $order->applicant->fullName(), $order->applicant->email, ucfirst($order->status),
+                    $order->searches->map(fn ($s) => $s->product->name)->implode('; '),
+                    $order->created_at->appDate(), $order->submitted_at?->appDate(), $order->completed_at?->appDate(),
+                    $order->createdBy?->name,
+                ]);
+            }
+            fclose($out);
+        }, 'orders-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /** Post a message to Data@Ease on this order (CP-10). */
+    public function message(Request $request, string $order): RedirectResponse
+    {
+        $order = $this->findOrder($request, $order);
+        $body = $request->validate(['body' => ['required', 'string', 'max:5000']])['body'];
+        $user = $request->user('client');
+
+        $order->messages()->create(['author_type' => $user->getMorphClass(), 'author_id' => $user->id, 'body' => $body, 'read_by_client_at' => now()]);
+
+        return redirect(route('portal.orders.show', $order).'#messages')->with('status', 'Message sent to Data@Ease.');
     }
 
     public function create(Request $request): View
@@ -94,10 +151,19 @@ class OrderController extends Controller
 
     public function show(Request $request, string $order): View
     {
-        $order = $this->findOrder($request, $order)->load(['applicant', 'searches.product', 'invitations', 'statusHistory', 'documents', 'createdBy']);
+        $order = $this->findOrder($request, $order)->load(['applicant', 'searches.product', 'invitations', 'statusHistory', 'documents', 'createdBy', 'messages.author']);
+        $order->messages()->whereNull('read_by_client_at')->where('author_type', 'staff_user')->update(['read_by_client_at' => now()]);
+
+        $user = $request->user('client');
+        $canEditSearches = $order->isEditableByClient() && $user->can('orders.edit-requested');
+        $onOrder = $order->searches->pluck('product_id')->all();
 
         return view('portal.orders.show', [
             'order' => $order,
+            'canEditSearches' => $canEditSearches,
+            'canEditInfo' => $order->status === 'requested' && $user->can('orders.edit-requested'),
+            'missing' => app(OrderEditController::class)->missingInformation($order, $request),
+            'addable' => $canEditSearches ? Product::active()->whereNotIn('id', $onOrder)->ordered()->get()->groupBy('category') : collect(),
             'entriesBySection' => $order->entries()->get()->groupBy('section_key'),
             'consents' => $order->consents()->with('version.document')->get(),
         ]);

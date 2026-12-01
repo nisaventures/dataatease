@@ -150,13 +150,43 @@ Route::prefix('portal')->name('portal.')->group(function () use ($authRoutes) {
     Route::middleware(['auth:client', 'account.usable:portal'])->group(function () {
         Route::get('/', [Portal\DashboardController::class, 'index'])->name('dashboard');
 
+        // Team and company profile (Part 4)
+        Route::middleware('permission:users.manage,client')->group(function () {
+            Route::get('team', [Portal\TeamController::class, 'index'])->name('team.index');
+            Route::post('team', [Portal\TeamController::class, 'store'])->name('team.store');
+            Route::put('team/{member}', [Portal\TeamController::class, 'update'])->whereNumber('member')->name('team.update');
+            Route::post('team/{member}/resend', [Portal\TeamController::class, 'resend'])->whereNumber('member')->name('team.resend');
+        });
+        Route::middleware('permission:company.edit,client')->group(function () {
+            Route::get('company', [Portal\CompanyController::class, 'edit'])->name('company.edit');
+            Route::put('company', [Portal\CompanyController::class, 'update'])->name('company.update');
+        });
+
         // Orders (Part 3 minimum: place, invite or fill on behalf, follow the form). Part 4 completes this area.
         Route::middleware('permission:orders.view,client')->group(function () {
             Route::get('orders', [Portal\OrderController::class, 'index'])->name('orders.index');
             Route::get('orders/new', [Portal\OrderController::class, 'create'])->middleware('permission:orders.create,client')->name('orders.create');
             Route::post('orders', [Portal\OrderController::class, 'store'])->middleware('permission:orders.create,client')->name('orders.store');
+            Route::get('orders/export', [Portal\OrderController::class, 'export'])->name('orders.export');
+            Route::middleware('permission:orders.create,client')->group(function () {
+                Route::get('orders/bulk', [Portal\BulkOrderController::class, 'create'])->name('orders.bulk');
+                Route::get('orders/bulk/template', [Portal\BulkOrderController::class, 'template'])->name('orders.bulk.template');
+                Route::post('orders/bulk', [Portal\BulkOrderController::class, 'preview'])->middleware('throttle:20,1')->name('orders.bulk.preview');
+                Route::post('orders/bulk/confirm', [Portal\BulkOrderController::class, 'confirm'])->name('orders.bulk.confirm');
+                Route::post('orders/bulk/cancel', [Portal\BulkOrderController::class, 'cancel'])->name('orders.bulk.cancel');
+            });
             Route::get('orders/{order}', [Portal\OrderController::class, 'show'])->whereUuid('order')->name('orders.show');
+            Route::post('orders/{order}/messages', [Portal\OrderController::class, 'message'])->whereUuid('order')->middleware('throttle:30,1')->name('orders.messages');
             Route::post('orders/{order}/invitation', [Portal\OrderController::class, 'resendInvitation'])->whereUuid('order')->middleware('permission:orders.create,client')->name('orders.invitation');
+            Route::middleware('permission:orders.edit-requested,client')->whereUuid('order')->group(function () {
+                Route::get('orders/{order}/edit/{section}', [Portal\OrderEditController::class, 'editSection'])->name('orders.edit-section');
+                Route::put('orders/{order}/edit/{section}', [Portal\OrderEditController::class, 'saveSection'])->name('orders.save-section');
+                Route::delete('orders/{order}/edit/{section}/{entry}', [Portal\OrderEditController::class, 'destroyEntry'])->whereNumber('entry')->name('orders.destroy-entry');
+                Route::post('orders/{order}/searches', [Portal\OrderEditController::class, 'addSearches'])->name('orders.searches.add');
+                Route::delete('orders/{order}/searches/{search}', [Portal\OrderEditController::class, 'removeSearch'])->whereNumber('search')->name('orders.searches.remove');
+                Route::put('orders/{order}/email', [Portal\OrderEditController::class, 'changeEmail'])->name('orders.email');
+            });
+            Route::get('orders/{order}/release', [Portal\OrderEditController::class, 'release'])->whereUuid('order')->middleware('permission:orders.create,client')->name('orders.release');
             Route::get('orders/{order}/documents/{document}', [Portal\OrderController::class, 'document'])->whereUuid(['order', 'document'])->name('orders.document');
         });
         Route::get('two-factor/recovery-codes', [TwoFactorController::class, 'recoveryCodes'])->name('two-factor.recovery-codes');

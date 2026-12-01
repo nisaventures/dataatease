@@ -7,7 +7,7 @@ Each part is built on its own branch (`part-N-name`), reviewed and approved by D
 | **1. Foundation** ✅ | Laravel project and environment configuration; core database; staff and client accounts on separate guards; sign-in with two-step login (mandatory for staff) and recovery codes; password reset; roles and permissions; append-only audit history; security headers; Liquid Glass design system; Operations, Client Portal, Applicant and sign-in layouts; tests | Security & compliance, OP-22, OP-23, AX-13, design standards |
 | **2. Configuration Studio** ✅ | Client management (Client Settings workspace, "View as client"), client users, staff and roles, product catalogue (requirements, result forms, consents), applicant form builder with versioned templates and consent texts, price lists, bundles, holiday calendar | OP-19–OP-22, 9.1, 9.2, BL-01, BL-12 |
 | **3. Applicant experience** ✅ | Secure expiring invitations, dynamic form from template + products, consent and e-signature, signed release for on-behalf entry, uploads, address autocomplete (Geoapify) and ZIP lookup, employment form rules, save and resume | AX-01–AX-14, CP-05a/b |
-| **4. Client Portal** | New order, bulk upload, edit while Requested, order tracking with completed results, downloads, team management, company profile | CP-01–CP-16 |
+| **4. Client Portal** ✅ | New order, bulk upload, edit while Requested, order tracking with completed results, downloads, team management, company profile | CP-01–CP-16 |
 | **5. Operations Console** | Work queues, assignment, case workspace, result entry with two save actions, verifications, corrections and reopening, add or remove searches, business-day counter, staff attribution, notes and messages | OP-01–OP-18, OP-14a, OP-23a |
 | **6. Reports** | Report design (sample for approval first), automatic per-search and full PDFs, manual upload backup, secure downloads | RP-01–RP-08 |
 | **7. Notifications** | Email templates, per-client settings, reopen notifications, reminders | Section 12 |
@@ -39,3 +39,16 @@ Not yet used by the rest of the system (arrives later): the applicant form rende
 - **Uploads:** photo ID and supporting documents (JPG, PNG, HEIC, WEBP, PDF, 10 MB) on the private disk, downloadable only by users of the same client.
 - **Save and resume:** every page is saved when completed; the applicant can close the form and continue with the same link.
 - **Privacy:** date of birth, national ID and every section answer are encrypted in the database and never written to the audit history in clear text. Answers as submitted are kept in `original_data` for later staff corrections (Part 5).
+
+## Part 4 – what was delivered
+
+- **Dashboard (CP-01):** live counts, recent orders, *Needs your attention* (expired or unopened links, forms to fill on behalf, new messages) and recent activity.
+- **Bulk upload (CP-03):** CSV template, check step with an error per row (missing names, invalid or duplicate emails), then one order and invitation per valid row; up to 200 rows.
+- **Edit while Requested (CP-04):** correct applicant information section by section (the applicant's original answers are kept in `original_data`) and add or remove searches; searches added to a submitted order show which information is still needed. Read-only once Ongoing.
+- **Release form (CP-05b):** printable blank authorization from the order's consent texts, linked from the order and the on-behalf release page.
+- **Invitations (CP-06):** change the applicant's email and resend (earlier links stop working); sent and opened dates shown. Automatic reminders come with notifications (Part 7).
+- **Orders list (CP-09):** status, text, date range, search and requester filters; CSV export without SSN, date of birth or any turnaround information.
+- **Messages (CP-10):** secure messages with Data@Ease on each order; staff appear as “Data@Ease”, never by name. Staff reply from the case workspace (Part 5); email alerts in Part 7.
+- **Team (CP-12):** Client Administrators invite users (within the limit set by Data@Ease), change roles, deactivate and resend invitations; they cannot lock themselves out.
+- **Company profile (CP-13):** contact details, address and the client-controlled email preferences; "report reopened" emails stay a Data@Ease setting.
+- **Date format:** System settings → MM/DD/YYYY (default), DD/MM/YYYY or YYYY-MM-DD for every date field and displayed date.

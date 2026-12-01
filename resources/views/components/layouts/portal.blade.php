@@ -3,13 +3,14 @@
     // In "View as client" (Operations Console) a preview user is shared instead of a signed-in client.
     $preview = $portalPreview ?? null;
     $client = $preview['user'] ?? auth('client')->user();
-    $nav = [
+    // [label, icon, route, part, permission]
+    $nav = array_filter([
         ['Dashboard', 'dashboard', 'portal.dashboard', null],
-        ['New order', 'plus', 'portal.orders.create', null],
+        $preview || $client->can('orders.create') ? ['New order', 'plus', 'portal.orders.create', null] : null,
         ['Orders', 'folder', 'portal.orders.index', null],
         ['Invoices', 'receipt', null, 'Part 8'],
-        ['Team', 'users', null, 'Part 4'],
-    ];
+        $preview || $client->can('users.manage') ? ['Team', 'users', 'portal.team.index', null] : null,
+    ]);
 @endphp
 <!doctype html>
 @php $themeOwner = $preview ? auth('staff')->user() : $client; @endphp
@@ -32,7 +33,7 @@
     <nav class="topnav-links" aria-label="Main navigation">
         @foreach ($nav as [$label, $icon, $route, $soon])
             @if ($route)
-                <a href="{{ $preview ? '#main' : route($route) }}" class="nav-link" @if (request()->routeIs($route) || ($route === 'portal.orders.index' && request()->routeIs('portal.orders.show'))) aria-current="page" @endif><x-icon :name="$icon" /> {{ $label }}</a>
+                <a href="{{ $preview ? '#main' : route($route) }}" class="nav-link" @if (request()->routeIs($route) || ($route === 'portal.orders.index' && request()->routeIs('portal.orders.show', 'portal.orders.bulk*'))) aria-current="page" @endif><x-icon :name="$icon" /> {{ $label }}</a>
             @else
                 <span class="nav-link is-disabled" aria-disabled="true" title="Arrives in {{ $soon }}"><x-icon :name="$icon" /> {{ $label }}</span>
             @endif
@@ -52,6 +53,9 @@
                 <span>{{ $client->email }}</span>
             </div>
             <div class="menu-sep"></div>
+            @if (! $preview && $client->can('company.edit'))
+                <a href="{{ route('portal.company.edit') }}" class="menu-item" role="menuitem"><x-icon name="building" /> Company profile</a>
+            @endif
             <form method="POST" action="{{ route('portal.logout') }}">
                 @csrf
                 <button type="submit" class="menu-item" role="menuitem"><x-icon name="logout" /> Sign out</button>

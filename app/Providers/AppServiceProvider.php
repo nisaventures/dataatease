@@ -19,6 +19,7 @@ use App\Models\FormTemplate;
 use App\Models\FormTemplateVersion;
 use App\Models\Holiday;
 use App\Models\Order;
+use App\Models\OrderMessage;
 use App\Models\OrderSearch;
 use App\Models\Product;
 use App\Models\ProductRequirement;
@@ -75,6 +76,7 @@ class AppServiceProvider extends ServiceProvider
             'applicant_consent' => ApplicantConsent::class,
             'document' => Document::class,
             'system_setting' => SystemSetting::class,
+            'order_message' => OrderMessage::class,
         ]);
 
         // Catch lazy-loading and silently discarded attributes during development.

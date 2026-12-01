@@ -111,6 +111,11 @@ class Order extends Model
         return $this->morphMany(Document::class, 'owner');
     }
 
+    public function messages(): HasMany
+    {
+        return $this->hasMany(OrderMessage::class)->oldest('id');
+    }
+
     public function statusHistory(): HasMany
     {
         return $this->hasMany(OrderStatusHistory::class)->latest('id');

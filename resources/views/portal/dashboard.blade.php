@@ -33,9 +33,36 @@
                     <ul class="page-list">
                         @foreach ($recent as $order)
                             <li>
-                                <span class="w-full"><a href="{{ empty($portalPreview) ? route('portal.orders.show', $order) : '#main' }}"><strong>{{ $order->applicant->fullName() }}</strong></a><span class="cell-sub small muted"> · {{ $order->reference }} · {{ $order->created_at->format('M j') }}</span></span>
+                                <span class="w-full"><a href="{{ empty($portalPreview) ? route('portal.orders.show', $order) : '#main' }}"><strong>{{ $order->applicant->fullName() }}</strong></a><span class="cell-sub small muted"> · {{ $order->reference }} · {{ $order->created_at->appDate() }}</span></span>
                                 <x-status-badge :status="$order->status" />
                             </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </div>
+        </section>
+        <section class="card">
+            <div class="card-header"><h3>Needs your attention</h3></div>
+            <div class="card-body">
+                @forelse ($attention as $item)
+                    <a class="attention-item tone-border-{{ $item['tone'] }}" href="{{ empty($portalPreview) ? route('portal.orders.show', $item['order']) : '#main' }}">
+                        <strong>{{ $item['order']->applicant->fullName() }}</strong>
+                        <span class="small">{{ $item['reason'] }}</span>
+                    </a>
+                @empty
+                    <div class="empty"><x-icon name="check-circle" /><p>Nothing needs your attention.</p></div>
+                @endforelse
+            </div>
+        </section>
+        <section class="card span-2">
+            <div class="card-header"><h3>Recent activity</h3></div>
+            <div class="card-body">
+                @if ($activity->isEmpty())
+                    <p class="muted mb-0">No activity yet.</p>
+                @else
+                    <ul class="timeline small">
+                        @foreach ($activity as $h)
+                            <li><strong>{{ $h->order?->applicant?->fullName() }}</strong> · {{ ucfirst($h->to) }}<div class="muted xsmall">{{ $h->created_at->appDateTime() }} · {{ $h->order?->reference }}</div></li>
                         @endforeach
                     </ul>
                 @endif

@@ -1,0 +1,236 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\ApplicantInvitation;
+use App\Models\ClientUser;
+use App\Models\Order;
+use App\Models\Product;
+use App\Models\StaffUser;
+use App\Notifications\AccountInvitation;
+use App\Notifications\ApplicantFormInvitation;
+use App\Services\OrderPlacement;
+use Database\Seeders\ConsentDocumentSeeder;
+use Database\Seeders\DefaultFormTemplateSeeder;
+use Database\Seeders\ProductCatalogSeeder;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Notification;
+use Tests\TestCase;
+
+class ClientPortalTest extends TestCase
+{
+    private ClientUser $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed([ConsentDocumentSeeder::class, ProductCatalogSeeder::class, DefaultFormTemplateSeeder::class]);
+        Notification::fake();
+        config(['mail.default' => 'array']);
+        $this->admin = ClientUser::factory()->create();
+        $this->admin->assignRole('Client Administrator');
+        $this->actingAs($this->admin, 'client');
+    }
+
+    private function product(int $legacy): Product
+    {
+        return Product::where('legacy_id', $legacy)->firstOrFail();
+    }
+
+    /** An order already submitted by the applicant (status Requested). */
+    private function requestedOrder(array $legacy = [3]): Order
+    {
+        $order = app(OrderPlacement::class)->place($this->admin->company, $this->admin,
+            ['first_name' => 'Jamie', 'last_name' => 'Rivera', 'email' => 'jamie@example.com'],
+            collect($legacy)->map(fn ($l) => $this->product($l)->id)->all(), null, 'applicant');
+        $order->applicant->update(['national_id' => '123-45-6789', 'id_country' => 'US', 'date_of_birth' => '1990-04-12']);
+        $order->entries()->create(['section_key' => 'address', 'data' => ['line1' => '1 Main St', 'city' => 'Atlanta', 'state' => 'GA', 'postal_code' => '30303', 'country_code' => 'US']]);
+        $order->entries()->create(['section_key' => 'employment', 'data' => ['employer' => 'Acme', 'position' => 'Nurse', 'city' => 'Atlanta', 'country_code' => 'US', 'start' => '2020-01', 'is_current' => '1', 'may_contact' => 'yes']]);
+        $order->transitionTo('requested', 'Submitted by the applicant');
+
+        return $order->fresh();
+    }
+
+    // ------------------------------------------------------------------ team (CP-12)
+
+    public function test_administrator_manages_the_team_within_the_user_limit(): void
+    {
+        $this->admin->company->update(['max_users' => 2]);
+
+        $this->get('/portal/team')->assertOk()->assertSee($this->admin->email);
+        $this->post('/portal/team', ['name' => 'Morgan', 'email' => 'morgan@client.test', 'role' => 'Client Manager'])->assertRedirect();
+        $morgan = ClientUser::where('email', 'morgan@client.test')->firstOrFail();
+        $this->assertSame($this->admin->company_id, $morgan->company_id);
+        Notification::assertSentTo($morgan, AccountInvitation::class);
+
+        $this->post('/portal/team', ['name' => 'Third', 'email' => 'third@client.test', 'role' => 'Client Manager'])->assertSessionHasErrors('email');
+
+        $this->put("/portal/team/{$morgan->id}", ['role' => 'Client Manager', 'is_active' => 0])->assertRedirect();
+        $this->assertFalse($morgan->fresh()->is_active);
+        $this->put("/portal/team/{$this->admin->id}", ['role' => 'Client Manager', 'is_active' => 1])->assertSessionHas('warning');
+        $this->assertTrue($this->admin->fresh()->hasRole('Client Administrator'));
+    }
+
+    public function test_team_is_isolated_and_limited_to_administrators(): void
+    {
+        $outsider = ClientUser::factory()->create();
+        $this->put("/portal/team/{$outsider->id}", ['role' => 'Client Manager', 'is_active' => 0])->assertNotFound();
+
+        $manager = ClientUser::factory()->for($this->admin->company)->create();
+        $manager->assignRole('Client Manager');
+        $this->actingAs($manager, 'client')->get('/portal/team')->assertForbidden();
+        $this->actingAs($manager, 'client')->get('/portal/company')->assertForbidden();
+    }
+
+    public function test_company_profile_and_allowed_notifications(): void
+    {
+        $this->get('/portal/company')->assertOk();
+        $this->put('/portal/company', ['phone' => '404-555-0199', 'country_code' => 'US', 'notify' => ['notify_search_completed' => 0, 'notify_order_completed' => 1, 'notify_report_reopened' => 1]])->assertRedirect();
+
+        $company = $this->admin->company->fresh();
+        $this->assertSame('404-555-0199', $company->phone);
+        $this->assertFalse($company->setting('notify_search_completed'));
+        $this->assertFalse($company->setting('notify_report_reopened'), 'Only Data@Ease can switch reopen emails on.');
+    }
+
+    // ------------------------------------------------------------------ edit while Requested (CP-04)
+
+    public function test_applicant_information_can_be_corrected_while_requested_keeping_the_original(): void
+    {
+        $order = $this->requestedOrder();
+        $entry = $order->entries()->where('section_key', 'employment')->first();
+        $entry->update(['original_data' => $entry->data]);
+
+        $this->get("/portal/orders/{$order->uuid}")->assertOk()->assertSee('Edit');
+        $this->get("/portal/orders/{$order->uuid}/edit/identity")->assertOk()->assertSee('04/12/1990');
+        $this->put("/portal/orders/{$order->uuid}/edit/identity", ['first_name' => 'Jamie', 'last_name' => 'Rivera-Lopez', 'date_of_birth' => '04/12/1990',
+            'phone' => '404-555-0101', 'email' => 'jamie@example.com', 'id_country' => 'US'])->assertRedirect("/portal/orders/{$order->uuid}");
+        $this->assertSame('Rivera-Lopez', $order->applicant->fresh()->last_name);
+        $this->assertSame('123-45-6789', $order->applicant->fresh()->national_id, 'Leaving the SSN empty keeps it.');
+
+        $job = ['employer' => 'Acme Health', 'position' => 'Nurse', 'city' => 'Atlanta', 'country_code' => 'US', 'start' => '01/2020', 'is_current' => '1', 'may_contact' => 'yes'];
+        $this->put("/portal/orders/{$order->uuid}/edit/employment", $job + ['entry_id' => $entry->id])->assertRedirect();
+        $this->assertSame('Acme Health', $entry->fresh()->data['employer']);
+        $this->assertSame('Acme', $entry->fresh()->original_data['employer'], 'The applicant\'s original answer is kept.');
+        $this->assertDatabaseHas('audit_logs', ['event' => 'applicant_information_changed']);
+    }
+
+    public function test_searches_can_be_added_and_removed_until_data_at_ease_starts(): void
+    {
+        $order = $this->requestedOrder([3, 5]);
+        $education = $this->product(2);
+
+        $this->post("/portal/orders/{$order->uuid}/searches", ['products' => [$education->id]])
+            ->assertSessionHas('warning', fn ($m) => str_contains($m, 'Education'));
+        $this->assertTrue($order->searches()->where('product_id', $education->id)->exists());
+        $this->get("/portal/orders/{$order->uuid}")->assertSee('need more information');
+
+        $oig = $order->searches()->where('product_id', $this->product(5)->id)->first();
+        $this->delete("/portal/orders/{$order->uuid}/searches/{$oig->id}")->assertRedirect();
+        $this->assertSoftDeleted($oig);
+
+        $order->transitionTo('ongoing', 'Started');
+        $this->post("/portal/orders/{$order->uuid}/searches", ['products' => [$this->product(8)->id]])->assertForbidden();
+        $this->get("/portal/orders/{$order->uuid}/edit/identity")->assertRedirect("/portal/orders/{$order->uuid}");
+        $this->get("/portal/orders/{$order->uuid}")->assertSee('can no longer be changed');
+    }
+
+    // ------------------------------------------------------------------ invitations and release (CP-06, CP-05b)
+
+    public function test_changing_the_applicant_email_sends_a_new_link_and_kills_the_old_one(): void
+    {
+        $order = app(OrderPlacement::class)->place($this->admin->company, $this->admin, ['first_name' => 'A', 'last_name' => 'B', 'email' => 'wrong@example.com'], [$this->product(5)->id], null, 'applicant');
+        [, $oldToken] = ApplicantInvitation::issue($order);
+
+        $this->put("/portal/orders/{$order->uuid}/email", ['email' => 'Right@Example.com'])->assertRedirect();
+
+        $this->assertSame('right@example.com', $order->applicant->fresh()->email);
+        Notification::assertSentOnDemand(ApplicantFormInvitation::class, fn ($n, $c, $notifiable) => array_key_exists('right@example.com', $notifiable->routes['mail']));
+        $this->app['auth']->forgetGuards();
+        $this->get("/apply/{$oldToken}")->assertSee('newer link');
+    }
+
+    public function test_blank_release_form_can_be_printed(): void
+    {
+        $order = app(OrderPlacement::class)->place($this->admin->company, $this->admin, ['first_name' => 'Pat', 'last_name' => 'Lee', 'email' => 'p@example.com'], [$this->product(5)->id], null, 'client');
+
+        $this->get("/portal/orders/{$order->uuid}/release")->assertOk()
+            ->assertSee('Authorization of background investigation')->assertSee('Pat Lee')->assertSee($this->admin->company->name);
+    }
+
+    // ------------------------------------------------------------------ bulk upload (CP-03)
+
+    public function test_bulk_upload_checks_rows_and_invites_valid_applicants(): void
+    {
+        $csv = "First Name,Last Name,Email,Phone,Reference\nJamie,Rivera,jamie@example.com,404-555-0101,R-1\nPat,,pat@example.com,,R-2\nSam,Lee,not-an-email,,R-3\nJo,Ray,JAMIE@example.com,,R-4\nAlex,Kim,alex@example.com,,\n";
+        $file = UploadedFile::fake()->createWithContent('applicants.csv', $csv);
+
+        $this->get('/portal/orders/bulk')->assertOk();
+        $this->get('/portal/orders/bulk/template')->assertOk()->assertDownload('data-at-ease-bulk-applicants.csv');
+        $this->post('/portal/orders/bulk', ['file' => $file, 'products' => [$this->product(5)->id]])->assertRedirect('/portal/orders/bulk');
+
+        $this->get('/portal/orders/bulk')->assertSee('Last name is missing')->assertSee('Email is not valid')->assertSee('Same email as row 2')->assertSee('Create 2 orders');
+        $this->assertSame(0, Order::count(), 'Nothing is created before confirmation.');
+
+        $this->post('/portal/orders/bulk/confirm')->assertRedirect('/portal/orders')->assertSessionHas('status', fn ($m) => str_contains($m, '2 orders created') && str_contains($m, '3 rows'));
+        $this->assertSame(2, Order::count());
+        $this->assertSame('R-1', Order::whereHas('applicant', fn ($a) => $a->where('email', 'jamie@example.com'))->value('client_reference'));
+        Notification::assertSentOnDemandTimes(ApplicantFormInvitation::class, 2);
+    }
+
+    public function test_bulk_upload_rejects_files_without_the_required_columns(): void
+    {
+        $file = UploadedFile::fake()->createWithContent('x.csv', "name,mail\nJamie,j@example.com\n");
+        $this->post('/portal/orders/bulk', ['file' => $file, 'products' => [$this->product(5)->id]])->assertSessionHasErrors('file');
+    }
+
+    // ------------------------------------------------------------------ list, export, messages, dashboard (CP-09, CP-10, CP-01)
+
+    public function test_orders_can_be_filtered_and_exported_without_sensitive_data(): void
+    {
+        $order = $this->requestedOrder([3]);
+        app(OrderPlacement::class)->place($this->admin->company, $this->admin, ['first_name' => 'Other', 'last_name' => 'Person', 'email' => 'o@example.com'], [$this->product(5)->id], null, 'applicant');
+
+        $this->get('/portal/orders?product='.$this->product(3)->id)->assertSee('Jamie Rivera')->assertDontSee('Other Person');
+        $this->get('/portal/orders?from='.now()->addDay()->format('m/d/Y'))->assertDontSee('Jamie Rivera');
+
+        $csv = $this->get('/portal/orders/export')->assertOk()->streamedContent();
+        $this->assertStringContainsString($order->reference, $csv);
+        $this->assertStringContainsString('Other Person', $csv);
+        $this->assertStringNotContainsString('6789', $csv);
+        $this->assertStringNotContainsString('1990', $csv);
+    }
+
+    public function test_messages_hide_staff_names_and_show_on_the_dashboard(): void
+    {
+        $order = $this->requestedOrder();
+        $this->post("/portal/orders/{$order->uuid}/messages", ['body' => 'Please also check the second employer.'])->assertRedirect();
+
+        $staff = StaffUser::factory()->create(['name' => 'Secret Staffname']);
+        $order->messages()->create(['author_type' => 'staff_user', 'author_id' => $staff->id, 'body' => 'Noted, we will check it.']);
+
+        $this->get('/portal')->assertSee('New message from Data@Ease');
+        $this->get("/portal/orders/{$order->uuid}")->assertSee('Noted, we will check it.')->assertSee('Data@Ease')->assertDontSee('Secret Staffname');
+        $this->assertNotNull($order->messages()->where('author_type', 'staff_user')->first()->read_by_client_at);
+        $this->get('/portal')->assertDontSee('New message from Data@Ease');
+    }
+
+    public function test_dashboard_lists_expired_invitations(): void
+    {
+        $order = app(OrderPlacement::class)->place($this->admin->company, $this->admin, ['first_name' => 'Late', 'last_name' => 'Starter', 'email' => 'l@example.com'], [$this->product(5)->id], null, 'applicant');
+        ApplicantInvitation::issue($order);
+        $this->travel(15)->days();
+
+        $this->get('/portal')->assertOk()->assertSee('Late Starter')->assertSee('Invitation link expired');
+    }
+
+    public function test_client_pages_never_show_turnaround(): void
+    {
+        $order = $this->requestedOrder();
+        $this->product(3)->update(['turnaround_days' => 5]);
+
+        foreach (['/portal', '/portal/orders', "/portal/orders/{$order->uuid}"] as $url) {
+            $this->get($url)->assertOk()->assertDontSee('turnaround', false)->assertDontSee('business days', false)->assertDontSee('ETA', false);
+        }
+    }
+}
