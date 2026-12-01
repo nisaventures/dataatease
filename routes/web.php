@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\LookupController;
 use App\Http\Controllers\Ops;
 use App\Http\Controllers\Ops\Admin;
+use App\Http\Controllers\Ops\Cases;
 use App\Http\Controllers\Ops\Catalogue;
 use App\Http\Controllers\Ops\Clients;
 use App\Http\Controllers\Ops\Forms;
@@ -52,6 +53,53 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
         // Living style guide for the Liquid Glass design system.
         Route::get('design-system', [Ops\DesignSystemController::class, 'index'])->name('design-system');
         Route::get('design-system/applicant', [Ops\DesignSystemController::class, 'applicant'])->name('design-system.applicant');
+
+        // Cases: work queues, workspace, findings and reports (Parts 5–6)
+        Route::get('search', [Ops\SearchController::class, 'index'])->name('search');
+        Route::prefix('cases')->name('cases.')->middleware('permission:cases.view,staff')->group(function () {
+            Route::get('/', [Cases\CaseController::class, 'index'])->name('index');
+            Route::post('bulk', [Cases\CaseController::class, 'bulk'])->middleware('permission:cases.manage,staff')->name('bulk');
+
+            Route::prefix('{order}')->whereUuid('order')->group(function () {
+                Route::get('/', [Cases\CaseController::class, 'show'])->name('show');
+                Route::post('reveal-id', [Cases\CaseController::class, 'revealId'])->middleware('throttle:20,1')->name('reveal-id');
+                Route::get('documents/{document}', [Cases\CaseController::class, 'document'])->whereUuid('document')->name('document');
+                Route::get('release', [Cases\CaseController::class, 'release'])->name('release');
+                Route::get('report', [Cases\ReportController::class, 'full'])->name('report');
+                Route::get('authorization', [Cases\ReportController::class, 'authorization'])->name('authorization');
+                Route::get('searches/{search}', [Cases\SearchController::class, 'show'])->whereNumber('search')->name('search');
+                Route::get('searches/{search}/report', [Cases\ReportController::class, 'search'])->whereNumber('search')->name('search.report');
+
+                Route::middleware('permission:cases.manage,staff')->group(function () {
+                    Route::post('ongoing', [Cases\CaseController::class, 'moveToOngoing'])->name('ongoing');
+                    Route::put('assign', [Cases\CaseController::class, 'assign'])->name('assign');
+                    Route::post('notes', [Cases\CaseController::class, 'note'])->name('notes');
+                    Route::post('messages', [Cases\CaseController::class, 'message'])->name('messages');
+                    Route::post('searches', [Cases\CaseController::class, 'addSearches'])->name('searches.add');
+                    Route::delete('searches/{search}', [Cases\CaseController::class, 'removeSearch'])->whereNumber('search')->name('searches.remove');
+                    Route::put('searches/{search}/assign', [Cases\SearchController::class, 'assign'])->whereNumber('search')->name('search.assign');
+                    Route::put('searches/{search}/fee', [Cases\SearchController::class, 'fee'])->whereNumber('search')->name('search.fee');
+                    Route::post('searches/{search}/attempts', [Cases\SearchController::class, 'attempt'])->whereNumber('search')->name('search.attempt');
+                });
+                Route::post('searches/{search}/results', [Cases\SearchController::class, 'save'])->whereNumber('search')->middleware('permission:results.enter,staff')->name('search.save');
+                Route::delete('searches/{search}/results/{result}', [Cases\SearchController::class, 'destroyResult'])->whereNumber(['search', 'result'])->middleware('permission:results.delete,staff')->name('search.result.destroy');
+                Route::middleware('permission:cases.reopen,staff')->group(function () {
+                    Route::post('reopen', [Cases\CaseController::class, 'reopen'])->name('reopen');
+                    Route::post('searches/{search}/reopen', [Cases\SearchController::class, 'reopen'])->whereNumber('search')->name('search.reopen');
+                });
+                Route::middleware('permission:reports.upload,staff')->group(function () {
+                    Route::post('report-upload', [Cases\ReportController::class, 'upload'])->name('report.upload');
+                    Route::delete('report-upload', [Cases\ReportController::class, 'removeUpload'])->name('report.upload.remove');
+                    Route::post('searches/{search}/upload', [Cases\SearchController::class, 'upload'])->whereNumber('search')->name('search.upload');
+                    Route::delete('searches/{search}/upload', [Cases\SearchController::class, 'removeUpload'])->whereNumber('search')->name('search.upload.remove');
+                });
+                Route::middleware('permission:applicants.edit,staff')->group(function () {
+                    Route::get('applicant/{section}', [Cases\ApplicantController::class, 'edit'])->name('applicant');
+                    Route::put('applicant/{section}', [Cases\ApplicantController::class, 'save'])->name('applicant.save');
+                    Route::delete('applicant/{section}/{entry}', [Cases\ApplicantController::class, 'destroy'])->whereNumber('entry')->name('applicant.destroy');
+                });
+            });
+        });
 
         // Staff, roles and holidays (Part 2)
         Route::middleware('permission:staff.manage,staff')->group(function () {
@@ -176,6 +224,11 @@ Route::prefix('portal')->name('portal.')->group(function () use ($authRoutes) {
                 Route::post('orders/bulk/cancel', [Portal\BulkOrderController::class, 'cancel'])->name('orders.bulk.cancel');
             });
             Route::get('orders/{order}', [Portal\OrderController::class, 'show'])->whereUuid('order')->name('orders.show');
+            Route::middleware('permission:reports.download,client')->whereUuid('order')->group(function () {
+                Route::get('orders/{order}/report', [Portal\ReportController::class, 'full'])->name('orders.report');
+                Route::get('orders/{order}/searches/{search}/report', [Portal\ReportController::class, 'search'])->whereNumber('search')->name('orders.search.report');
+                Route::get('orders/{order}/authorization', [Portal\ReportController::class, 'authorization'])->name('orders.authorization');
+            });
             Route::post('orders/{order}/messages', [Portal\OrderController::class, 'message'])->whereUuid('order')->middleware('throttle:30,1')->name('orders.messages');
             Route::post('orders/{order}/invitation', [Portal\OrderController::class, 'resendInvitation'])->whereUuid('order')->middleware('permission:orders.create,client')->name('orders.invitation');
             Route::middleware('permission:orders.edit-requested,client')->whereUuid('order')->group(function () {
@@ -217,6 +270,10 @@ Route::prefix('apply')->name('apply.')->group(function () use ($formRoutes) {
 
 Route::prefix('portal/orders/{order}')->name('portal.orders.form.')->whereUuid('order')
     ->middleware(['auth:client', 'account.usable:portal', 'permission:orders.create,client', 'application.on-behalf'])
+    ->group($formRoutes);
+
+Route::prefix('ops/cases/{order}')->name('ops.cases.form.')->whereUuid('order')
+    ->middleware(['auth:staff', 'account.usable:ops', 'permission:applicants.edit,staff', 'application.staff'])
     ->group($formRoutes);
 
 // Address autocomplete and ZIP lookup for the form (applicant session or signed-in user).

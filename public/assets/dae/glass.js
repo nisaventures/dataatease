@@ -479,3 +479,41 @@
 
 /* Print button on printable pages. */
 document.addEventListener('click', function (e) { if (e.target.closest('[data-print]')) { window.print(); } });
+
+/* Parts 5–6: select-all checkboxes, selected count, reveal the full SSN on request. */
+(function () {
+  'use strict';
+  document.addEventListener('change', function (e) {
+    var all = e.target.closest('[data-check-all]');
+    var group = all ? all.getAttribute('data-check-all') : (e.target.getAttribute('data-check-group') || null);
+    if (all) {
+      document.querySelectorAll('[data-check-group="' + group + '"]').forEach(function (c) { c.checked = all.checked; });
+    }
+    if (group) {
+      var n = document.querySelectorAll('[data-check-group="' + group + '"]:checked').length;
+      document.querySelectorAll('[data-selected-count]').forEach(function (el) { el.textContent = n + ' selected'; });
+    }
+  });
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-reveal-id]');
+    if (!btn) { return; }
+    var token = document.querySelector('meta[name="csrf-token"]');
+    fetch(btn.getAttribute('data-reveal-id'), { method: 'POST', credentials: 'same-origin', headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': token ? token.getAttribute('content') : '' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (res) {
+        if (!res) { return; }
+        var target = document.getElementById(btn.getAttribute('aria-controls'));
+        if (target) { target.textContent = res.value || '—'; }
+        btn.hidden = true;
+      });
+  });
+})();
+
+/* Remove-search form: post to the selected search. */
+document.addEventListener('submit', function (e) {
+  var form = e.target.closest('[data-remove-search]');
+  if (!form) { return; }
+  var select = form.querySelector('[data-remove-target]');
+  var opt = select && select.options[select.selectedIndex];
+  if (opt) { form.action = opt.getAttribute('data-action'); }
+}, true);

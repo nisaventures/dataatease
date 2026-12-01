@@ -151,7 +151,7 @@ class OrderController extends Controller
 
     public function show(Request $request, string $order): View
     {
-        $order = $this->findOrder($request, $order)->load(['applicant', 'searches.product', 'invitations', 'statusHistory', 'documents', 'createdBy', 'messages.author']);
+        $order = $this->findOrder($request, $order)->load(['applicant', 'searches.product.resultFields', 'searches.results.entry', 'invitations', 'statusHistory', 'documents', 'createdBy', 'messages.author']);
         $order->messages()->whereNull('read_by_client_at')->where('author_type', 'staff_user')->update(['read_by_client_at' => now()]);
 
         $user = $request->user('client');

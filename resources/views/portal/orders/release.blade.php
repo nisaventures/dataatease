@@ -6,7 +6,7 @@
 <body class="print-page">
 <main class="print-sheet">
     <div class="row-between no-print mb-2">
-        <a href="{{ route('portal.orders.show', $order) }}" class="btn btn-sm">Back</a>
+        <a href="{{ $backUrl ?? route('portal.orders.show', $order) }}" class="btn btn-sm">Back</a>
         <button type="button" class="btn btn-sm btn-primary" data-print><x-icon name="download" /> Print or save as PDF</button>
     </div>
     <x-brand />

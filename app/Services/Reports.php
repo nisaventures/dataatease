@@ -1,0 +1,141 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\ApplicantEntry;
+use App\Models\Document;
+use App\Models\Order;
+use App\Models\OrderSearch;
+use App\Services\Application\SectionSchema;
+use App\Support\Audit;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Background check reports (Part 6).
+ *  - Per-search PDF once the search is COMPLETED (RP-01); full report once the
+ *    case is COMPLETED (RP-02). While reopened they are unavailable (RP-04) and
+ *    are rebuilt from the latest data on every download.
+ *  - A manually uploaded PDF replaces the automatic one for the client (RP-03).
+ *  - Downloads are for signed-in users only and every download is logged (RP-06).
+ *  - Client PDFs never contain staff names, turnaround or day counts (CP-16).
+ */
+class Reports
+{
+    public function searchAvailable(OrderSearch $search): bool
+    {
+        return $search->isCompleted();
+    }
+
+    public function fullAvailable(Order $order): bool
+    {
+        return $order->status === 'completed';
+    }
+
+    public function searchUpload(OrderSearch $search): ?Document
+    {
+        return $search->uploads()->first();
+    }
+
+    public function fullUpload(Order $order): ?Document
+    {
+        return $order->reportUploads()->first();
+    }
+
+    /** Download for a client: the uploaded PDF if there is one, otherwise the automatic report. */
+    public function downloadSearch(OrderSearch $search, Model $by, bool $preferUpload = true): Response
+    {
+        abort_unless($this->searchAvailable($search), 404, 'This report is not available yet.');
+        $name = $this->fileName($search->order, $search->product->name);
+        Audit::event('report_downloaded', $search->order, ['type' => 'search', 'search' => $search->product->name, 'version' => $preferUpload && $this->searchUpload($search) ? 'uploaded' : 'automatic'], actor: $by);
+
+        if ($preferUpload && ($upload = $this->searchUpload($search))) {
+            return $this->stream($upload, $name);
+        }
+
+        return $this->pdf('reports.search', ['order' => $search->order, 'searches' => collect([$search]), 'title' => $search->product->name.' report'])->download($name);
+    }
+
+    public function downloadFull(Order $order, Model $by, bool $preferUpload = true): Response
+    {
+        abort_unless($this->fullAvailable($order), 404, 'The full report is available once every search is completed.');
+        $name = $this->fileName($order, 'Background report');
+        Audit::event('report_downloaded', $order, ['type' => 'full', 'version' => $preferUpload && $this->fullUpload($order) ? 'uploaded' : 'automatic'], actor: $by);
+
+        if ($preferUpload && ($upload = $this->fullUpload($order))) {
+            return $this->stream($upload, $name);
+        }
+
+        return $this->pdf('reports.full', [
+            'order' => $order,
+            'searches' => $order->searches()->with(['product.resultFields', 'results.entry'])->get(),
+            'title' => 'Background screening report',
+            'rightsPages' => glob(resource_path('reports/fcra-summary-of-rights-*.png')) ?: [],
+        ])->download($name);
+    }
+
+    /** Signed authorization: every consent the applicant accepted, with the exact text and signing details (RP-07). */
+    public function downloadAuthorization(Order $order, Model $by): Response
+    {
+        abort_if($order->consents()->doesntExist(), 404);
+        Audit::event('authorization_downloaded', $order, [], actor: $by);
+
+        return $this->pdf('reports.authorization', [
+            'order' => $order,
+            'consents' => $order->consents()->with('version.document')->orderBy('signed_at')->get(),
+            'release' => $order->documents()->where('category', 'signed_release')->first(),
+            'title' => 'Signed disclosure and authorization',
+        ])->download($this->fileName($order, 'Signed authorization'));
+    }
+
+    /** Plain-language result for summaries: Clear, Record found, Verified, ... */
+    public function outcome(OrderSearch $search): array
+    {
+        $finals = $search->results->where('state', 'final');
+        $choice = $search->product->resultFields->first(fn ($f) => $f->type === 'select');
+        if ($choice) {
+            $values = $finals->map(fn ($r) => $r->data[$choice->key] ?? null)->filter()->unique()->values();
+            if ($values->isNotEmpty()) {
+                $bad = $search->record_found || $values->contains(fn ($v) => preg_match('/discrep|unable|positive|dilute/i', $v));
+
+                return ['label' => $values->implode(' · '), 'flag' => (bool) $bad];
+            }
+        }
+
+        return match (true) {
+            $search->record_found === true => ['label' => 'Record found', 'flag' => true],
+            $search->record_found === false => ['label' => 'Clear', 'flag' => false],
+            default => ['label' => 'Completed', 'flag' => false],
+        };
+    }
+
+    /** Label shown above the findings of a per-entry result (employer, school, ...). */
+    public function entryTitle(?ApplicantEntry $entry): ?string
+    {
+        return $entry ? (new SectionSchema($entry->section_key))->summary($entry->data) : null;
+    }
+
+    private function pdf(string $view, array $data)
+    {
+        $data['reports'] = $this;
+        $data['generatedAt'] = now();
+
+        return Pdf::loadView($view, $data)
+            ->setPaper('letter')
+            ->setOption(['isRemoteEnabled' => false, 'chroot' => base_path(), 'defaultFont' => 'DejaVu Sans', 'isPhpEnabled' => false]);
+    }
+
+    private function stream(Document $doc, string $name): Response
+    {
+        return Storage::disk($doc->disk)->download($doc->path, $name, ['Content-Type' => 'application/pdf', 'X-Content-Type-Options' => 'nosniff']);
+    }
+
+    private function fileName(Order $order, string $what): string
+    {
+        $who = preg_replace('/[^A-Za-z0-9]+/', '-', $order->applicant->last_name.'-'.$order->applicant->first_name);
+
+        return trim(preg_replace('/[^A-Za-z0-9]+/', '-', $what), '-').'-'.$who.'-'.$order->reference.'.pdf';
+    }
+}

@@ -1,0 +1,77 @@
+<x-layouts.ops title="Work queues">
+    <div class="page-header">
+        <div>
+            <h1>Work queues</h1>
+            <p>Business days are counted from the moment the applicant submits the form, excluding weekends and holidays. Never shown to clients.</p>
+        </div>
+    </div>
+
+    <nav class="tabs" aria-label="Queues">
+        @foreach (\App\Http\Controllers\Ops\Cases\CaseController::QUEUES as $key => $label)
+            <a href="{{ route('ops.cases.index', array_filter(['queue' => $key, 'q' => $search, 'client' => request('client'), 'assignee' => request('assignee')])) }}" class="tab" @if ($queue === $key) aria-current="page" @endif>
+                {{ $label }}@if (isset($counts[$key]) && $counts[$key])<span class="badge {{ $key === 'overdue' ? 'badge-requested' : ($key === 'due_soon' ? 'badge-ongoing' : 'badge-accent') }} no-dot">{{ $counts[$key] }}</span>@endif
+            </a>
+        @endforeach
+    </nav>
+
+    <form method="POST" action="{{ route('ops.cases.bulk') }}" id="bulk-form">@csrf</form>
+    <div class="table-wrap">
+        <form class="table-toolbar" method="GET" action="{{ route('ops.cases.index') }}" data-no-loading>
+            <input type="hidden" name="queue" value="{{ $queue }}">
+            <div class="row">
+                <label class="search-box"><span class="sr-only">Search cases</span><x-icon name="search" class="icon" /><input type="search" name="q" value="{{ $search }}" class="input" placeholder="Name, email, reference"></label>
+                <label class="sr-only" for="client">Client</label>
+                <select id="client" name="client" class="select" data-autosubmit-select>
+                    <option value="">All clients</option>
+                    @foreach ($clients as $c)<option value="{{ $c->id }}" @selected((int) request('client') === $c->id)>{{ $c->name }}</option>@endforeach
+                </select>
+                <label class="sr-only" for="assignee">Assigned to</label>
+                <select id="assignee" name="assignee" class="select" data-autosubmit-select>
+                    <option value="">Anyone</option>
+                    @foreach ($staff as $s)<option value="{{ $s->id }}" @selected((int) request('assignee') === $s->id)>{{ $s->name }}</option>@endforeach
+                </select>
+            </div>
+            @can('cases.manage')
+                <div class="row bulk-actions">
+                    <span class="small muted" data-selected-count>0 selected</span>
+                    @if (in_array($queue, ['requested', 'due_soon', 'overdue', 'all', 'mine'], true))
+                        <button type="submit" form="bulk-form" name="action" value="ongoing" class="btn btn-sm btn-primary"><x-icon name="check" /> Move to Ongoing</button>
+                    @endif
+                    <label class="sr-only" for="bulk-assignee">Assign to</label>
+                    <select id="bulk-assignee" name="assignee" form="bulk-form" class="select select-sm">
+                        <option value="">Unassigned</option>
+                        @foreach ($staff as $s)<option value="{{ $s->id }}">{{ $s->name }}</option>@endforeach
+                    </select>
+                    <button type="submit" form="bulk-form" name="action" value="assign" class="btn btn-sm">Assign</button>
+                </div>
+            @endcan
+        </form>
+        @error('orders')<div class="alert alert-danger"><x-icon name="alert" /><span>{{ $message }}</span></div>@enderror
+        <div class="table-scroll">
+            <table class="table">
+                <thead><tr>
+                    @can('cases.manage')<th class="col-check"><label class="check"><input type="checkbox" data-check-all="bulk"><span class="sr-only">Select all</span></label></th>@endcan
+                    <th>Applicant</th><th>Client</th><th>Searches</th><th>Status</th><th>Days</th><th>Assigned</th><th>Submitted</th>
+                </tr></thead>
+                <tbody>
+                @forelse ($orders as $order)
+                    @php $done = $order->searches->where('status', 'completed')->count(); $total = $order->searches->count(); @endphp
+                    <tr>
+                        @can('cases.manage')<td class="col-check"><label class="check"><input type="checkbox" name="orders[]" value="{{ $order->uuid }}" form="bulk-form" data-check-group="bulk"><span class="sr-only">Select {{ $order->applicant->fullName() }}</span></label></td>@endcan
+                        <td class="cell-primary"><a href="{{ route('ops.cases.show', $order) }}">{{ $order->applicant->fullName() }}</a><span class="cell-sub">{{ $order->reference }}</span></td>
+                        <td>{{ $order->company->name }}</td>
+                        <td class="nowrap">{{ $done }}/{{ $total }} done @if ($order->hasRecordFound())<span class="flag"><x-icon name="flag" class="icon" /> record</span>@endif</td>
+                        <td><x-status-badge :status="$order->status" /></td>
+                        <td><x-days-badge :order="$order" /></td>
+                        <td>{{ $order->assignee?->name ?? '—' }}</td>
+                        <td class="nowrap">{{ $order->requested_at?->appDate() ?? '—' }}</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="8"><div class="empty"><x-icon name="inbox" /><p>Nothing in this queue.</p></div></td></tr>
+                @endforelse
+                </tbody>
+            </table>
+        </div>
+        {{ $orders->links() }}
+    </div>
+</x-layouts.ops>

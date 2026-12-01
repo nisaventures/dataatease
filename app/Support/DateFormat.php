@@ -48,6 +48,17 @@ final class DateFormat
         return ($date instanceof DateTimeInterface ? $date : CarbonImmutable::parse($date))->format(self::php());
     }
 
+    /** Date with day and month hidden (e.g. XX/XX/1990), for reports. */
+    public static function maskedYearOnly(DateTimeInterface|string|null $date): string
+    {
+        if (! $date) {
+            return '';
+        }
+        $date = $date instanceof DateTimeInterface ? $date : CarbonImmutable::parse($date);
+
+        return strtr(self::php(), ['m' => 'XX', 'd' => 'XX', 'Y' => $date->format('Y')]);
+    }
+
     public static function displayDateTime(?DateTimeInterface $date): string
     {
         return $date ? $date->format(self::php().' g:i A') : '';

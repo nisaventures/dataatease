@@ -1,0 +1,242 @@
+<?php
+
+namespace App\Http\Controllers\Ops\Cases;
+
+use App\Http\Controllers\Controller;
+use App\Models\Applicant;
+use App\Models\AuditLog;
+use App\Models\Company;
+use App\Models\Document;
+use App\Models\Order;
+use App\Models\Product;
+use App\Models\StaffUser;
+use App\Services\CaseProcessing;
+use App\Support\Audit;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+/** Work queues (OP-02), bulk actions (OP-03/04) and the case workspace (OP-05). */
+class CaseController extends Controller
+{
+    public const QUEUES = [
+        'requested' => 'Requested', 'ongoing' => 'Ongoing', 'mine' => 'My work', 'due_soon' => 'Due soon',
+        'overdue' => 'Overdue', 'invited' => 'Waiting on applicant', 'completed' => 'Completed', 'all' => 'All',
+    ];
+
+    public static function find(string $uuid): Order
+    {
+        return Order::where('uuid', $uuid)->with(['company', 'applicant', 'searches.product.requirements', 'assignee'])->firstOrFail();
+    }
+
+    public function index(Request $request): View
+    {
+        $queue = array_key_exists($request->query('queue'), self::QUEUES) ? $request->query('queue') : 'requested';
+        $me = $request->user('staff');
+        $search = trim((string) $request->query('q'));
+
+        $query = Order::query()->with(['company', 'applicant', 'searches.product', 'assignee'])
+            ->when($request->integer('client'), fn ($q, $id) => $q->where('company_id', $id))
+            ->when($request->integer('assignee'), fn ($q, $id) => $q->where('assigned_to', $id))
+            ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q->where('reference', 'like', "%{$search}%")->orWhere('client_reference', 'like', "%{$search}%")
+                ->orWhereHas('applicant', fn ($a) => $a->where('first_name', 'like', "%{$search}%")->orWhere('last_name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"))));
+
+        $query = match ($queue) {
+            'requested', 'ongoing', 'invited', 'completed' => $query->where('status', $queue),
+            'mine' => $query->whereIn('status', ['requested', 'ongoing'])->where(fn ($q) => $q->where('assigned_to', $me->id)->orWhereHas('searches', fn ($s) => $s->where('assigned_to', $me->id))),
+            'due_soon', 'overdue' => $query->whereIn('status', ['requested', 'ongoing']),
+            default => $query,
+        };
+
+        $sort = in_array($queue, ['requested', 'ongoing', 'mine', 'due_soon', 'overdue'], true) ? 'oldest' : 'newest';
+        $query->orderBy($sort === 'oldest' ? 'requested_at' : 'id', $sort === 'oldest' ? 'asc' : 'desc');
+
+        if (in_array($queue, ['due_soon', 'overdue'], true)) {
+            $tone = $queue === 'overdue' ? 'danger' : 'warning';
+            $all = $query->limit(2000)->get()->filter(fn (Order $o) => $o->ageTone() === $tone)->values();
+            $page = max(1, $request->integer('page', 1));
+            $orders = new LengthAwarePaginator($all->forPage($page, 25), $all->count(), 25, $page, ['path' => $request->url(), 'query' => $request->query()]);
+        } else {
+            $orders = $query->paginate(25)->withQueryString();
+        }
+
+        return view('ops.cases.index', [
+            'orders' => $orders, 'queue' => $queue, 'search' => $search,
+            'counts' => $this->queueCounts($me),
+            'clients' => Company::orderBy('name')->get(['id', 'name']),
+            'staff' => StaffUser::where('is_active', true)->orderBy('name')->get(['id', 'name']),
+        ]);
+    }
+
+    private function queueCounts(StaffUser $me): array
+    {
+        $open = Order::whereIn('status', ['requested', 'ongoing'])->with('searches.product')->limit(2000)->get();
+
+        return [
+            'requested' => $open->where('status', 'requested')->count(),
+            'ongoing' => $open->where('status', 'ongoing')->count(),
+            'mine' => Order::whereIn('status', ['requested', 'ongoing'])->where(fn ($q) => $q->where('assigned_to', $me->id)->orWhereHas('searches', fn ($s) => $s->where('assigned_to', $me->id)))->count(),
+            'due_soon' => $open->filter(fn ($o) => $o->ageTone() === 'warning')->count(),
+            'overdue' => $open->filter(fn ($o) => $o->ageTone() === 'danger')->count(),
+            'invited' => Order::where('status', 'invited')->count(),
+        ];
+    }
+
+    /** Move REQUESTED cases to ONGOING, individually or in bulk (OP-03), and/or assign them (OP-04). */
+    public function bulk(Request $request, CaseProcessing $processing): RedirectResponse
+    {
+        $data = $request->validate([
+            'orders' => ['required', 'array', 'min:1'],
+            'orders.*' => ['uuid'],
+            'action' => ['required', Rule::in(['ongoing', 'assign'])],
+            'assignee' => ['nullable', 'integer', Rule::exists('staff_users', 'id')->where('is_active', true)],
+        ], ['orders.required' => 'Tick at least one case.']);
+        $staff = $request->user('staff');
+        $orders = Order::whereIn('uuid', $data['orders'])->get();
+
+        if ($data['action'] === 'ongoing') {
+            $moved = $orders->filter(fn ($o) => $processing->moveToOngoing($o, $staff))->count();
+
+            return back()->with('status', "{$moved} ".str('case')->plural($moved).' moved to Ongoing.');
+        }
+
+        $assignee = $data['assignee'] ? StaffUser::find($data['assignee']) : null;
+        $orders->each(fn ($o) => $processing->assign($o, $assignee, $staff));
+
+        return back()->with('status', $orders->count().' '.str('case')->plural($orders->count()).' assigned to '.($assignee?->name ?? 'nobody').'.');
+    }
+
+    public function show(Request $request, string $order, CaseProcessing $processing): View
+    {
+        $order = self::find($order);
+        $order->load(['invitations', 'consents.version.document', 'documents.uploadedBy', 'statusHistory.actor', 'notes.staff', 'messages.author', 'reportUploads']);
+        $order->messages()->whereNull('read_by_staff_at')->where('author_type', 'client_user')->update(['read_by_staff_at' => now()]);
+
+        return view('ops.cases.show', [
+            'order' => $order,
+            'tab' => in_array($request->query('tab'), ['searches', 'applicant', 'documents', 'notes', 'history'], true) ? $request->query('tab') : 'searches',
+            'entriesBySection' => $order->entries()->get()->groupBy('section_key'),
+            'duplicates' => $this->duplicates($order->applicant),
+            'staff' => StaffUser::where('is_active', true)->orderBy('name')->get(['id', 'name']),
+            'addable' => Product::active()->whereNotIn('id', $order->searches->pluck('product_id'))->ordered()->get()->groupBy('category'),
+            'history' => AuditLog::where(fn ($q) => $q->where('auditable_type', 'order')->where('auditable_id', $order->id))
+                ->orWhere(fn ($q) => $q->where('auditable_type', 'applicant')->where('auditable_id', $order->applicant_id))
+                ->orWhere(fn ($q) => $q->where('auditable_type', 'order_search')->whereIn('auditable_id', $order->searches()->withTrashed()->pluck('id')))
+                ->latest('id')->limit(100)->get(),
+        ]);
+    }
+
+    /** Same person screened recently (OP-09): same name and SSN last four within 180 days. */
+    private function duplicates(Applicant $applicant)
+    {
+        if (! $applicant->national_id_last4) {
+            return collect();
+        }
+
+        return Applicant::where('id', '!=', $applicant->id)->where('national_id_last4', $applicant->national_id_last4)
+            ->whereRaw('LOWER(last_name) = ?', [mb_strtolower($applicant->last_name)])
+            ->whereRaw('LOWER(first_name) = ?', [mb_strtolower($applicant->first_name)])
+            ->where('created_at', '>=', now()->subDays(180))->with(['order', 'company'])->limit(5)->get()
+            ->filter(fn ($a) => $a->order);
+    }
+
+    public function moveToOngoing(Request $request, string $order, CaseProcessing $processing): RedirectResponse
+    {
+        $processing->moveToOngoing(self::find($order), $request->user('staff'));
+
+        return back()->with('status', 'Case moved to Ongoing.');
+    }
+
+    public function assign(Request $request, string $order, CaseProcessing $processing): RedirectResponse
+    {
+        $id = $request->validate(['assignee' => ['nullable', 'integer', Rule::exists('staff_users', 'id')]])['assignee'] ?? null;
+        $processing->assign(self::find($order), $id ? StaffUser::find($id) : null, $request->user('staff'));
+
+        return back()->with('status', 'Assignment saved.');
+    }
+
+    public function reopen(Request $request, string $order, CaseProcessing $processing): RedirectResponse
+    {
+        $reason = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:500']])['reason'];
+        $processing->reopenCase(self::find($order), $request->user('staff'), $reason);
+
+        return back()->with('status', 'Case reopened. All searches are Ongoing again.');
+    }
+
+    public function addSearches(Request $request, string $order, CaseProcessing $processing): RedirectResponse
+    {
+        $data = $request->validate([
+            'products' => ['required', 'array', 'min:1'],
+            'products.*' => ['integer', Rule::exists('products', 'id')->where('status', 'active')],
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+        ]);
+        $added = $processing->addSearches(self::find($order), $data['products'], $request->user('staff'), $data['reason']);
+
+        return back()->with('status', $added ? 'Added: '.implode(', ', $added).'.' : 'Nothing new was added.');
+    }
+
+    public function removeSearch(Request $request, string $order, int $search, CaseProcessing $processing): RedirectResponse
+    {
+        $reason = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:500']])['reason'];
+        $item = self::find($order)->searches()->findOrFail($search ?: $request->integer('search_id'));
+        try {
+            $processing->removeSearch($item, $request->user('staff'), $reason);
+        } catch (RuntimeException $e) {
+            return back()->with('warning', $e->getMessage());
+        }
+
+        return back()->with('status', "Removed: {$item->product->name}.");
+    }
+
+    public function note(Request $request, string $order): RedirectResponse
+    {
+        $body = $request->validate(['body' => ['required', 'string', 'max:5000']])['body'];
+        self::find($order)->notes()->create(['staff_user_id' => $request->user('staff')->id, 'body' => $body]);
+
+        return redirect(route('ops.cases.show', [$order, 'tab' => 'notes']))->with('status', 'Note added.');
+    }
+
+    public function message(Request $request, string $order): RedirectResponse
+    {
+        $body = $request->validate(['body' => ['required', 'string', 'max:5000']])['body'];
+        $staff = $request->user('staff');
+        self::find($order)->messages()->create(['author_type' => $staff->getMorphClass(), 'author_id' => $staff->id, 'body' => $body, 'read_by_staff_at' => now()]);
+
+        return redirect(route('ops.cases.show', [$order, 'tab' => 'notes']))->with('status', 'Message sent to the client.');
+    }
+
+    /** Full SSN / national ID, shown on request and logged (staff need it to run searches). */
+    public function revealId(Request $request, string $order): JsonResponse
+    {
+        $order = self::find($order);
+        Audit::event('national_id_viewed', $order->applicant);
+
+        return response()->json(['value' => $order->applicant->national_id]);
+    }
+
+    public function document(Request $request, string $order, string $document): StreamedResponse
+    {
+        $order = self::find($order);
+        $doc = Document::where('uuid', $document)->where(fn ($q) => $q
+            ->where(fn ($q) => $q->where('owner_type', 'order')->where('owner_id', $order->id))
+            ->orWhere(fn ($q) => $q->where('owner_type', 'order_search')->whereIn('owner_id', $order->searches()->withTrashed()->pluck('id'))))->firstOrFail();
+        Audit::event('document_downloaded', $order, ['document' => $doc->uuid]);
+
+        return Storage::disk($doc->disk)->download($doc->path, $doc->original_name, ['X-Content-Type-Options' => 'nosniff']);
+    }
+
+    /** Blank authorization to print for an emergency fill by staff (CP-05b). */
+    public function release(string $order): View
+    {
+        $order = self::find($order);
+        $pages = collect($order->formVersion->pages)->filter(fn ($p) => in_array($p['type'], ['consent', 'signature'], true) && ! empty($p['consent']) && empty($p['settings']['show_for_states']));
+
+        return view('portal.orders.release', ['order' => $order, 'pages' => $pages, 'backUrl' => route('ops.cases.show', $order)]);
+    }
+}

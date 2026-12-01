@@ -1,0 +1,75 @@
+{{-- Findings form for one result (whole search, or one applicant entry). --}}
+@php
+    $result = $results->get($entry?->id ?? 0);
+    $prefix = 'r'.($entry?->id ?? 0);
+    $oldFor = (int) old('entry_id', -1) === ($entry?->id ?? 0) || (old('entry_id') === null && ! $entry);
+    $value = fn ($key) => $oldFor && old('fields.'.$key) !== null ? old('fields.'.$key) : ($result?->data[$key] ?? null);
+    $canSave = auth('staff')->user()->can($result ? 'results.edit' : 'results.enter');
+@endphp
+<form method="POST" action="{{ route('ops.cases.search.save', [$order, $search->id]) }}" novalidate>
+    @csrf
+    @if ($entry)<input type="hidden" name="entry_id" value="{{ $entry->id }}">@endif
+    <fieldset class="form-grid" @disabled(! $canSave || $order->status === 'invited')>
+        @foreach ($search->product->resultFields as $field)
+            @php $id = $prefix.'-'.$field->key; $v = $value($field->key); $err = $oldFor ? $errors->first('fields.'.$field->key) ?: $errors->first($field->key) : null; @endphp
+            <div class="{{ in_array($field->type, ['textarea'], true) ? 'span-full' : '' }}">
+                @switch($field->type)
+                    @case('yes_no')
+                        <fieldset class="field {{ $err ? 'has-error' : '' }}">
+                            <legend class="label">{{ $field->label }}@if ($field->is_required)<span class="req" aria-hidden="true">*</span>@endif @if ($field->is_record_flag)<span class="xsmall muted">· record flag</span>@endif</legend>
+                            <div class="row">
+                                <label class="check"><input type="radio" name="fields[{{ $field->key }}]" value="yes" @checked($v === 'yes')> Yes</label>
+                                <label class="check"><input type="radio" name="fields[{{ $field->key }}]" value="no" @checked($v === 'no')> No</label>
+                            </div>
+                            @if ($err)<span class="field-error">{{ $err }}</span>@endif
+                        </fieldset>
+                        @break
+                    @case('select')
+                        <div class="field {{ $err ? 'has-error' : '' }}">
+                            <label class="label" for="{{ $id }}">{{ $field->label }}@if ($field->is_required)<span class="req" aria-hidden="true">*</span>@endif</label>
+                            <select id="{{ $id }}" name="fields[{{ $field->key }}]" class="select">
+                                <option value="">—</option>
+                                @foreach ($field->options ?? [] as $opt)<option value="{{ $opt }}" @selected($v === $opt)>{{ $opt }}</option>@endforeach
+                            </select>
+                            @if ($err)<span class="field-error">{{ $err }}</span>@endif
+                        </div>
+                        @break
+                    @case('date')
+                        <x-field name="fields[{{ $field->key }}]" :label="$field->label" type="date" :value="$v" :id="$id" :required="$field->is_required" />
+                        @break
+                    @case('textarea')
+                        <div class="field {{ $err ? 'has-error' : '' }}">
+                            <label class="label" for="{{ $id }}">{{ $field->label }}@if ($field->is_required)<span class="req" aria-hidden="true">*</span>@endif</label>
+                            <textarea id="{{ $id }}" name="fields[{{ $field->key }}]" class="textarea" rows="4">{{ $v }}</textarea>
+                            @if ($err)<span class="field-error">{{ $err }}</span>@endif
+                        </div>
+                        @break
+                    @default
+                        <div class="field {{ $err ? 'has-error' : '' }}">
+                            <label class="label" for="{{ $id }}">{{ $field->label }}@if ($field->is_required)<span class="req" aria-hidden="true">*</span>@endif</label>
+                            <input id="{{ $id }}" name="fields[{{ $field->key }}]" type="{{ $field->type === 'number' ? 'number' : 'text' }}" class="input" value="{{ $v }}">
+                            @if ($err)<span class="field-error">{{ $err }}</span>@endif
+                        </div>
+                @endswitch
+            </div>
+        @endforeach
+        @if ($search->isCompleted() && $result)
+            <div class="span-full"><x-field name="reason" label="Reason for changing completed findings" :id="$prefix.'-reason'" required hint="Saving changes to a completed search is recorded with this reason." /></div>
+        @endif
+    </fieldset>
+    @if ($canSave && $order->status !== 'invited')
+        <div class="save-actions">
+            <button type="submit" name="save" value="ongoing" class="btn"><x-icon name="clock" /> Save &amp; Keep Ongoing</button>
+            <button type="submit" name="save" value="complete" class="btn btn-primary"><x-icon name="check-circle" /> Save &amp; Complete</button>
+        </div>
+    @endif
+</form>
+@if ($result && auth('staff')->user()->can('results.delete'))
+    <details class="mt-1"><summary class="xsmall muted">Delete these findings</summary>
+        <form method="POST" action="{{ route('ops.cases.search.result.destroy', [$order, $search->id, $result->id]) }}" class="row mt-1">
+            @csrf @method('DELETE')
+            <input type="text" name="reason" class="input w-auto-grow" placeholder="Reason (required)" required minlength="5" aria-label="Reason for deleting">
+            <button type="submit" class="btn btn-sm btn-danger"><x-icon name="trash" /> Delete</button>
+        </form>
+    </details>
+@endif

@@ -8,6 +8,7 @@ use App\Models\ApplicantEntry;
 use App\Models\ApplicantInvitation;
 use App\Models\AuditLog;
 use App\Models\Bundle;
+use App\Models\CaseNote;
 use App\Models\ClientPrice;
 use App\Models\ClientUser;
 use App\Models\Company;
@@ -24,6 +25,8 @@ use App\Models\OrderSearch;
 use App\Models\Product;
 use App\Models\ProductRequirement;
 use App\Models\ProductResultField;
+use App\Models\SearchAttempt;
+use App\Models\SearchResult;
 use App\Models\StaffUser;
 use App\Models\SystemSetting;
 use App\Subscribers\RecordAuthenticationEvents;
@@ -77,10 +80,16 @@ class AppServiceProvider extends ServiceProvider
             'document' => Document::class,
             'system_setting' => SystemSetting::class,
             'order_message' => OrderMessage::class,
+            'search_result' => SearchResult::class,
+            'search_attempt' => SearchAttempt::class,
+            'case_note' => CaseNote::class,
         ]);
 
         // Catch lazy-loading and silently discarded attributes during development.
-        Model::shouldBeStrict(! $this->app->isProduction());
+        // Outside production, fail loudly on typos in attribute names and on mass-assignment slips.
+        // (Lazy loading stays allowed: list pages eager-load what they show.)
+        Model::preventSilentlyDiscardingAttributes(! $this->app->isProduction());
+        Model::preventAccessingMissingAttributes(! $this->app->isProduction());
 
         // Staff with the Owner role have every permission.
         // Dates follow the format chosen in System settings: $date->appDate(), $date->appDateTime().

@@ -73,7 +73,7 @@ class StaffAuthenticationTest extends TestCase
         $this->post('/ops/two-factor/challenge', ['code' => $tfa->currentCode($secret)])
             ->assertRedirect('/ops');
         $this->assertAuthenticatedAs($staff, 'staff');
-        $this->get('/ops')->assertOk()->assertSee('Order pipeline');
+        $this->get('/ops')->assertOk()->assertSee('Atlanta time');
     }
 
     public function test_recovery_code_works_once(): void

@@ -1,4 +1,5 @@
 @php
+    $reports = app(\App\Services\Reports::class);
     $applicant = $order->applicant;
     $invitation = $order->invitations->first();
     $order->load('consents');
@@ -10,6 +11,12 @@
             <h1>{{ $applicant->fullName() }}</h1>
             <p><x-status-badge :status="$order->status" /> · {{ $order->reference }}@if ($order->client_reference) · your ref. {{ $order->client_reference }}@endif · ordered {{ $order->created_at->appDate() }}</p>
         </div>
+        @if ($order->status === 'completed' && auth('client')->user()->can('reports.download'))
+            <div class="page-actions">
+                <a href="{{ route('portal.orders.report', $order) }}" class="btn btn-primary"><x-icon name="download" /> Full report (PDF)</a>
+                <a href="{{ route('portal.orders.authorization', $order) }}" class="btn"><x-icon name="file" /> Signed authorization</a>
+            </div>
+        @endif
         @if ($order->isAwaitingForm())
             @can('orders.create')
                 <div class="page-actions">
@@ -49,9 +56,33 @@
                 <div class="card-header"><h3>Searches</h3>@if ($canEditSearches)<span class="small muted">You can add or remove searches until Data@Ease starts work</span>@endif</div>
                 <ul class="page-list">
                     @foreach ($order->searches as $search)
-                        <li>
-                            <span class="w-full"><strong>{{ $search->product->name }}</strong></span>
+                        @php $outcome = $search->isCompleted() ? $reports->outcome($search) : null; @endphp
+                        <li class="search-item">
+                            <div class="w-full">
+                                <strong>{{ $search->product->name }}</strong>
+                                @if ($outcome)
+                                    <div class="small">
+                                        <span class="{{ $outcome['flag'] ? 'flag' : 'muted' }}">@if ($outcome['flag'])<x-icon name="flag" class="icon" /> @endif{{ $outcome['label'] }}</span>
+                                        · completed {{ $search->completed_at?->appDate() }}
+                                    </div>
+                                    <details class="mt-1"><summary class="small">View findings</summary>
+                                        @foreach ($search->results->where('state', 'final') as $result)
+                                            <dl class="summary mt-1">
+                                                @if ($title = $reports->entryTitle($result->entry))<dt>For</dt><dd><strong>{{ $title }}</strong></dd>@endif
+                                                @foreach (($result->labels ?? []) as $key => $label)
+                                                    @continue(! array_key_exists($key, $result->data ?? []))
+                                                    @php $v = $result->data[$key]; @endphp
+                                                    <dt>{{ $label }}</dt><dd class="pre-wrap">{{ is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) ? \App\Support\DateFormat::display($v) : (in_array($v, ['yes', 'no'], true) ? ucfirst($v) : $v) }}</dd>
+                                                @endforeach
+                                            </dl>
+                                        @endforeach
+                                    </details>
+                                @endif
+                            </div>
                             <x-status-badge :status="$search->status" />
+                            @if ($search->isCompleted() && auth('client')->user()?->can('reports.download'))
+                                <a href="{{ route('portal.orders.search.report', [$order, $search->id]) }}" class="btn btn-sm" aria-label="Download the {{ $search->product->name }} report"><x-icon name="download" /> PDF</a>
+                            @endif
                             @if ($canEditSearches && $order->searches->count() > 1)
                                 <form method="POST" action="{{ route('portal.orders.searches.remove', [$order, $search->id]) }}" class="inline-form" data-confirm="Remove {{ $search->product->name }} from this order?">
                                     @csrf @method('DELETE')

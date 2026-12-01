@@ -31,6 +31,17 @@ final class ApplicationContext
         return $this->role === 'applicant';
     }
 
+    /** Where "back to the order" goes for whoever is filling the form. */
+    public function orderUrl(): string
+    {
+        return $this->role === 'staff' ? route('ops.cases.show', $this->order) : route('portal.orders.show', $this->order);
+    }
+
+    public function releaseUrl(): string
+    {
+        return $this->role === 'staff' ? route('ops.cases.release', $this->order) : route('portal.orders.release', $this->order);
+    }
+
     /** Model recorded as the author of entries, uploads and progress. */
     public function author(): Model
     {

@@ -1,0 +1,40 @@
+@php $editable = auth('staff')->user()->can('applicants.edit'); @endphp
+<div class="grid grid-2">
+    <section class="card">
+        <div class="card-header"><h3>Personal details</h3>@if ($editable)<a href="{{ route('ops.cases.applicant', [$order, 'identity']) }}" class="btn btn-sm"><x-icon name="pencil" /> Edit</a>@endif</div>
+        <div class="card-body">
+            <dl class="kv">
+                <dt>Name</dt><dd>{{ $applicant->fullName() }}</dd>
+                @if ($applicant->other_names)<dt>Other names</dt><dd>{{ $applicant->other_names }}</dd>@endif
+                <dt>Date of birth</dt><dd>{{ $applicant->date_of_birth ? \App\Support\DateFormat::display($applicant->date_of_birth) : '—' }}</dd>
+                <dt>Email</dt><dd>{{ $applicant->email }}</dd>
+                <dt>Phone</dt><dd>{{ $applicant->phone ?: '—' }}</dd>
+                <dt>{{ $applicant->national_id_type === 'ssn' ? 'SSN' : 'ID number' }}</dt>
+                <dd>
+                    <span id="full-id" class="reveal">{{ $applicant->maskedNationalId() ?? '—' }}</span>
+                    @if ($applicant->national_id_last4)<button type="button" class="btn btn-sm btn-ghost" data-reveal-id="{{ route('ops.cases.reveal-id', $order) }}" aria-controls="full-id"><x-icon name="eye" /> Show full number</button>@endif
+                </dd>
+            </dl>
+            <p class="xsmall muted mb-0">Showing the full number is recorded in the audit history.</p>
+        </div>
+    </section>
+    @foreach (array_diff(array_keys(config('screening.sections')), ['identity', 'documents']) as $section)
+        @php $schema = new \App\Services\Application\SectionSchema($section); $items = $entriesBySection->get($section, collect()); @endphp
+        @continue($items->isEmpty() && ! in_array($section, $order->searches->flatMap(fn ($s) => $s->product->requirements->pluck('section_key'))->push('address')->all(), true))
+        <section class="card">
+            <div class="card-header"><h3>{{ $schema->label() }}</h3>@if ($editable)<a href="{{ route('ops.cases.applicant', [$order, $section]) }}" class="btn btn-sm"><x-icon name="pencil" /> Edit</a>@endif</div>
+            <div class="card-body">
+                @forelse ($items as $entry)
+                    <dl class="kv {{ $loop->first ? '' : 'mt-2' }}">
+                        @foreach ($schema->fields() as $key => $field)
+                            @continue(! isset($entry->data[$key]) || $entry->data[$key] === '')
+                            <dt>{{ $field['label'] }}</dt><dd>{{ $schema->display($key, $entry->data[$key]) }}@if (isset($entry->original_data[$key]) && $entry->original_data[$key] !== $entry->data[$key]) <span class="xsmall muted">(applicant: {{ $schema->display($key, $entry->original_data[$key]) }})</span>@endif</dd>
+                        @endforeach
+                    </dl>
+                @empty
+                    <p class="muted mb-0">Nothing entered.</p>
+                @endforelse
+            </div>
+        </section>
+    @endforeach
+</div>

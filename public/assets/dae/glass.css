@@ -769,3 +769,34 @@ a.card { display: block; color: inherit; text-decoration: none; }
 .attention-item strong { color: var(--ink); }
 .tone-border-danger { border-left-color: var(--danger); } .tone-border-warning { border-left-color: var(--warning); }
 .tone-border-info { border-left-color: var(--info); } .tone-border-accent { border-left-color: var(--accent); }
+
+/* ===================================================================== Parts 5–6: operations */
+.days-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: var(--r-pill); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.days-badge .icon { width: 13px; height: 13px; }
+.days-badge.tone-success { background: var(--success-soft); color: var(--success); }
+.days-badge.tone-warning { background: var(--warning-soft); color: var(--warning); }
+.days-badge.tone-danger { background: var(--danger-soft); color: var(--danger); }
+.col-check { width: 44px; }
+.select-sm { padding: 6px 30px 6px 10px; font-size: 13px; min-height: 0; height: 34px; }
+.bulk-actions { gap: 8px; }
+.tab .badge { margin-left: 4px; }
+.kv { display: grid; grid-template-columns: minmax(130px, 32%) 1fr; gap: 6px 14px; font-size: 14px; margin: 0; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; color: var(--ink); word-break: break-word; }
+.search-row { display: grid; grid-template-columns: 1fr auto auto auto; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.search-row:last-child { border-bottom: 0; }
+.search-row .meta { font-size: 12.5px; color: var(--muted); }
+.attribution { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+.attribution li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px dashed var(--line); }
+.attribution li:last-child { border-bottom: 0; }
+.result-card { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); margin-bottom: 16px; }
+.result-card.is-final { border-color: rgba(63, 202, 122, .35); }
+.result-card > header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.result-card > .body { padding: 16px 18px; }
+.save-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.reveal { font-family: var(--font-mono); }
+.dup-warning a { font-weight: 600; }
+.global-search { width: min(360px, 40vw); }
+.global-search .input { height: 38px; }
+.search-item { align-items: flex-start !important; }
+.pre-wrap { white-space: pre-wrap; }

@@ -8,8 +8,8 @@
 @if ($ctx && ! $ctx->isApplicant())
     <div class="preview-banner" role="status">
         <x-icon name="user" class="icon" />
-        <span>You are completing this form on behalf of <strong>{{ $ctx->order->applicant->fullName() }}</strong> · order {{ $ctx->order->reference }}</span>
-        <a href="{{ route('portal.orders.show', $ctx->order) }}">Back to the order</a>
+        <span>{{ $ctx->role === 'staff' ? 'Data@Ease staff: completing' : 'You are completing' }} this form on behalf of <strong>{{ $ctx->order->applicant->fullName() }}</strong> · order {{ $ctx->order->reference }}</span>
+        <a href="{{ $ctx->orderUrl() }}">Back to the {{ $ctx->role === 'staff' ? 'case' : 'order' }}</a>
     </div>
 @endif
 <a class="skip-link" href="#main">Skip to content</a>

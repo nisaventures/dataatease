@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use App\Support\Audit;
+use App\Support\BusinessDays;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -24,13 +25,71 @@ class Order extends Model
     public const STATUSES = ['invited', 'requested', 'ongoing', 'completed', 'cancelled'];
 
     protected $fillable = [
-        'company_id', 'applicant_id', 'status', 'fill_mode', 'form_template_version_id', 'bundle_id',
-        'client_reference', 'instructions', 'submitted_at', 'requested_at', 'completed_at',
+        'company_id', 'applicant_id', 'status', 'fill_mode', 'assigned_to', 'form_template_version_id', 'bundle_id',
+        'client_reference', 'instructions', 'submitted_at', 'requested_at', 'ongoing_at', 'completed_at', 'reopen_count',
     ];
 
     protected function casts(): array
     {
-        return ['submitted_at' => 'datetime', 'requested_at' => 'datetime', 'completed_at' => 'datetime'];
+        return ['submitted_at' => 'datetime', 'requested_at' => 'datetime', 'ongoing_at' => 'datetime', 'completed_at' => 'datetime', 'reopen_count' => 'integer'];
+    }
+
+    public function assignee(): BelongsTo
+    {
+        return $this->belongsTo(StaffUser::class, 'assigned_to')->withTrashed();
+    }
+
+    public function notes(): HasMany
+    {
+        return $this->hasMany(CaseNote::class)->latest('id');
+    }
+
+    /** Uploaded full-report PDF (RP-03). */
+    public function reportUploads(): MorphMany
+    {
+        return $this->morphMany(Document::class, 'owner')->where('category', 'report_upload')->latest('id');
+    }
+
+    /** Business days since the form was submitted (REQUESTED), until COMPLETED. Super Admin only (OP-07). */
+    public function businessDays(): ?int
+    {
+        return $this->requested_at ? BusinessDays::between($this->requested_at, $this->completed_at ?? now()) : null;
+    }
+
+    /** Longest target turnaround among the order's searches (OP-07a), in business days. */
+    public function targetDays(): ?int
+    {
+        $max = $this->searches->map(fn ($s) => $s->product?->turnaround_days)->filter()->max();
+
+        return $max ? (int) $max : null;
+    }
+
+    /** success / warning / danger for the day counter. */
+    public function ageTone(): string
+    {
+        $days = $this->businessDays() ?? 0;
+        $target = $this->targetDays();
+        if ($this->status === 'completed') {
+            return $target && $days > $target ? 'warning' : 'success';
+        }
+
+        return match (true) {
+            $target !== null && $days > $target => 'danger',
+            $target !== null && $days >= $target - 1 => 'warning',
+            $target === null && $days > 5 => 'danger',
+            $target === null && $days > 3 => 'warning',
+            default => 'success',
+        };
+    }
+
+    public function isOverdue(): bool
+    {
+        return $this->ageTone() === 'danger' && $this->status !== 'completed';
+    }
+
+    public function hasRecordFound(): bool
+    {
+        return $this->searches->contains(fn ($s) => $s->record_found);
     }
 
     protected static function booted(): void

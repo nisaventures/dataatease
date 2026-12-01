@@ -9,8 +9,7 @@
             ['Dashboard', 'dashboard', 'ops.dashboard', null],
         ],
         'Screening' => [
-            ['Work queues', 'inbox', null, 'Part 5'],
-            ['Cases', 'folder', null, 'Part 5'],
+            ['Work queues', 'inbox', 'ops.cases.index', null, 'cases.view'],
         ],
         'Clients & catalogue' => [
             ['Clients', 'building', 'ops.clients.index', null, 'clients.view'],
@@ -75,6 +74,11 @@
             <button type="button" class="btn btn-ghost btn-icon only-mobile" data-mobile-nav-toggle aria-label="Open navigation"><x-icon name="menu" /></button>
             <div class="topbar-title">{{ $heading ?? $title }}</div>
             <div class="topbar-spacer"></div>
+            @if ($staff->can('cases.view'))
+                <form method="GET" action="{{ route('ops.search') }}" class="global-search only-desktop" role="search" data-no-loading>
+                    <label class="search-box"><span class="sr-only">Search cases and clients</span><x-icon name="search" class="icon" /><input type="search" name="q" class="input" value="{{ request()->routeIs('ops.search') ? request('q') : '' }}" placeholder="Search applicants, references, clients"></label>
+                </form>
+            @endif
             <span class="only-desktop">@include('partials.theme-switch')</span>
             <div class="dropdown">
                 <button type="button" class="avatar-btn" data-dropdown-toggle aria-haspopup="menu" aria-expanded="false">

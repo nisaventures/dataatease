@@ -350,6 +350,6 @@ class ApplicationController extends Controller
             return redirect()->route('apply.done');
         }
 
-        return redirect()->route('portal.orders.show', $order)->with('status', 'The form was submitted. The order is now Requested.');
+        return redirect()->route($ctx->role === 'staff' ? 'ops.cases.show' : 'portal.orders.show', $order)->with('status', 'The form was submitted. The order is now Requested.');
     }
 }

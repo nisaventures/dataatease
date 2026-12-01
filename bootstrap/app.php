@@ -5,6 +5,7 @@ use App\Http\Middleware\EnsureAccountIsUsable;
 use App\Http\Middleware\LookupAccess;
 use App\Http\Middleware\OnBehalfApplication;
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\StaffApplication;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -28,6 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'applicant.session' => ApplicantSession::class,
             'application.on-behalf' => OnBehalfApplication::class,
             'lookup.access' => LookupAccess::class,
+            'application.staff' => StaffApplication::class,
         ]);
 
         // Send signed-out users to the sign-in page of the area they tried to open.

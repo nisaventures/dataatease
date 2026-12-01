@@ -2,70 +2,66 @@
     <div class="page-header">
         <div>
             <h1>Good {{ now()->hour < 12 ? 'morning' : (now()->hour < 17 ? 'afternoon' : 'evening') }}, {{ strtok(auth('staff')->user()->name, ' ') }}</h1>
-            <p>{{ now()->format('l, j F Y') }} · Atlanta time {{ now()->format('g:i A T') }}</p>
+            <p>{{ now()->format('l') }}, {{ now()->appDate() }} · Atlanta time {{ now()->format('g:i A T') }}</p>
         </div>
-        <div class="page-actions">
-            <a href="{{ route('ops.design-system') }}" class="btn"><x-icon name="palette" /> Design system</a>
-        </div>
+        @can('cases.view')
+            <div class="page-actions"><a href="{{ route('ops.cases.index') }}" class="btn btn-primary"><x-icon name="inbox" /> Work queues</a></div>
+        @endcan
     </div>
 
     <div class="grid grid-4 mb-2">
-        <div class="card stat">
-            <div class="stat-label"><span class="stat-icon tone-accent"><x-icon name="building" /></span> Active clients</div>
-            <div class="stat-value">{{ number_format($stats['clients']) }}</div>
-            <div class="stat-foot">Manage them under Clients</div>
-        </div>
-        <div class="card stat">
-            <div class="stat-label"><span class="stat-icon tone-info"><x-icon name="users" /></span> Client users</div>
-            <div class="stat-value">{{ number_format($stats['clientUsers']) }}</div>
-            <div class="stat-foot">Active portal accounts</div>
-        </div>
-        <div class="card stat">
-            <div class="stat-label"><span class="stat-icon tone-success"><x-icon name="shield" /></span> Staff</div>
-            <div class="stat-value">{{ number_format($stats['staff']) }}</div>
-            <div class="stat-foot">All protected by two-step login</div>
-        </div>
-        <div class="card stat">
-            <div class="stat-label"><span class="stat-icon tone-warning"><x-icon name="activity" /></span> Audit events today</div>
-            <div class="stat-value">{{ number_format($stats['eventsToday']) }}</div>
-            <div class="stat-foot">Every change is recorded</div>
-        </div>
+        @foreach (['requested' => 'Waiting to start', 'ongoing' => 'In progress', 'invited' => 'Waiting on applicant', 'completed' => 'Completed (all time)'] as $status => $caption)
+            <a class="card stat is-interactive" href="{{ route('ops.cases.index', ['queue' => $status]) }}">
+                <x-status-badge :status="$status" />
+                <div class="stat-value mt-1">{{ number_format($counts[$status] ?? 0) }}</div>
+                <div class="stat-foot">{{ $caption }}</div>
+            </a>
+        @endforeach
+    </div>
+    <div class="grid grid-4 mb-2">
+        <a class="card stat is-interactive" href="{{ route('ops.cases.index', ['queue' => 'overdue']) }}"><div class="stat-label"><span class="stat-icon tone-danger"><x-icon name="alert" /></span> Overdue</div><div class="stat-value">{{ $overdue->count() }}</div><div class="stat-foot">Past the target turnaround</div></a>
+        <a class="card stat is-interactive" href="{{ route('ops.cases.index', ['queue' => 'due_soon']) }}"><div class="stat-label"><span class="stat-icon tone-warning"><x-icon name="clock" /></span> Due soon</div><div class="stat-value">{{ $dueSoon }}</div><div class="stat-foot">Within a day of the target</div></a>
+        <div class="card stat"><div class="stat-label"><span class="stat-icon tone-info"><x-icon name="activity" /></span> Average age</div><div class="stat-value">{{ $avgDays ?: 0 }}</div><div class="stat-foot">Business days, open cases</div></div>
+        <div class="card stat"><div class="stat-label"><span class="stat-icon tone-accent"><x-icon name="flag" /></span> Records found</div><div class="stat-value">{{ $recordsThisMonth }}</div><div class="stat-foot">Searches this month · {{ $completedThisMonth }} cases completed</div></div>
     </div>
 
     <div class="grid grid-3">
         <section class="card span-2">
-            <div class="card-header"><h3>Order pipeline</h3><span class="badge badge-info no-dot">Part 5</span></div>
-            <div class="card-body">
-                <div class="grid grid-4">
-                    @foreach (['invited', 'requested', 'ongoing', 'completed'] as $s)
-                        <div class="card stat">
-                            <x-status-badge :status="$s" />
-                            <div class="stat-value mt-1">0</div>
-                        </div>
+            <div class="card-header"><h3>Oldest overdue cases</h3><a href="{{ route('ops.cases.index', ['queue' => 'overdue']) }}" class="btn btn-sm btn-ghost">All overdue</a></div>
+            @if ($overdue->isEmpty())
+                <div class="card-body"><div class="empty"><x-icon name="check-circle" /><p>Nothing is overdue.</p></div></div>
+            @else
+                <ul class="page-list">
+                    @foreach ($overdue->take(8) as $order)
+                        <li><span class="w-full"><a href="{{ route('ops.cases.show', $order) }}"><strong>{{ $order->applicant->fullName() }}</strong></a><span class="small muted"> · {{ $order->company->name }} · {{ $order->reference }}</span></span><x-status-badge :status="$order->status" /><x-days-badge :order="$order" /></li>
                     @endforeach
-                </div>
-                <p class="small muted mt-2 mb-0">Work queues, the case workspace and the days-pending counter are built in Part 5. These tiles will then show live numbers.</p>
+                </ul>
+            @endif
+        </section>
+        <section class="card">
+            <div class="card-header"><h3>Workload</h3><span class="small muted">Open searches · completed this week</span></div>
+            <div class="card-body">
+                @forelse ($workload as $row)
+                    <div class="row-between small mb-2"><span>{{ $row['staff']->name }}</span><span class="num"><strong>{{ $row['open'] }}</strong> open · {{ $row['completed_week'] }} done</span></div>
+                @empty
+                    <p class="muted mb-0">No searches assigned yet.</p>
+                @endforelse
             </div>
         </section>
-
-        <section class="card">
+        <section class="card span-2">
             <div class="card-header"><h3>Recent activity</h3></div>
             <div class="card-body">
-                @if ($activity->isEmpty())
-                    <div class="empty"><x-icon name="activity" /><p>No activity yet.</p></div>
-                @else
-                    <ul class="list">
-                        @foreach ($activity as $log)
-                            <li class="list-item">
-                                <span class="icon-wrap tone-{{ str_contains($log->event, 'fail') ? 'danger' : 'accent' }}"><x-icon :name="str_contains($log->event, 'login') ? 'key' : 'activity'" /></span>
-                                <div>
-                                    <div class="small"><strong>{{ $log->actor_name ?? 'Someone' }}</strong> · {{ str_replace('_', ' ', $log->event) }}</div>
-                                    <div class="xsmall muted">{{ $log->created_at->diffForHumans() }} · {{ $log->ip_address }}</div>
-                                </div>
-                            </li>
-                        @endforeach
-                    </ul>
-                @endif
+                <ul class="list">
+                    @foreach ($activity as $log)
+                        <li class="list-item">
+                            <span class="icon-wrap tone-{{ str_contains($log->event, 'fail') ? 'danger' : 'accent' }}"><x-icon :name="str_contains($log->event, 'login') ? 'key' : 'activity'" /></span>
+                            <div>
+                                <div class="small"><strong>{{ $log->actor_name ?? 'System' }}</strong> · {{ str_replace('_', ' ', $log->event) }} {{ $log->auditable_type ? '· '.str_replace('_', ' ', $log->auditable_type) : '' }}</div>
+                                <div class="xsmall muted">{{ $log->created_at->diffForHumans() }}</div>
+                            </div>
+                        </li>
+                    @endforeach
+                </ul>
             </div>
         </section>
     </div>
