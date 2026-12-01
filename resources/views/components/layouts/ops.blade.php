@@ -27,7 +27,7 @@
     ];
 @endphp
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
     @include('partials.head', ['title' => $title])
 </head>
@@ -35,10 +35,7 @@
 <a class="skip-link" href="#main">Skip to content</a>
 <div class="app" data-sidebar="expanded" data-mobile-nav="closed">
     <aside class="sidebar glass" aria-label="Main navigation">
-        <a href="{{ route('ops.dashboard') }}" class="sidebar-brand">
-            <span class="brand-mark">D@E</span>
-            <span class="brand-text">Data@Ease<small>Operations Console</small></span>
-        </a>
+        <x-brand :href="route('ops.dashboard')" sub="Operations Console" class="sidebar-brand" />
         <nav class="nav">
             @foreach ($nav as $section => $items)
                 <div class="nav-section">{{ $section }}</div>
@@ -82,7 +79,7 @@
                         <span>{{ $staff->email }} · {{ $staff->getRoleNames()->implode(', ') ?: 'No role' }}</span>
                     </div>
                     <div class="menu-sep"></div>
-                    <div class="only-mobile menu-header">@include('partials.theme-switch')</div>
+                    <div class="only-mobile menu-header row-between"><span class="small">Appearance</span>@include('partials.theme-switch')</div>
                     <form method="POST" action="{{ route('ops.logout') }}">
                         @csrf
                         <button type="submit" class="menu-item" role="menuitem"><x-icon name="logout" /> Sign out</button>

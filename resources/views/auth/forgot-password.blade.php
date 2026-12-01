@@ -1,5 +1,5 @@
 <x-layouts.auth :area="$area" title="Reset your password">
-    <h1>Reset your password</h1>
+    <h2>Reset your password</h2>
     <p class="lede">Enter your email address and we'll send you a link to choose a new password.</p>
 
     <form method="POST" action="{{ $area->route('password.email') }}">

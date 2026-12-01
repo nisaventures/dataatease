@@ -1,5 +1,5 @@
 <x-layouts.auth :area="$area" title="Set up two-step verification">
-    <h1>Set up two-step verification</h1>
+    <h2>Set up two-step verification</h2>
     <p class="lede">
         @if ($mandatory)
             Two-step verification is required for this account. It protects applicant data even if your password is stolen.

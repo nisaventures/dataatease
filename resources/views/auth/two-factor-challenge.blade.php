@@ -1,5 +1,5 @@
 <x-layouts.auth :area="$area" title="Two-step verification">
-    <h1>Two-step verification</h1>
+    <h2>Two-step verification</h2>
     <p class="lede">Enter the 6-digit code from your authenticator app.</p>
 
     <form method="POST" action="{{ $area->route('two-factor.verify') }}">

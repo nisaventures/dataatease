@@ -22,16 +22,17 @@
         <section class="card">
             <div class="card-header"><h3>Colour</h3></div>
             <div class="card-body grid grid-4">
-                @foreach (['accent' => 'Accent', 'success' => 'Completed', 'warning' => 'Ongoing', 'danger' => 'Requested / record found', 'info' => 'Information', 'ink' => 'Text', 'surface' => 'Solid surface', 'glass' => 'Glass surface'] as $key => $label)
+                @foreach (['grad' => 'Brand gradient (#FF5757 → #D4418E → #9B27B0)', 'accent' => 'Accent magenta #D4418E', 'success' => 'Completed', 'warning' => 'Ongoing', 'danger' => 'Requested / record found', 'info' => 'Information (violet)', 'surface' => 'Solid surface (tables, data)', 'glass' => 'Glass surface (cards, chrome)'] as $key => $label)
                     <div><div class="swatch swatch-bg-{{ $key }}"></div><div class="small mt-1">{{ $label }}</div></div>
                 @endforeach
             </div>
         </section>
         <section class="card">
-            <div class="card-header"><h3>Typography</h3><span class="muted small">System font: San Francisco on Apple devices, Segoe UI on Windows</span></div>
+            <div class="card-header"><h3>Typography</h3><span class="muted small">Inter (self-hosted), as on dataatease.com</span></div>
             <div class="card-body stack">
-                <h1>Page title · 28 / Bold</h1>
-                <h2>Section title · 22 / Semibold</h2>
+                <h1><span class="gtxt">Hire with certainty.</span> Page title · 30 / Bold</h1>
+                <div class="eyebrow mb-0">Eyebrow label · 12 / Semibold / uppercase</div>
+                <h2>Section title · 22 / Bold</h2>
                 <h3>Card title · 17 / Semibold</h3>
                 <p class="mb-0">Body text · 15 / Regular. Background checks are processed by Data@Ease staff and reported securely.</p>
                 <p class="small muted mb-0">Secondary text · 13 / Regular</p>

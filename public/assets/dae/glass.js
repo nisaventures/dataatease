@@ -10,23 +10,21 @@
     set: function (k, v) { try { window.localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } }
   };
 
-  // ------------------------------------------------------------ Theme (auto / light / dark)
+  // ------------------------------------------------------------ Theme toggle (dark / light knob, as on dataatease.com)
   function applyTheme(theme) {
-    var root = document.documentElement;
-    if (theme === 'light' || theme === 'dark') { root.setAttribute('data-theme', theme); }
-    else { root.removeAttribute('data-theme'); }
-    document.querySelectorAll('[data-theme-option]').forEach(function (btn) {
-      btn.setAttribute('aria-pressed', String(btn.getAttribute('data-theme-option') === (theme || 'auto')));
+    document.documentElement.setAttribute('data-theme', theme);
+    document.querySelectorAll('[data-theme-toggle]').forEach(function (btn) {
+      btn.setAttribute('aria-pressed', String(theme === 'light'));
+      btn.setAttribute('aria-label', theme === 'light' ? 'Switch to dark appearance' : 'Switch to light appearance');
     });
   }
-  applyTheme(store.get('dae.theme'));
+  applyTheme(document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
 
   document.addEventListener('click', function (e) {
-    var opt = e.target.closest('[data-theme-option]');
-    if (!opt) { return; }
-    var theme = opt.getAttribute('data-theme-option');
-    store.set('dae.theme', theme);
-    applyTheme(theme);
+    if (!e.target.closest('[data-theme-toggle]')) { return; }
+    var next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    store.set('dae-theme', next);
+    applyTheme(next);
   });
 
   // ------------------------------------------------------------ Sidebar collapse + mobile drawer
@@ -104,7 +102,7 @@
   // ------------------------------------------------------------ Segmented controls (visual state)
   document.addEventListener('click', function (e) {
     var seg = e.target.closest('.segmented button');
-    if (!seg || seg.hasAttribute('data-theme-option')) { return; }
+    if (!seg) { return; }
     seg.parentElement.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b === seg)); });
   });
 

@@ -1,5 +1,5 @@
 <x-layouts.auth :area="$area" title="Choose a new password">
-    <h1>Choose a new password</h1>
+    <h2>Choose a new password</h2>
     <p class="lede">Use at least 12 characters with upper and lower case letters, a number and a symbol.</p>
 
     <form method="POST" action="{{ $area->route('password.update') }}">

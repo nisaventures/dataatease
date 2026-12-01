@@ -1,5 +1,5 @@
 <x-layouts.auth :area="$area" title="Sign in">
-    <h1>Welcome back</h1>
+    <h2>Welcome back</h2>
     <p class="lede">{{ $area->tagline }}.</p>
 
     <form method="POST" action="{{ $area->route('login.store') }}" novalidate>

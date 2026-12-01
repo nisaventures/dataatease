@@ -10,7 +10,7 @@
     ];
 @endphp
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
     @include('partials.head', ['title' => $title])
 </head>
@@ -18,10 +18,7 @@
 <a class="skip-link" href="#main">Skip to content</a>
 
 <header class="topnav glass" data-open="false">
-    <a href="{{ route('portal.dashboard') }}" class="sidebar-brand">
-        <span class="brand-mark">D@E</span>
-        <span class="brand-text">{{ $client->company->name }}<small>Client Portal</small></span>
-    </a>
+    <x-brand :href="route('portal.dashboard')" :sub="$client->company->name" />
     <nav class="topnav-links" aria-label="Main navigation">
         @foreach ($nav as [$label, $icon, $route, $soon])
             @if ($route)
@@ -32,6 +29,7 @@
         @endforeach
     </nav>
     <div class="topbar-spacer"></div>
+    @include('partials.theme-switch')
     <button type="button" class="btn btn-ghost btn-icon only-mobile" data-topnav-toggle aria-label="Open navigation"><x-icon name="menu" /></button>
     <div class="dropdown">
         <button type="button" class="avatar-btn" data-dropdown-toggle aria-haspopup="menu" aria-expanded="false">
@@ -43,8 +41,6 @@
                 <strong>{{ $client->name }}</strong>
                 <span>{{ $client->email }}</span>
             </div>
-            <div class="menu-sep"></div>
-            <div class="menu-header">@include('partials.theme-switch')</div>
             <div class="menu-sep"></div>
             <form method="POST" action="{{ route('portal.logout') }}">
                 @csrf
