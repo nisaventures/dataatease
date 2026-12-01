@@ -23,13 +23,13 @@
                     <tbody>
                     @foreach ($permissions as $permission)
                         <tr>
-                            <td class="cell-primary">{{ config("roles.labels.$permission", $permission) }}<span class="cell-sub">{{ $permission }}</span></td>
+                            <td class="cell-primary">{{ (config('roles.labels')[$permission] ?? $permission) }}<span class="cell-sub">{{ $permission }}</span></td>
                             @foreach ($roles as $role)
                                 <td>
                                     @if ($role->name === 'Owner')
                                         <x-icon name="check" class="icon" /><span class="sr-only">Always allowed</span>
                                     @else
-                                        <label class="check"><input type="checkbox" name="matrix[{{ $role->id }}][]" value="{{ $permission }}" @checked($role->permissions->contains('name', $permission))><span class="sr-only">{{ $role->name }}: {{ config("roles.labels.$permission", $permission) }}</span></label>
+                                        <label class="check"><input type="checkbox" name="matrix[{{ $role->id }}][]" value="{{ $permission }}" @checked($role->permissions->contains('name', $permission))><span class="sr-only">{{ $role->name }}: {{ (config('roles.labels')[$permission] ?? $permission) }}</span></label>
                                     @endif
                                 </td>
                             @endforeach

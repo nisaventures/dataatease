@@ -10,7 +10,7 @@
                     <tr>
                         <td class="cell-primary">{{ $product->name }}@if ($product->status === 'retired')<span class="cell-sub">Retired</span>@endif</td>
                         <td>{{ $product->categoryLabel() }}</td>
-                        <td class="text-right num">{{ $product->standard_price !== null ? '$'.number_format($product->standard_price, 2) : 'Not set' }}</td>
+                        <td class="text-right num nowrap">{{ $product->standard_price !== null ? '$'.number_format($product->standard_price, 2) : 'Not set' }}</td>
                         <td class="text-right">
                             <label class="sr-only" for="price-{{ $product->id }}">Client price for {{ $product->name }}</label>
                             <input id="price-{{ $product->id }}" name="prices[{{ $product->id }}]" type="number" step="0.01" min="0" class="input input-money"

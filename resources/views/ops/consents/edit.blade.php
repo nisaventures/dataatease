@@ -1,0 +1,54 @@
+<x-layouts.ops :title="$document->title">
+    <div class="page-header">
+        <div>
+            <div class="breadcrumbs"><a href="{{ route('ops.consents.index') }}">Consent texts</a> <span>/</span> <span>{{ $document->title }}</span></div>
+            <h1>{{ $document->title }}</h1>
+            <p>{{ $document->jurisdiction }} · {{ $document->requires_signature ? 'E-signature' : 'Acknowledge' }} · current version v{{ $document->currentVersion?->version }}</p>
+        </div>
+    </div>
+
+    <div class="grid grid-3">
+        <form method="POST" action="{{ route('ops.consents.publish', $document) }}" class="card span-2">
+            @csrf
+            <div class="card-header"><h3>Wording</h3></div>
+            <div class="card-body">
+                <x-field name="body" label="Text" type="textarea" rows="14" :value="$document->currentVersion?->body" required hint="Use {company} where the client's name should appear. Publishing creates version {{ ($document->currentVersion?->version ?? 0) + 1 }}." />
+                <x-field name="change_note" label="What changed and why" required />
+            </div>
+            <div class="card-footer text-right"><button type="submit" class="btn btn-primary"><x-icon name="upload" /> Publish new version</button></div>
+        </form>
+
+        <div class="stack">
+            <form method="POST" action="{{ route('ops.consents.update', $document) }}" class="card">
+                @csrf @method('PUT')
+                <div class="card-header"><h3>Details</h3></div>
+                <div class="card-body">
+                    <x-field name="title" label="Title" :value="$document->title" id="d-title" required />
+                    <x-field name="jurisdiction" label="Jurisdiction" :value="$document->jurisdiction" required />
+                    <div class="stack">
+                        <label class="check"><input type="checkbox" name="requires_signature" value="1" @checked($document->requires_signature)> Applicant must e-sign</label>
+                        <label class="check"><input type="checkbox" name="is_active" value="1" @checked($document->is_active)> Active (can be added to forms and products)</label>
+                    </div>
+                </div>
+                <div class="card-footer text-right"><button type="submit" class="btn"><x-icon name="check" /> Save details</button></div>
+            </form>
+
+            <section class="card">
+                <div class="card-header"><h3>Versions</h3></div>
+                <div class="card-body">
+                    <ul class="timeline small">
+                        @foreach ($document->versions as $version)
+                            <li>
+                                <strong>v{{ $version->version }}</strong> · {{ $version->change_note }}
+                                <div class="muted xsmall">{{ $version->created_at->format('M j, Y g:i A') }} · {{ $version->author?->name ?? 'System' }}</div>
+                                @unless ($loop->first)
+                                    <details class="mt-1"><summary class="xsmall">Show text</summary><div class="consent-text mt-1">{{ $version->body }}</div></details>
+                                @endunless
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            </section>
+        </div>
+    </div>
+</x-layouts.ops>

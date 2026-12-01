@@ -76,9 +76,20 @@ class FormTemplate extends Model
     /** Whether the draft differs from the latest published version. */
     public function hasUnpublishedChanges(): bool
     {
-        $latest = $this->latestVersion;
+        $latest = $this->versions()->first();
+        if (! $latest) {
+            return true;
+        }
 
-        return ! $latest || $latest->pages !== $this->snapshotPages(withConsentText: false);
+        // Compare page settings and the consent version each page points at.
+        $normalise = fn (array $pages) => collect($pages)->map(function (array $page) {
+            $page['consent'] = $page['consent']['version_id'] ?? null;
+            ksort($page);
+
+            return $page;
+        })->all();
+
+        return $normalise($latest->pages) != $normalise($this->snapshotPages());
     }
 
     /**

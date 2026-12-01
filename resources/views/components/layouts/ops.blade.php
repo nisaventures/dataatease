@@ -47,7 +47,7 @@
                     @continue($permission && ! $staff->can($permission))
                     @php if ($route && ! \Illuminate\Support\Facades\Route::has($route)) { [$route, $soon] = [null, 'Part 2']; } @endphp
                     @if ($route)
-                        @php $active = request()->routeIs($route) || ($route !== 'ops.dashboard' && request()->routeIs(\Illuminate\Support\Str::beforeLast($route, '.').'.*')); @endphp
+                        @php $active = request()->routeIs($route) || (str_ends_with($route, '.index') && request()->routeIs(\Illuminate\Support\Str::beforeLast($route, '.').'.*')); @endphp
                         <a href="{{ route($route) }}" class="nav-link" @if ($active) aria-current="page" @endif title="{{ $label }}">
                             <x-icon :name="$icon" /><span class="nav-label">{{ $label }}</span>
                         </a>

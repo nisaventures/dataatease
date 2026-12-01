@@ -13,7 +13,7 @@
         <div class="card stat">
             <div class="stat-label"><span class="stat-icon tone-accent"><x-icon name="building" /></span> Active clients</div>
             <div class="stat-value">{{ number_format($stats['clients']) }}</div>
-            <div class="stat-foot">Client management arrives in Part 2</div>
+            <div class="stat-foot">Manage them under Clients</div>
         </div>
         <div class="card stat">
             <div class="stat-label"><span class="stat-icon tone-info"><x-icon name="users" /></span> Client users</div>

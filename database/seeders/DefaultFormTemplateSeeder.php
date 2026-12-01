@@ -35,7 +35,7 @@ class DefaultFormTemplateSeeder extends Seeder
             ['current_address', 'section', 'Current address', null, 'address', null, [], false],
             ['searches', 'product_sections', 'Information for your searches', 'Only the sections the ordered searches need are shown.', null, null, [], false],
             ['documents', 'documents', 'Identity documents', 'Upload a clear photo of a government-issued photo ID.', 'documents', null, ['required' => false], false],
-            ['review', 'review', 'Review and submit', null, null, null, [], true],
+            ['review', 'review', 'Review and submit', null, null, null, [], false],
         ];
 
         foreach ($pages as $i => [$key, $type, $title, $body, $section, $consentKey, $settings, $applicantOnly]) {

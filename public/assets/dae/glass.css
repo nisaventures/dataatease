@@ -654,3 +654,6 @@ body[data-preview-mode] form button[type="submit"], body[data-preview-mode] [dat
 .matrix th, .matrix td { text-align: center; }
 .matrix th:first-child, .matrix td:first-child { text-align: left; }
 .icon.flip, .flip .icon { transform: scaleX(-1); }
+fieldset.card-body, fieldset.stack { border: 0; margin: 0; min-width: 0; padding-inline: revert-layer; } fieldset.stack { padding: 0; }
+.stack > *, .grid > *, .main { min-width: 0; }
+.table-scroll { position: relative; }

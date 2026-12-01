@@ -21,7 +21,7 @@
 @if ($preview)
     <div class="preview-banner" role="status">
         <x-icon name="eye" class="icon" />
-        <span>Read-only preview of the Client Portal for <strong>{{ $preview['company']->name }}</strong>. Nothing can be changed here.</span>
+        <span>Read-only preview of the Client Portal for <strong>{{ $preview['company']->name }}</strong> · nothing can be changed here</span>
         <a href="{{ route('ops.clients.show', $preview['company']) }}">Back to Operations Console</a>
     </div>
 @endif

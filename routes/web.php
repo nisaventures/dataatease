@@ -7,6 +7,7 @@ use App\Http\Controllers\Ops;
 use App\Http\Controllers\Ops\Admin;
 use App\Http\Controllers\Ops\Catalogue;
 use App\Http\Controllers\Ops\Clients;
+use App\Http\Controllers\Ops\Forms;
 use App\Http\Controllers\Portal;
 use Illuminate\Support\Facades\Route;
 
@@ -82,6 +83,26 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
             Route::put('{product}/fields/{field}', [Catalogue\ResultFieldController::class, 'update'])->name('fields.update');
             Route::post('{product}/fields/{field}/move', [Catalogue\ResultFieldController::class, 'move'])->name('fields.move');
             Route::delete('{product}/fields/{field}', [Catalogue\ResultFieldController::class, 'destroy'])->name('fields.destroy');
+        });
+
+        // Applicant form builder and consent texts (Part 2)
+        Route::middleware('permission:forms.manage,staff')->scopeBindings()->group(function () {
+            Route::get('forms', [Forms\FormTemplateController::class, 'index'])->name('forms.index');
+            Route::post('forms', [Forms\FormTemplateController::class, 'store'])->name('forms.store');
+            Route::get('forms/{form}', [Forms\FormTemplateController::class, 'edit'])->name('forms.edit');
+            Route::put('forms/{form}', [Forms\FormTemplateController::class, 'update'])->name('forms.update');
+            Route::post('forms/{form}/publish', [Forms\FormTemplateController::class, 'publish'])->name('forms.publish');
+            Route::get('forms/{form}/versions/{version}', [Forms\FormTemplateController::class, 'version'])->name('forms.version');
+            Route::post('forms/{form}/pages', [Forms\FormPageController::class, 'store'])->name('forms.pages.store');
+            Route::put('forms/{form}/pages/{page}', [Forms\FormPageController::class, 'update'])->name('forms.pages.update');
+            Route::post('forms/{form}/pages/{page}/move', [Forms\FormPageController::class, 'move'])->name('forms.pages.move');
+            Route::delete('forms/{form}/pages/{page}', [Forms\FormPageController::class, 'destroy'])->name('forms.pages.destroy');
+
+            Route::get('consents', [Forms\ConsentController::class, 'index'])->name('consents.index');
+            Route::post('consents', [Forms\ConsentController::class, 'store'])->name('consents.store');
+            Route::get('consents/{consent}', [Forms\ConsentController::class, 'edit'])->name('consents.edit');
+            Route::put('consents/{consent}', [Forms\ConsentController::class, 'update'])->name('consents.update');
+            Route::post('consents/{consent}/versions', [Forms\ConsentController::class, 'publish'])->name('consents.publish');
         });
 
         // Clients and the Client Settings workspace (Part 2)

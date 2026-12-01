@@ -206,3 +206,12 @@
     if (e.target.matches('[data-autosubmit-select]') && e.target.form) { e.target.form.submit(); }
   });
 })();
+
+/* Part 2: reopen a dialog after a failed submit (server marks it with data-open-modal). */
+(function () {
+  'use strict';
+  document.querySelectorAll('[data-open-modal]').forEach(function (el) {
+    var dlg = document.getElementById(el.getAttribute('data-open-modal'));
+    if (dlg && dlg.showModal && !dlg.open) { dlg.showModal(); }
+  });
+})();
