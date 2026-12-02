@@ -29,6 +29,8 @@ use RuntimeException;
  */
 class CaseProcessing
 {
+    public function __construct(private readonly Notifier $notifier) {}
+
     public function moveToOngoing(Order $order, StaffUser $staff): bool
     {
         if ($order->status !== 'requested') {
@@ -120,16 +122,26 @@ class CaseProcessing
             $search->log('reopened', $staff, $reason);
             $this->reopenOrderIfCompleted($search->order, $staff, $reason);
         });
+        $this->notifier->reportReopened($search->order, $search->product->name);
     }
 
     public function reopenCase(Order $order, StaffUser $staff, string $reason): void
     {
-        DB::transaction(function () use ($order, $staff, $reason) {
-            foreach ($order->searches()->where('status', 'completed')->get() as $search) {
-                $this->reopenSearch($search, $staff, $reason);
-            }
-            $this->reopenOrderIfCompleted($order->fresh(), $staff, $reason);
-        });
+        $wasCompleted = $order->status === 'completed';
+        $this->notifier->muted = true; // one email for the whole case, not one per search
+        try {
+            DB::transaction(function () use ($order, $staff, $reason) {
+                foreach ($order->searches()->where('status', 'completed')->get() as $search) {
+                    $this->reopenSearch($search, $staff, $reason);
+                }
+                $this->reopenOrderIfCompleted($order->fresh(), $staff, $reason);
+            });
+        } finally {
+            $this->notifier->muted = false;
+        }
+        if ($wasCompleted) {
+            $this->notifier->reportReopened($order, 'the background report');
+        }
     }
 
     /** Super Admin may add searches at any status (OP-14a). */
@@ -210,6 +222,7 @@ class CaseProcessing
         $search->update(['status' => 'completed', 'completed_at' => now(), 'completed_by' => $staff->id]);
         $search->log('completed', $staff);
         $this->completeOrderIfReady($search->order->fresh(), $staff);
+        $this->notifier->searchCompleted($search); // "order completed" instead when it was the last search
     }
 
     private function completeOrderIfReady(Order $order, StaffUser $staff): void
@@ -226,6 +239,7 @@ class CaseProcessing
         if ($search->isCompleted()) {
             $search->update(['status' => 'ongoing', 'completed_at' => null, 'completed_by' => null, 'reopen_count' => $search->reopen_count + 1]);
             $search->log('reopened', $staff, $reason ?? 'Findings changed');
+            $this->notifier->reportReopened($search->order, $search->product->name);
         }
         $this->reopenOrderIfCompleted($search->order->fresh(), $staff, $reason ?? 'Findings changed');
     }

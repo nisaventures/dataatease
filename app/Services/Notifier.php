@@ -1,0 +1,187 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\ApplicantInvitation;
+use App\Models\ClientUser;
+use App\Models\Company;
+use App\Models\NotificationTemplate;
+use App\Models\Order;
+use App\Models\OrderSearch;
+use App\Models\StaffUser;
+use App\Models\SystemSetting;
+use App\Notifications\PlatformNotification;
+use App\Support\Audit;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Notification;
+use Throwable;
+
+/**
+ * Sends Part 7 notifications. Who gets what:
+ *  - client events go to active users of the order's company who can see orders,
+ *    when the Client Settings switch for that event is ON (if it has one), and the
+ *    user wants it (their own orders by default, or all orders);
+ *  - staff events go to the staff assigned to the case, plus staff who manage cases
+ *    and chose to hear about every case, plus the optional operations mailbox;
+ *  - a failure to send never stops the work that triggered it.
+ */
+class Notifier
+{
+    /** Set while one action would otherwise send several emails (e.g. reopening a whole case). */
+    public bool $muted = false;
+
+    public function formSubmitted(Order $order): void
+    {
+        $this->toClient('form_submitted', $order);
+        $this->toStaff('form_submitted_staff', $order);
+    }
+
+    /** A search completed; when it was the last one, send "order completed" instead. */
+    public function searchCompleted(OrderSearch $search): void
+    {
+        $order = $search->order->fresh();
+        $order->status === 'completed'
+            ? $this->toClient('order_completed', $order)
+            : $this->toClient('search_completed', $order, ['search' => $search->product->name]);
+    }
+
+    public function reportReopened(Order $order, string $what): void
+    {
+        $this->toClient('report_reopened', $order, ['search' => $what]);
+    }
+
+    public function messageToClient(Order $order): void
+    {
+        $this->toClient('message_to_client', $order, [], scopeOverride: 'all');
+    }
+
+    public function messageToStaff(Order $order): void
+    {
+        $this->toStaff('message_to_staff', $order);
+    }
+
+    public function applicantReminder(ApplicantInvitation $invitation, string $token): bool
+    {
+        $order = $invitation->order;
+        [$subject, $body, $action] = $this->render('applicant_reminder', $order->company, $this->vars($order) + ['expires' => $invitation->expires_at->appDate()]);
+        $notification = new PlatformNotification('applicant_reminder', $subject, $body, $action, route('apply.open', ['token' => $token]), ['mail']);
+
+        return $this->deliver(fn () => Notification::route('mail', [$invitation->sent_to => $order->applicant->fullName()])->notify($notification), $order, 'applicant_reminder');
+    }
+
+    public function dueDigest(StaffUser $staff, Collection $orders): bool
+    {
+        $list = $orders->map(fn (Order $o) => '• '.$o->applicant->fullName().' – '.$o->company->name.' ('.$o->reference.'): '.$o->businessDays().' business days'.($o->targetDays() ? ' of '.$o->targetDays() : '').($o->isOverdue() ? ' – OVERDUE' : ''))->implode("\n");
+        [$subject, $body, $action] = $this->render('due_digest', null, ['count' => (string) $orders->count(), 'list' => $list]);
+
+        return $this->deliver(fn () => $staff->notify(new PlatformNotification('due_digest', $subject, $body, $action, route('ops.cases.index', ['queue' => 'overdue']))), null, 'due_digest');
+    }
+
+    // ------------------------------------------------------------------ recipients
+
+    /** @return Collection<int, ClientUser> */
+    public function clientRecipients(string $event, Order $order, ?string $scopeOverride = null): Collection
+    {
+        $switch = config("notifications.events.{$event}.company");
+        if ($switch && ! $order->company->setting($switch)) {
+            return collect();
+        }
+
+        return $order->company->users()->where('is_active', true)->get()
+            ->filter(fn (ClientUser $u) => $u->can('orders.view'))
+            ->filter(fn (ClientUser $u) => ($scopeOverride ?? $u->notificationScope($event)) === 'all'
+                || ($order->created_by_type === 'client_user' && $order->created_by_id === $u->id))
+            ->values();
+    }
+
+    /** @return Collection<int, StaffUser> */
+    public function staffRecipients(string $event, Order $order): Collection
+    {
+        $assigned = collect([$order->assigned_to])->merge($order->searches()->pluck('assigned_to'))->filter()->unique();
+
+        return StaffUser::where('is_active', true)->get()
+            ->filter(fn (StaffUser $s) => $assigned->contains($s->id)
+                || ($s->can('cases.manage') && $s->notificationSetting($event, 'scope', 'all') === 'all'))
+            ->values();
+    }
+
+    // ------------------------------------------------------------------ rendering and delivery
+
+    /** @return array{0: string, 1: string, 2: string} subject, body, button label */
+    public function render(string $event, ?Company $company, array $vars): array
+    {
+        $default = config("notifications.events.{$event}");
+        $template = NotificationTemplate::where('event', $event)->where('is_active', true)
+            ->where(fn ($q) => $q->whereNull('company_id')->when($company, fn ($q) => $q->orWhere('company_id', $company->id)))
+            ->orderByRaw('company_id is null')->first(); // client-specific wording wins
+
+        $replace = collect($vars)->mapWithKeys(fn ($v, $k) => ['{'.$k.'}' => (string) $v])->all();
+
+        return [
+            strtr($template->subject ?? $default['subject'], $replace),
+            strtr($template->body ?? $default['body'], $replace),
+            $default['action'] ?? 'Open',
+        ];
+    }
+
+    private function vars(Order $order, array $extra = []): array
+    {
+        return $extra + [
+            'applicant' => $order->applicant->fullName(),
+            'reference' => $order->reference,
+            'client' => $order->company->name,
+            'client_reference' => $order->client_reference ?? '',
+            'search' => '',
+            'reason' => '',
+        ];
+    }
+
+    private function toClient(string $event, Order $order, array $extra = [], ?string $scopeOverride = null): void
+    {
+        if ($this->muted) {
+            return;
+        }
+        $order->loadMissing(['company', 'applicant']);
+        $recipients = $this->clientRecipients($event, $order, $scopeOverride);
+        if ($recipients->isEmpty()) {
+            return;
+        }
+        [$subject, $body, $action] = $this->render($event, $order->company, $this->vars($order, $extra));
+        $notification = new PlatformNotification($event, $subject, $body, $action, route('portal.orders.show', $order));
+        foreach ($recipients as $user) {
+            $this->deliver(fn () => $user->notify($notification), $order, $event);
+        }
+    }
+
+    private function toStaff(string $event, Order $order): void
+    {
+        if ($this->muted) {
+            return;
+        }
+        $order->loadMissing(['company', 'applicant']);
+        [$subject, $body, $action] = $this->render($event, null, $this->vars($order));
+        $notification = new PlatformNotification($event, $subject, $body, $action, route('ops.cases.show', $order));
+
+        $recipients = $this->staffRecipients($event, $order);
+        foreach ($recipients as $staff) {
+            $this->deliver(fn () => $staff->notify($notification), $order, $event);
+        }
+        if ($mailbox = SystemSetting::get('ops_mailbox')) {
+            $this->deliver(fn () => Notification::route('mail', $mailbox)->notify($notification), $order, $event);
+        }
+    }
+
+    private function deliver(callable $send, ?Order $order, string $event): bool
+    {
+        try {
+            $send();
+
+            return true;
+        } catch (Throwable $e) {
+            report($e);
+            Audit::event('email_failed', $order, ['type' => $event, 'error' => mb_substr($e->getMessage(), 0, 250)]);
+
+            return false;
+        }
+    }
+}

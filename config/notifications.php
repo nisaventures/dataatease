@@ -1,0 +1,92 @@
+<?php
+
+/*
+|--------------------------------------------------------------------------
+| Notification events (Part 7)
+|--------------------------------------------------------------------------
+|
+| audience:   client (client users), staff (Data@Ease users) or applicant.
+| company:    the Client Settings switch that must be ON for the client to get it
+|             (null = always on for clients).
+| scope:      for client events, users choose "orders I placed" or "all orders".
+| subject / body: default wording. Super Admin can change it under
+|             Email templates, optionally per client. Placeholders:
+|             {applicant} {reference} {client} {search} {client_reference} {reason} {link} {expires}
+| Emails never contain SSNs, dates of birth, findings or document links:
+| they point to the secure portal.
+|
+*/
+
+return [
+    'events' => [
+        'applicant_reminder' => [
+            'label' => 'Applicant reminder', 'audience' => 'applicant',
+            'description' => 'Reminds an invited applicant to complete the form before the link expires.',
+            'subject' => '{client}: reminder to complete your background check form',
+            'body' => "This is a friendly reminder that {client} is waiting for your background check form.\n\nYour answers so far are saved. Use the button below to continue. The link works until {expires}.",
+            'action' => 'Open my secure form',
+        ],
+        'form_submitted' => [
+            'label' => 'Applicant form submitted', 'audience' => 'client', 'company' => null,
+            'description' => 'The applicant (or someone on their behalf) submitted the form; Data@Ease will start the searches.',
+            'subject' => '{applicant} submitted the background check form',
+            'body' => '{applicant} has submitted the background check form for order {reference}. Data@Ease will now start the searches.',
+            'action' => 'View the order',
+        ],
+        'form_submitted_staff' => [
+            'label' => 'New case to start', 'audience' => 'staff',
+            'description' => 'An applicant submitted the form: a new case is waiting in the Requested queue.',
+            'subject' => 'New case: {applicant} ({client})',
+            'body' => '{applicant} submitted the form for {client} (order {reference}). The case is waiting in the Requested queue.',
+            'action' => 'Open the case',
+        ],
+        'search_completed' => [
+            'label' => 'Search completed', 'audience' => 'client', 'company' => 'notify_search_completed',
+            'description' => 'One search on an order is completed and its report is available.',
+            'subject' => '{search} completed for {applicant}',
+            'body' => 'The {search} for {applicant} (order {reference}) is completed. Its report is available in the Client Portal.',
+            'action' => 'View the results',
+        ],
+        'order_completed' => [
+            'label' => 'Order completed', 'audience' => 'client', 'company' => 'notify_order_completed',
+            'description' => 'Every search is completed and the full background report is available.',
+            'subject' => 'Background report ready: {applicant}',
+            'body' => 'All searches for {applicant} (order {reference}) are completed. The full background report is ready in the Client Portal.',
+            'action' => 'View the report',
+        ],
+        'report_reopened' => [
+            'label' => 'Report reopened', 'audience' => 'client', 'company' => 'notify_report_reopened',
+            'description' => 'Data@Ease reopened a completed search or order; an updated report will follow.',
+            'subject' => 'Report reopened: {applicant}',
+            'body' => 'Data@Ease reopened {search} for {applicant} (order {reference}). An updated report will be available when the work is completed.',
+            'action' => 'View the order',
+        ],
+        'message_to_client' => [
+            'label' => 'Message from Data@Ease', 'audience' => 'client', 'company' => null,
+            'description' => 'Data@Ease wrote a message on an order (for example to request information).',
+            'subject' => 'New message about {applicant} ({reference})',
+            'body' => 'Data@Ease sent you a message about {applicant} (order {reference}). Please read it in the Client Portal.',
+            'action' => 'Read the message',
+        ],
+        'message_to_staff' => [
+            'label' => 'Message from a client', 'audience' => 'staff',
+            'description' => 'A client wrote a message on an order.',
+            'subject' => 'Client message: {applicant} ({client})',
+            'body' => '{client} sent a message about {applicant} (order {reference}).',
+            'action' => 'Open the case',
+        ],
+        'due_digest' => [
+            'label' => 'Daily due and overdue summary', 'audience' => 'staff',
+            'description' => 'Each morning: cases assigned to you that are due soon or overdue (Operations leads get the whole list).',
+            'subject' => 'Due today and overdue: {count} cases',
+            'body' => "These cases are due soon or overdue against their target turnaround:\n\n{list}",
+            'action' => 'Open the work queues',
+        ],
+    ],
+
+    /* Applicant reminders: days after the invitation was sent. */
+    'reminder_days' => [2, 5, 9],
+
+    /* Daily staff summary, Atlanta time. */
+    'digest_time' => '07:45',
+];

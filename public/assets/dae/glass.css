@@ -806,3 +806,20 @@ a.card { display: block; color: inherit; text-decoration: none; }
 fieldset.form-grid { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; }
 .attribution li { display: block; }
 .attribution li > span:last-child { display: block; margin-top: 2px; }
+
+/* Part 7: notification bell and centre */
+.bell { position: relative; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--ink-2); border: 1px solid var(--line); background: var(--glass); }
+.bell:hover { color: var(--ink); border-color: var(--hover-border); }
+.bell .icon { width: 19px; height: 19px; }
+.bell-count { position: absolute; top: -4px; right: -4px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; background: var(--grad); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--bg); }
+.notice-list { list-style: none; margin: 0; padding: 0; }
+.notice-list > li { border-bottom: 1px solid var(--line); }
+.notice-list > li:last-child { border-bottom: 0; }
+.notice-list a { display: flex; align-items: flex-start; gap: 12px; padding: 14px 18px; color: inherit; text-decoration: none; }
+.notice-list a:hover { background: var(--glass); }
+.notice-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.notice-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 7px; flex: none; background: transparent; }
+.is-unread .notice-dot { background: var(--accent); }
+.is-unread strong { color: var(--ink); }
+.email-sheet { background: #fff; color: #1d1d24; border-radius: var(--r-md); padding: 20px 22px; font-size: 14px; line-height: 1.6; }
+.email-sheet .small { color: #555; }

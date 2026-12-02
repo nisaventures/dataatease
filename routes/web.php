@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\LookupController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Ops;
 use App\Http\Controllers\Ops\Admin;
 use App\Http\Controllers\Ops\Cases;
@@ -49,6 +50,11 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
         Route::get('two-factor/recovery-codes', [TwoFactorController::class, 'recoveryCodes'])->name('two-factor.recovery-codes');
         Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
         Route::put('preferences/theme', [PreferenceController::class, 'theme'])->name('preferences.theme');
+        Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+        Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+        Route::get('notifications/settings', [NotificationController::class, 'preferences'])->name('notifications.preferences');
+        Route::put('notifications/settings', [NotificationController::class, 'savePreferences'])->name('notifications.preferences.save');
+        Route::get('notifications/{notification}', [NotificationController::class, 'open'])->whereUuid('notification')->name('notifications.open');
         Route::post('system/update', [Ops\SystemUpdateController::class, 'update'])->middleware('throttle:5,1')->name('system.update');
 
         // Living style guide for the Liquid Glass design system.
@@ -120,6 +126,10 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
             Route::post('holidays', [Admin\HolidayController::class, 'store'])->name('holidays.store');
             Route::post('holidays/federal', [Admin\HolidayController::class, 'addFederal'])->name('holidays.federal');
             Route::delete('holidays/{holiday}', [Admin\HolidayController::class, 'destroy'])->name('holidays.destroy');
+            Route::get('templates', [Admin\TemplateController::class, 'index'])->name('templates.index');
+            Route::get('templates/{event}', [Admin\TemplateController::class, 'edit'])->name('templates.edit');
+            Route::post('templates/{event}', [Admin\TemplateController::class, 'save'])->name('templates.save');
+            Route::delete('templates/{event}', [Admin\TemplateController::class, 'reset'])->name('templates.reset');
             Route::get('settings', [Admin\SystemSettingsController::class, 'index'])->name('settings.index');
             Route::put('settings', [Admin\SystemSettingsController::class, 'update'])->name('settings.update');
             Route::get('email', [Admin\EmailController::class, 'index'])->name('email.index');
@@ -246,6 +256,11 @@ Route::prefix('portal')->name('portal.')->group(function () use ($authRoutes) {
         Route::get('two-factor/recovery-codes', [TwoFactorController::class, 'recoveryCodes'])->name('two-factor.recovery-codes');
         Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
         Route::put('preferences/theme', [PreferenceController::class, 'theme'])->name('preferences.theme');
+        Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+        Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+        Route::get('notifications/settings', [NotificationController::class, 'preferences'])->name('notifications.preferences');
+        Route::put('notifications/settings', [NotificationController::class, 'savePreferences'])->name('notifications.preferences.save');
+        Route::get('notifications/{notification}', [NotificationController::class, 'open'])->whereUuid('notification')->name('notifications.open');
     });
 });
 

@@ -26,6 +26,7 @@
             ['System settings', 'settings', 'ops.settings.index', null, 'settings.manage'],
             ['Holidays', 'calendar', 'ops.holidays.index', null, 'settings.manage'],
             ['Email', 'mail', 'ops.email.index', null, 'settings.manage'],
+            ['Email templates', 'form', 'ops.templates.index', null, 'settings.manage'],
             ['Design system', 'palette', 'ops.design-system', null],
         ],
     ];
@@ -79,6 +80,8 @@
                     <label class="search-box"><span class="sr-only">Search cases and clients</span><x-icon name="search" class="icon" /><input type="search" name="q" class="input" value="{{ request()->routeIs('ops.search') ? request('q') : '' }}" placeholder="Search applicants, references, clients"></label>
                 </form>
             @endif
+            @php $unread = $staff->unreadNotifications()->count(); @endphp
+            <a href="{{ route('ops.notifications.index') }}" class="bell" aria-label="Notifications{{ $unread ? ', '.$unread.' unread' : '' }}"><x-icon name="bell" />@if ($unread)<span class="bell-count">{{ $unread > 99 ? '99+' : $unread }}</span>@endif</a>
             <span class="only-desktop">@include('partials.theme-switch')</span>
             <div class="dropdown">
                 <button type="button" class="avatar-btn" data-dropdown-toggle aria-haspopup="menu" aria-expanded="false">
@@ -92,6 +95,7 @@
                         <span>{{ $staff->email }} · {{ $staff->getRoleNames()->implode(', ') ?: 'No role' }}</span>
                     </div>
                     <div class="menu-sep"></div>
+                    <a href="{{ route('ops.notifications.preferences') }}" class="menu-item" role="menuitem"><x-icon name="bell" /> My notifications</a>
                     <div class="only-mobile menu-header row-between"><span class="small">Appearance</span>@include('partials.theme-switch')</div>
                     <form method="POST" action="{{ route('ops.logout') }}">
                         @csrf

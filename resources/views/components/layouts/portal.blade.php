@@ -40,6 +40,10 @@
         @endforeach
     </nav>
     <div class="topbar-spacer"></div>
+    @if (! $preview)
+        @php $unread = $client->unreadNotifications()->count(); @endphp
+        <a href="{{ route('portal.notifications.index') }}" class="bell" aria-label="Notifications{{ $unread ? ', '.$unread.' unread' : '' }}"><x-icon name="bell" />@if ($unread)<span class="bell-count">{{ $unread > 99 ? '99+' : $unread }}</span>@endif</a>
+    @endif
     @include('partials.theme-switch')
     <button type="button" class="btn btn-ghost btn-icon only-mobile" data-topnav-toggle aria-label="Open navigation"><x-icon name="menu" /></button>
     <div class="dropdown">
@@ -53,6 +57,9 @@
                 <span>{{ $client->email }}</span>
             </div>
             <div class="menu-sep"></div>
+            @if (! $preview)
+                <a href="{{ route('portal.notifications.preferences') }}" class="menu-item" role="menuitem"><x-icon name="bell" /> My notifications</a>
+            @endif
             @if (! $preview && $client->can('company.edit'))
                 <a href="{{ route('portal.company.edit') }}" class="menu-item" role="menuitem"><x-icon name="building" /> Company profile</a>
             @endif

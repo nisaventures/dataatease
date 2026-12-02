@@ -16,13 +16,13 @@ class ApplicantInvitation extends Model
 {
     use Auditable;
 
-    protected $fillable = ['order_id', 'token_hash', 'sent_to', 'expires_at', 'opened_at', 'revoked_at', 'sent_by_type', 'sent_by_id'];
+    protected $fillable = ['order_id', 'token_hash', 'token_encrypted', 'sent_to', 'expires_at', 'opened_at', 'revoked_at', 'reminders_sent', 'last_reminded_at', 'sent_by_type', 'sent_by_id'];
 
-    protected array $auditExclude = ['token_hash'];
+    protected array $auditExclude = ['token_hash', 'token_encrypted'];
 
     protected function casts(): array
     {
-        return ['expires_at' => 'datetime', 'opened_at' => 'datetime', 'revoked_at' => 'datetime'];
+        return ['expires_at' => 'datetime', 'opened_at' => 'datetime', 'revoked_at' => 'datetime', 'last_reminded_at' => 'datetime', 'token_encrypted' => 'encrypted'];
     }
 
     /** Create a new link (revoking older ones) and return [invitation, plain token]. */
@@ -33,6 +33,7 @@ class ApplicantInvitation extends Model
         $token = Str::random(48);
         $invitation = $order->invitations()->create([
             'token_hash' => hash('sha256', $token),
+            'token_encrypted' => $token, // encrypted at rest; lets reminders resend the same link
             'sent_to' => $order->applicant->email,
             'expires_at' => now()->addDays(config('screening.invitation_days')),
             'sent_by_type' => $sentBy?->getMorphClass(),

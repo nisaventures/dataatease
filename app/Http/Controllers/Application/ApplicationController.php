@@ -9,6 +9,7 @@ use App\Models\Document;
 use App\Services\Application\ApplicationContext;
 use App\Services\Application\ApplicationForm;
 use App\Services\Application\FormPage;
+use App\Services\Notifier;
 use App\Support\Audit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -342,6 +343,7 @@ class ApplicationController extends Controller
             $order->invitations()->whereNull('revoked_at')->update(['revoked_at' => now()]);
             Audit::event('form_submitted', $order, ['by' => $ctx->role]);
         });
+        app(Notifier::class)->formSubmitted($order->fresh());
 
         if ($ctx->isApplicant()) {
             $request->session()->forget(['applicant.order_id', 'applicant.invitation_id']);

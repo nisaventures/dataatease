@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Models\Concerns\HasNotificationSettings;
 use App\Models\Concerns\HasTwoFactorAuthentication;
 use Database\Factories\StaffUserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -18,14 +19,14 @@ use Spatie\Permission\Traits\HasRoles;
 class StaffUser extends Authenticatable
 {
     /** @use HasFactory<StaffUserFactory> */
-    use Auditable, HasFactory, HasRoles, HasTwoFactorAuthentication, Notifiable, SoftDeletes;
+    use Auditable, HasFactory, HasNotificationSettings, HasRoles, HasTwoFactorAuthentication, Notifiable, SoftDeletes;
 
     protected string $guard_name = 'staff';
 
     protected $fillable = ['name', 'email', 'phone', 'password', 'is_active'];
 
     /** Appearance changes are preferences, not business data: not written to the audit history. */
-    protected array $auditIgnore = ['theme'];
+    protected array $auditIgnore = ['theme', 'notification_settings'];
 
     /** No theme chosen yet: the device's last choice (or dark) applies. */
     protected $attributes = ['theme' => null];

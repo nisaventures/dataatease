@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\OrderSearch;
 use App\Models\Product;
+use App\Services\Notifier;
 use App\Services\OrderPlacement;
 use App\Support\Audit;
 use App\Support\DateFormat;
@@ -95,6 +96,7 @@ class OrderController extends Controller
         $user = $request->user('client');
 
         $order->messages()->create(['author_type' => $user->getMorphClass(), 'author_id' => $user->id, 'body' => $body, 'read_by_client_at' => now()]);
+        app(Notifier::class)->messageToStaff($order);
 
         return redirect(route('portal.orders.show', $order).'#messages')->with('status', 'Message sent to Data@Ease.');
     }

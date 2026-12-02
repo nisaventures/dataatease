@@ -19,6 +19,7 @@ use App\Models\FormPage;
 use App\Models\FormTemplate;
 use App\Models\FormTemplateVersion;
 use App\Models\Holiday;
+use App\Models\NotificationTemplate;
 use App\Models\Order;
 use App\Models\OrderMessage;
 use App\Models\OrderSearch;
@@ -29,6 +30,7 @@ use App\Models\SearchAttempt;
 use App\Models\SearchResult;
 use App\Models\StaffUser;
 use App\Models\SystemSetting;
+use App\Services\Notifier;
 use App\Subscribers\RecordAuthenticationEvents;
 use App\Support\DateFormat;
 use Carbon\Carbon;
@@ -49,6 +51,7 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->singleton(Notifier::class);
         //
     }
 
@@ -80,6 +83,7 @@ class AppServiceProvider extends ServiceProvider
             'document' => Document::class,
             'system_setting' => SystemSetting::class,
             'order_message' => OrderMessage::class,
+            'notification_template' => NotificationTemplate::class,
             'search_result' => SearchResult::class,
             'search_attempt' => SearchAttempt::class,
             'case_note' => CaseNote::class,

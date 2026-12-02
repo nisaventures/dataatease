@@ -11,6 +11,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\StaffUser;
 use App\Services\CaseProcessing;
+use App\Services\Notifier;
 use App\Support\Audit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -206,7 +207,9 @@ class CaseController extends Controller
     {
         $body = $request->validate(['body' => ['required', 'string', 'max:5000']])['body'];
         $staff = $request->user('staff');
-        self::find($order)->messages()->create(['author_type' => $staff->getMorphClass(), 'author_id' => $staff->id, 'body' => $body, 'read_by_staff_at' => now()]);
+        $case = self::find($order);
+        $case->messages()->create(['author_type' => $staff->getMorphClass(), 'author_id' => $staff->id, 'body' => $body, 'read_by_staff_at' => now()]);
+        app(Notifier::class)->messageToClient($case);
 
         return redirect(route('ops.cases.show', [$order, 'tab' => 'notes']))->with('status', 'Message sent to the client.');
     }
