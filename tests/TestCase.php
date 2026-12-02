@@ -4,6 +4,8 @@ namespace Tests;
 
 use App\Models\StaffUser;
 use App\Models\SystemSetting;
+use App\Support\BusinessDays;
+use App\Support\SchemaStatus;
 use Database\Seeders\CountrySeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -17,6 +19,8 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
         SystemSetting::flushCache();
+        BusinessDays::flush();
+        SchemaStatus::flush();
 
         $this->seed([CountrySeeder::class, RoleSeeder::class]);
     }

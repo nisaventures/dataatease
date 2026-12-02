@@ -49,6 +49,7 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
         Route::get('two-factor/recovery-codes', [TwoFactorController::class, 'recoveryCodes'])->name('two-factor.recovery-codes');
         Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
         Route::put('preferences/theme', [PreferenceController::class, 'theme'])->name('preferences.theme');
+        Route::post('system/update', [Ops\SystemUpdateController::class, 'update'])->middleware('throttle:5,1')->name('system.update');
 
         // Living style guide for the Liquid Glass design system.
         Route::get('design-system', [Ops\DesignSystemController::class, 'index'])->name('design-system');

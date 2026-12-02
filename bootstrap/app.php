@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\ApplicantSession;
 use App\Http\Middleware\EnsureAccountIsUsable;
+use App\Http\Middleware\EnsureDatabaseIsCurrent;
 use App\Http\Middleware\LookupAccess;
 use App\Http\Middleware\OnBehalfApplication;
 use App\Http\Middleware\SecurityHeaders;
@@ -21,6 +22,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(SecurityHeaders::class);
+        // New code with an old database: show "update needed" instead of a 500 error.
+        $middleware->web(append: [EnsureDatabaseIsCurrent::class]);
 
         $middleware->alias([
             'account.usable' => EnsureAccountIsUsable::class,
