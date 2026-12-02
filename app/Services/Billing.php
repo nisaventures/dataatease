@@ -1,0 +1,349 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Company;
+use App\Models\Invoice;
+use App\Models\InvoiceLine;
+use App\Models\Order;
+use App\Models\OrderSearch;
+use App\Models\Payment;
+use App\Models\StaffUser;
+use App\Models\SystemSetting;
+use App\Support\Audit;
+use App\Support\Money;
+use Carbon\CarbonInterface;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
+
+/**
+ * Billing (Part 8).
+ *  - Billable: every COMPLETED search not yet billed (at the price fixed when
+ *    ordered), its third-party fee, and fixed-price packages once the order is
+ *    COMPLETED (BL-02, BL-03).
+ *  - Drafts are reviewed and edited, then issued: sequential number, locked (BL-04, BL-13).
+ *  - Billing status on every search: unbilled, draft, invoiced, reopened_after_invoice, no_charge (BL-09).
+ *  - Reopened invoiced work is listed for review and can be billed again (BL-10).
+ */
+class Billing
+{
+    public const STATUS_LABELS = ['unbilled' => 'Unbilled', 'draft' => 'On draft invoice', 'invoiced' => 'Invoiced',
+        'reopened_after_invoice' => 'Reopened after invoice', 'no_charge' => 'No charge'];
+
+    public static function profile(): array
+    {
+        return array_merge([
+            'business_name' => 'Data@Ease', 'address' => '', 'email' => '', 'phone' => '', 'tax_id' => '',
+            'invoice_prefix' => 'INV', 'credit_prefix' => 'CN', 'payment_terms_days' => 30, 'tax_rate' => 0,
+            'payment_instructions' => '', 'footer' => 'Thank you for your business.',
+        ], (array) SystemSetting::get('billing_profile', []));
+    }
+
+    // ------------------------------------------------------------------ what can be billed
+
+    /** Completed, unbilled searches of a company up to a date. */
+    public function unbilledSearches(Company $company, ?CarbonInterface $until = null): Collection
+    {
+        return OrderSearch::query()->with(['product', 'order.applicant'])
+            ->whereHas('order', fn ($q) => $q->where('company_id', $company->id))
+            ->where('status', 'completed')->where('billing_status', 'unbilled')
+            ->when($until, fn ($q) => $q->where('completed_at', '<=', $until->endOfDay()))
+            ->orderBy('completed_at')->get();
+    }
+
+    /** Fixed-price packages of completed orders not billed yet. */
+    public function unbilledPackages(Company $company, ?CarbonInterface $until = null): Collection
+    {
+        return Order::forCompany($company)->with(['applicant', 'bundle'])->where('status', 'completed')
+            ->whereNotNull('bundle_price')->where('bundle_billing_status', 'unbilled')
+            ->when($until, fn ($q) => $q->where('completed_at', '<=', $until->endOfDay()))->get();
+    }
+
+    /** Invoiced work that was reopened and completed again: needs a decision (BL-10). */
+    public function reopenedForReview(?Company $company = null): Collection
+    {
+        return OrderSearch::query()->with(['product', 'order.applicant', 'order.company'])
+            ->where('billing_status', 'reopened_after_invoice')
+            ->when($company, fn ($q) => $q->whereHas('order', fn ($o) => $o->where('company_id', $company->id)))
+            ->get();
+    }
+
+    /** Total of what would be billed for a company (searches, fees, packages). */
+    public function unbilledTotal(Company $company, ?CarbonInterface $until = null): int
+    {
+        $searches = $this->unbilledSearches($company, $until)->sum(fn (OrderSearch $s) => Money::times($s->quantity, $s->unit_price) + Money::cents($s->third_party_fee));
+
+        return $searches + $this->unbilledPackages($company, $until)->sum(fn (Order $o) => Money::cents($o->bundle_price));
+    }
+
+    /** The original invoice a search was billed on. */
+    public function originalInvoice(OrderSearch $search): ?Invoice
+    {
+        return InvoiceLine::where('order_search_id', $search->id)->whereIn('kind', ['search'])
+            ->whereHas('invoice', fn ($q) => $q->issued()->where('type', 'invoice'))->latest('id')->first()?->invoice;
+    }
+
+    // ------------------------------------------------------------------ drafts
+
+    /**
+     * Create a draft invoice for a company with everything billable up to $until,
+     * plus any reopened searches chosen for re-billing.
+     */
+    public function createDraft(Company $company, CarbonInterface $from, CarbonInterface $until, StaffUser $staff, array $rebillSearchIds = []): Invoice
+    {
+        return DB::transaction(function () use ($company, $from, $until, $staff, $rebillSearchIds) {
+            $profile = self::profile();
+            $invoice = Invoice::create([
+                'type' => 'invoice', 'company_id' => $company->id, 'status' => 'draft',
+                'period_start' => $from, 'period_end' => $until, 'currency' => config('screening.currency'),
+                'tax_rate' => $profile['tax_rate'], 'created_by' => $staff->id,
+            ]);
+            $sort = 0;
+
+            foreach ($this->unbilledPackages($company, $until) as $order) {
+                $invoice->lines()->create(['order_id' => $order->id, 'kind' => 'package', 'sort' => $sort += 10,
+                    'description' => 'Package: '.($order->bundle?->name ?? 'package').' – '.$order->applicant->fullName().' ('.$order->reference.')',
+                    'quantity' => 1, 'unit_price' => $order->bundle_price, 'amount' => $order->bundle_price]);
+                $order->forceFill(['bundle_billing_status' => 'draft'])->save();
+            }
+
+            $searches = $this->unbilledSearches($company, $until);
+            $rebill = OrderSearch::with(['product', 'order.applicant'])->whereIn('id', $rebillSearchIds)->where('billing_status', 'reopened_after_invoice')
+                ->whereHas('order', fn ($q) => $q->where('company_id', $company->id))->where('status', 'completed')->get();
+
+            foreach ($searches->concat($rebill) as $search) {
+                $isRebill = $search->billing_status === 'reopened_after_invoice';
+                $this->addSearchLines($invoice, $search, $sort, $isRebill);
+                $search->update(['billing_status' => 'draft']);
+            }
+
+            $invoice->recalculate();
+            Audit::event('invoice_draft_created', $invoice, ['lines' => $invoice->lines()->count()], actor: $staff);
+
+            return $invoice;
+        });
+    }
+
+    private function addSearchLines(Invoice $invoice, OrderSearch $search, int &$sort, bool $rebill = false): void
+    {
+        $who = $search->order->applicant->fullName().' ('.$search->order->reference.')';
+        if (! $search->in_package || $rebill) {
+            $price = $search->in_package ? $search->product->priceFor($invoice->company) ?? 0 : $search->unit_price;
+            $invoice->lines()->create(['order_id' => $search->order_id, 'order_search_id' => $search->id, 'kind' => 'search', 'sort' => $sort += 10,
+                'description' => ($rebill ? 'Re-check: ' : '').$search->product->name.' – '.$who,
+                'quantity' => $search->quantity, 'unit_price' => $price ?? 0,
+                'amount' => Money::decimal(Money::times($search->quantity, $price ?? 0)), 'is_rebill' => $rebill]);
+        }
+        if (Money::cents($search->third_party_fee) > 0) {
+            $invoice->lines()->create(['order_id' => $search->order_id, 'order_search_id' => $search->id, 'kind' => 'fee', 'sort' => $sort += 10,
+                'description' => 'Third-party fee'.($search->third_party_note ? ' ('.$search->third_party_note.')' : '').': '.$search->product->name.' – '.$who,
+                'quantity' => 1, 'unit_price' => $search->third_party_fee, 'amount' => $search->third_party_fee, 'is_rebill' => $rebill]);
+        }
+    }
+
+    public function addAdjustment(Invoice $invoice, string $description, string $amount, StaffUser $staff, string $reason): InvoiceLine
+    {
+        $this->assertDraft($invoice);
+        $line = Audit::withReason($reason, fn () => $invoice->lines()->create(['kind' => 'adjustment', 'description' => $description, 'quantity' => 1,
+            'unit_price' => $amount, 'amount' => Money::decimal(Money::cents($amount)), 'sort' => (int) $invoice->lines()->max('sort') + 10]));
+        $invoice->recalculate();
+
+        return $line;
+    }
+
+    /** Change quantity or price of a draft line (BL-11, BL-12). */
+    public function updateLine(InvoiceLine $line, string $quantity, string $unitPrice, StaffUser $staff, string $reason): void
+    {
+        $this->assertDraft($line->invoice);
+        Audit::withReason($reason, fn () => $line->update(['quantity' => $quantity, 'unit_price' => $unitPrice,
+            'amount' => Money::decimal(Money::times($quantity, $unitPrice))]));
+        $line->invoice->recalculate();
+    }
+
+    /** Remove a line from a draft: its search returns to the list of work to bill. */
+    public function removeLine(InvoiceLine $line, StaffUser $staff, ?string $reason = null): void
+    {
+        $invoice = $line->invoice;
+        $this->assertDraft($invoice);
+        DB::transaction(function () use ($line, $invoice, $reason) {
+            if ($line->order_search_id && $invoice->lines()->where('order_search_id', $line->order_search_id)->count() === 1) {
+                $line->search?->update(['billing_status' => $line->is_rebill ? 'reopened_after_invoice' : 'unbilled']);
+            }
+            if ($line->kind === 'package') {
+                $line->order?->forceFill(['bundle_billing_status' => 'unbilled'])->save();
+            }
+            Audit::withReason($reason, fn () => $line->delete());
+            $invoice->recalculate();
+        });
+    }
+
+    /** Delete a draft completely: everything on it becomes billable again. */
+    public function discardDraft(Invoice $invoice, StaffUser $staff): void
+    {
+        $this->assertDraft($invoice);
+        DB::transaction(function () use ($invoice, $staff) {
+            foreach ($invoice->lines()->get() as $line) {
+                $this->removeLine($line, $staff);
+            }
+            $invoice->delete();
+        });
+    }
+
+    // ------------------------------------------------------------------ issue, credit, pay
+
+    public function issue(Invoice $invoice, StaffUser $staff): Invoice
+    {
+        $this->assertDraft($invoice);
+        if ($invoice->lines()->count() === 0) {
+            throw new RuntimeException('An invoice needs at least one line.');
+        }
+        $profile = self::profile();
+
+        DB::transaction(function () use ($invoice, $staff, $profile) {
+            $invoice->recalculate();
+            $prefix = $invoice->isCredit() ? $profile['credit_prefix'] : $profile['invoice_prefix'];
+            $year = now()->format('Y');
+            $last = Invoice::withTrashed()->where('number', 'like', "{$prefix}-{$year}-%")->lockForUpdate()->pluck('number')
+                ->map(fn ($n) => (int) substr($n, strrpos($n, '-') + 1))->max() ?? 0;
+
+            $invoice->forceFill([
+                'number' => sprintf('%s-%s-%04d', $prefix, $year, $last + 1),
+                'status' => 'issued', 'issue_date' => today(), 'issued_at' => now(), 'issued_by' => $staff->id,
+                'due_date' => $invoice->isCredit() ? today() : today()->addDays((int) $profile['payment_terms_days']),
+            ])->save();
+
+            if (! $invoice->isCredit()) {
+                foreach ($invoice->lines()->whereNotNull('order_search_id')->pluck('order_search_id')->unique() as $id) {
+                    OrderSearch::whereKey($id)->update(['billing_status' => 'invoiced']);
+                }
+                Order::whereIn('id', $invoice->lines()->where('kind', 'package')->pluck('order_id'))->update(['bundle_billing_status' => 'invoiced']);
+            }
+            Audit::event('invoice_issued', $invoice, ['number' => $invoice->number, 'total' => $invoice->total], actor: $staff);
+        });
+
+        $invoice = $invoice->fresh();
+        $invoice->isCredit() ? $this->settleAfterCredit($invoice) : app(Notifier::class)->invoiceIssued($invoice);
+
+        return $invoice->fresh();
+    }
+
+    /** Draft credit note against an issued invoice: whole invoice or chosen lines (BL-04, BL-13). */
+    public function createCreditNote(Invoice $invoice, array $lineIds, ?string $amount, StaffUser $staff, string $reason): Invoice
+    {
+        if ($invoice->isDraft() || $invoice->isCredit()) {
+            throw new RuntimeException('Credit notes are raised against issued invoices.');
+        }
+
+        return DB::transaction(function () use ($invoice, $lineIds, $amount, $staff, $reason) {
+            $credit = Invoice::create(['type' => 'credit_note', 'company_id' => $invoice->company_id, 'credit_for_invoice_id' => $invoice->id,
+                'status' => 'draft', 'currency' => $invoice->currency, 'tax_rate' => $invoice->tax_rate, 'created_by' => $staff->id,
+                'notes' => 'Credit for invoice '.$invoice->number.': '.$reason]);
+            $sort = 0;
+            foreach ($invoice->lines()->whereIn('id', $lineIds)->get() as $line) {
+                $credit->lines()->create(['order_id' => $line->order_id, 'order_search_id' => $line->order_search_id, 'kind' => 'credit',
+                    'description' => 'Credit: '.$line->description, 'quantity' => $line->quantity, 'unit_price' => -1 * (float) $line->unit_price,
+                    'amount' => Money::decimal(-Money::cents($line->amount)), 'sort' => $sort += 10]);
+            }
+            if ($amount !== null && $amount !== '' && Money::cents($amount) > 0) {
+                $credit->lines()->create(['kind' => 'credit', 'description' => 'Credit: '.$reason, 'quantity' => 1,
+                    'unit_price' => Money::decimal(-Money::cents($amount)), 'amount' => Money::decimal(-Money::cents($amount)), 'sort' => $sort += 10]);
+            }
+            $credit->recalculate();
+            Audit::event('credit_note_drafted', $credit, ['for' => $invoice->number], $reason, $staff);
+
+            return $credit;
+        });
+    }
+
+    public function recordPayment(Invoice $invoice, array $data, StaffUser $staff): Payment
+    {
+        if (! in_array($invoice->status, ['issued', 'partially_paid'], true) || $invoice->isCredit()) {
+            throw new RuntimeException('Payments are recorded against issued, unpaid invoices.');
+        }
+
+        return DB::transaction(function () use ($invoice, $data, $staff) {
+            $payment = $invoice->payments()->create($data + ['company_id' => $invoice->company_id, 'recorded_by' => $staff->id]);
+            $this->refreshPaid($invoice);
+
+            return $payment;
+        });
+    }
+
+    public function deletePayment(Payment $payment, StaffUser $staff, string $reason): void
+    {
+        DB::transaction(function () use ($payment, $reason) {
+            Audit::withReason($reason, fn () => $payment->delete());
+            $this->refreshPaid($payment->invoice);
+        });
+    }
+
+    private function refreshPaid(Invoice $invoice): void
+    {
+        $paid = $invoice->payments()->get()->sum(fn ($p) => Money::cents($p->amount));
+        $invoice->forceFill(['amount_paid' => Money::decimal($paid)])->save();
+        $balance = Money::cents($invoice->fresh()->balance());
+        $invoice->forceFill(['status' => $balance <= 0 ? 'paid' : ($paid > 0 ? 'partially_paid' : 'issued')])->save();
+    }
+
+    /** Issued credit notes also settle the invoice they belong to. */
+    public function settleAfterCredit(Invoice $credit): void
+    {
+        if ($credit->creditFor) {
+            $this->refreshPaid($credit->creditFor);
+        }
+    }
+
+    /** Decide on reopened, already-invoiced work without billing it again. */
+    public function markNoFurtherCharge(OrderSearch $search, StaffUser $staff, string $reason): void
+    {
+        Audit::withReason($reason, fn () => $search->update(['billing_status' => 'invoiced']));
+    }
+
+    public function setNoCharge(OrderSearch $search, bool $noCharge, StaffUser $staff, string $reason): void
+    {
+        if (in_array($search->billing_status, ['draft', 'invoiced'], true)) {
+            throw new RuntimeException('This search is already on an invoice.');
+        }
+        Audit::withReason($reason, fn () => $search->update(['billing_status' => $noCharge ? 'no_charge' : 'unbilled']));
+    }
+
+    /** Quantity and price overrides on a search (BL-11, BL-12), before it is invoiced. */
+    public function overrideSearch(OrderSearch $search, int $quantity, string $unitPrice, StaffUser $staff, string $reason): void
+    {
+        if (in_array($search->billing_status, ['draft', 'invoiced'], true)) {
+            throw new RuntimeException('This search is already on an invoice. Change the draft line, or use a credit note.');
+        }
+        Audit::withReason($reason, fn () => $search->update(['quantity' => $quantity, 'unit_price' => $unitPrice]));
+        $search->log('fee', $staff, 'Billing: '.$quantity.' × '.Money::format($unitPrice).' · '.$reason);
+    }
+
+    // ------------------------------------------------------------------ balances
+
+    /** Outstanding balance and ageing buckets per company (BL-06). */
+    public function ageing(?Company $company = null): Collection
+    {
+        $open = Invoice::with('company')->where('type', 'invoice')->whereIn('status', ['issued', 'partially_paid'])
+            ->when($company, fn ($q) => $q->where('company_id', $company->id))->get();
+
+        return $open->groupBy('company_id')->map(function ($invoices) {
+            $buckets = ['current' => 0, '1_30' => 0, '31_60' => 0, '61_90' => 0, '90_plus' => 0];
+            foreach ($invoices as $inv) {
+                $days = $inv->daysOverdue();
+                $key = match (true) {
+                    $days === 0 => 'current', $days <= 30 => '1_30', $days <= 60 => '31_60', $days <= 90 => '61_90', default => '90_plus'
+                };
+                $buckets[$key] += Money::cents($inv->balance());
+            }
+
+            return ['company' => $invoices->first()->company, 'buckets' => $buckets, 'total' => array_sum($buckets), 'count' => $invoices->count()];
+        })->sortByDesc('total')->values();
+    }
+
+    private function assertDraft(Invoice $invoice): void
+    {
+        if (! $invoice->isDraft()) {
+            throw new RuntimeException('Issued invoices are locked. Use a credit note or an adjustment on the next invoice.');
+        }
+    }
+}

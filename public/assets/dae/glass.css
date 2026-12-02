@@ -823,3 +823,5 @@ fieldset.form-grid { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; }
 .is-unread strong { color: var(--ink); }
 .email-sheet { background: #fff; color: #1d1d24; border-radius: var(--r-md); padding: 20px 22px; font-size: 14px; line-height: 1.6; }
 .email-sheet .small { color: #555; }
+.totals td { border-bottom: 0 !important; padding-top: 6px; padding-bottom: 6px; }
+.totals .grand td { font-weight: 700; color: var(--ink); border-top: 1.5px solid var(--line-strong); }

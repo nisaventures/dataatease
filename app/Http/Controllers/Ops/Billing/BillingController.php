@@ -1,0 +1,278 @@
+<?php
+
+namespace App\Http\Controllers\Ops\Billing;
+
+use App\Http\Controllers\Controller;
+use App\Models\Company;
+use App\Models\Invoice;
+use App\Models\InvoiceLine;
+use App\Models\OrderSearch;
+use App\Models\Payment;
+use App\Models\SystemSetting;
+use App\Services\Billing;
+use App\Support\Audit;
+use App\Support\DateFormat;
+use App\Support\Money;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\Response;
+
+/** Operations Console billing (Part 8). */
+class BillingController extends Controller
+{
+    public function __construct(private readonly Billing $billing) {}
+
+    public function overview(): View
+    {
+        $ageing = $this->billing->ageing();
+        $companies = Company::orderBy('name')->get();
+
+        return view('ops.billing.overview', [
+            'ageing' => $ageing,
+            'outstanding' => $ageing->sum('total'),
+            'overdue' => $ageing->sum(fn ($row) => $row['total'] - $row['buckets']['current']),
+            'unbilled' => $companies->sum(fn ($c) => $this->billing->unbilledTotal($c)),
+            'drafts' => Invoice::where('status', 'draft')->count(),
+            'review' => $this->billing->reopenedForReview()->count(),
+            'paidThisMonth' => Payment::where('paid_on', '>=', now()->startOfMonth())->get()->sum(fn ($p) => Money::cents($p->amount)),
+        ]);
+    }
+
+    public function unbilled(Request $request): View
+    {
+        $until = $this->date($request->query('until')) ?? now()->subMonthNoOverflow()->endOfMonth()->toImmutable();
+        $from = $this->date($request->query('from')) ?? $until->startOfMonth();
+
+        $rows = Company::orderBy('name')->get()->map(fn (Company $c) => [
+            'company' => $c,
+            'searches' => $this->billing->unbilledSearches($c, $until),
+            'packages' => $this->billing->unbilledPackages($c, $until),
+            'total' => $this->billing->unbilledTotal($c, $until),
+        ])->filter(fn ($r) => $r['total'] > 0 || $r['searches']->isNotEmpty() || $r['packages']->isNotEmpty())->values();
+
+        return view('ops.billing.unbilled', compact('rows', 'from', 'until'));
+    }
+
+    public function createDrafts(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'companies' => ['required', 'array', 'min:1'],
+            'companies.*' => ['integer', Rule::exists('companies', 'id')],
+            'from' => ['required', 'string'], 'until' => ['required', 'string'],
+        ], ['companies.required' => 'Choose at least one client.']);
+        [$from, $until] = [$this->date($data['from']), $this->date($data['until'])];
+        abort_unless($from && $until, 422);
+
+        $created = 0;
+        foreach (Company::whereIn('id', $data['companies'])->get() as $company) {
+            if ($this->billing->unbilledTotal($company, $until) > 0 || $this->billing->unbilledSearches($company, $until)->isNotEmpty()) {
+                $this->billing->createDraft($company, $from, $until, $request->user('staff'));
+                $created++;
+            }
+        }
+
+        return to_route('ops.billing.invoices', ['status' => 'draft'])->with('status', "{$created} draft ".str('invoice')->plural($created).' created. Review them, then issue.');
+    }
+
+    public function review(): View
+    {
+        $items = $this->billing->reopenedForReview()->map(fn (OrderSearch $s) => ['search' => $s, 'original' => $this->billing->originalInvoice($s)]);
+
+        return view('ops.billing.review', compact('items'));
+    }
+
+    public function reviewDecision(Request $request, OrderSearch $search): RedirectResponse
+    {
+        abort_unless($search->billing_status === 'reopened_after_invoice', 404);
+        $data = $request->validate(['decision' => ['required', Rule::in(['rebill', 'no_charge'])], 'reason' => ['required', 'string', 'min:5', 'max:500']]);
+        $staff = $request->user('staff');
+
+        if ($data['decision'] === 'no_charge') {
+            $this->billing->markNoFurtherCharge($search, $staff, $data['reason']);
+
+            return back()->with('status', 'Marked as no further charge.');
+        }
+        if (! $search->isCompleted()) {
+            return back()->with('warning', 'This search is still being reworked. Bill it once it is completed again.');
+        }
+
+        $company = $search->order->company;
+        $invoice = Audit::withReason($data['reason'], fn () => $this->billing->createDraft($company, today()->toImmutable(), today()->toImmutable(), $staff, [$search->id]));
+
+        return to_route('ops.billing.invoice', $invoice)->with('status', 'Draft created with the re-check. Review it, then issue.');
+    }
+
+    public function invoices(Request $request): View
+    {
+        $status = array_key_exists((string) $request->query('status'), Invoice::STATUSES) ? $request->query('status') : null;
+
+        return view('ops.billing.invoices', [
+            'invoices' => Invoice::with('company')
+                ->when($status, fn ($q) => $q->where('status', $status))
+                ->when($request->query('status') === 'overdue', fn ($q) => $q->whereIn('status', ['issued', 'partially_paid'])->whereDate('due_date', '<', today()))
+                ->when($request->integer('client'), fn ($q, $id) => $q->where('company_id', $id))
+                ->latest('id')->paginate(30)->withQueryString(),
+            'status' => $request->query('status'),
+            'clients' => Company::orderBy('name')->get(['id', 'name']),
+        ]);
+    }
+
+    public function show(Invoice $invoice): View
+    {
+        return view('ops.billing.invoice', [
+            'invoice' => $invoice->load(['company', 'lines.search.product', 'payments.recorder', 'creditFor', 'creditNotes']),
+        ]);
+    }
+
+    public function updateLine(Request $request, Invoice $invoice, InvoiceLine $line): RedirectResponse
+    {
+        $data = $request->validate(['quantity' => ['required', 'numeric', 'min:0', 'max:9999'], 'unit_price' => ['required', 'numeric', 'min:-99999', 'max:99999'], 'reason' => ['required', 'string', 'min:5', 'max:500']]);
+
+        return $this->attempt(fn () => $this->billing->updateLine($line, (string) $data['quantity'], (string) $data['unit_price'], $request->user('staff'), $data['reason']), 'Line updated.');
+    }
+
+    public function removeLine(Request $request, Invoice $invoice, InvoiceLine $line): RedirectResponse
+    {
+        return $this->attempt(fn () => $this->billing->removeLine($line, $request->user('staff'), $request->input('reason')), 'Line removed. Its work is back in Unbilled.');
+    }
+
+    public function addAdjustment(Request $request, Invoice $invoice): RedirectResponse
+    {
+        $data = $request->validate(['description' => ['required', 'string', 'max:255'], 'amount' => ['required', 'numeric', 'min:-99999', 'max:99999', 'not_in:0'], 'reason' => ['required', 'string', 'min:5', 'max:500']]);
+
+        return $this->attempt(fn () => $this->billing->addAdjustment($invoice, $data['description'], (string) $data['amount'], $request->user('staff'), $data['reason']), 'Adjustment added.');
+    }
+
+    public function updateDraft(Request $request, Invoice $invoice): RedirectResponse
+    {
+        abort_unless($invoice->isDraft(), 403);
+        $data = $request->validate(['notes' => ['nullable', 'string', 'max:2000'], 'tax_rate' => ['required', 'numeric', 'min:0', 'max:50']]);
+        $invoice->update($data);
+        $invoice->recalculate();
+
+        return back()->with('status', 'Draft saved.');
+    }
+
+    public function issue(Request $request, Invoice $invoice): RedirectResponse
+    {
+        return $this->attempt(fn () => $this->billing->issue($invoice, $request->user('staff')), fn () => ($invoice->fresh()->isCredit() ? 'Credit note ' : 'Invoice ').$invoice->fresh()->number.' issued'.($invoice->fresh()->isCredit() ? '.' : ' and the client notified.'));
+    }
+
+    public function discard(Request $request, Invoice $invoice): RedirectResponse
+    {
+        try {
+            $this->billing->discardDraft($invoice, $request->user('staff'));
+        } catch (RuntimeException $e) {
+            return back()->with('warning', $e->getMessage());
+        }
+
+        return to_route('ops.billing.invoices')->with('status', 'Draft discarded. Its work is back in Unbilled.');
+    }
+
+    public function credit(Request $request, Invoice $invoice): RedirectResponse
+    {
+        $data = $request->validate(['lines' => ['array'], 'lines.*' => ['integer'], 'amount' => ['nullable', 'numeric', 'min:0', 'max:999999'], 'reason' => ['required', 'string', 'min:5', 'max:500']]);
+        if (empty($data['lines']) && empty($data['amount'])) {
+            return back()->withErrors(['amount' => 'Choose lines to credit or enter an amount.']);
+        }
+        try {
+            $credit = $this->billing->createCreditNote($invoice, $data['lines'] ?? [], $data['amount'] ?? null, $request->user('staff'), $data['reason']);
+        } catch (RuntimeException $e) {
+            return back()->with('warning', $e->getMessage());
+        }
+
+        return to_route('ops.billing.invoice', $credit)->with('status', 'Draft credit note created. Review it, then issue.');
+    }
+
+    public function payment(Request $request, Invoice $invoice): RedirectResponse
+    {
+        $request->merge(['paid_on' => DateFormat::toIso((string) $request->input('paid_on'))]);
+        $data = $request->validate([
+            'amount' => ['required', 'numeric', 'min:0.01', 'max:'.max(0.01, (float) $invoice->balance())],
+            'paid_on' => ['required', 'date', 'before_or_equal:today'],
+            'method' => ['required', Rule::in(array_keys(Payment::METHODS))],
+            'reference' => ['nullable', 'string', 'max:100'],
+            'note' => ['nullable', 'string', 'max:1000'],
+        ], ['amount.max' => 'The payment is larger than the balance of '.Money::format($invoice->balance()).'.']);
+
+        return $this->attempt(fn () => $this->billing->recordPayment($invoice, $data, $request->user('staff')), 'Payment recorded.');
+    }
+
+    public function deletePayment(Request $request, Invoice $invoice, Payment $payment): RedirectResponse
+    {
+        $reason = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:500']])['reason'];
+        abort_unless($payment->invoice_id === $invoice->id, 404);
+        $this->billing->deletePayment($payment, $request->user('staff'), $reason);
+
+        return back()->with('status', 'Payment removed.');
+    }
+
+    public function pdf(Request $request, Invoice $invoice): Response
+    {
+        Audit::event('invoice_downloaded', $invoice, [], actor: $request->user('staff'));
+
+        return self::renderPdf($invoice)->download(self::fileName($invoice));
+    }
+
+    public function settings(): View
+    {
+        return view('ops.billing.settings', ['profile' => Billing::profile()]);
+    }
+
+    public function saveSettings(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'business_name' => ['required', 'string', 'max:255'], 'address' => ['nullable', 'string', 'max:500'],
+            'email' => ['nullable', 'email', 'max:255'], 'phone' => ['nullable', 'string', 'max:40'], 'tax_id' => ['nullable', 'string', 'max:60'],
+            'invoice_prefix' => ['required', 'alpha_dash', 'max:10'], 'credit_prefix' => ['required', 'alpha_dash', 'max:10', 'different:invoice_prefix'],
+            'payment_terms_days' => ['required', 'integer', 'min:0', 'max:120'], 'tax_rate' => ['required', 'numeric', 'min:0', 'max:50'],
+            'payment_instructions' => ['nullable', 'string', 'max:1000'], 'footer' => ['nullable', 'string', 'max:500'],
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+        ]);
+        Audit::withReason($data['reason'], fn () => SystemSetting::put('billing_profile', collect($data)->except('reason')->all()));
+
+        return to_route('ops.billing.settings')->with('status', 'Billing details saved. They appear on new invoices.');
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    public static function renderPdf(Invoice $invoice)
+    {
+        $invoice->load(['company', 'lines', 'payments', 'creditFor', 'creditNotes' => fn ($q) => $q->issued()]);
+        $pdf = Pdf::loadView('reports.invoice', ['invoice' => $invoice, 'profile' => Billing::profile(), 'generatedAt' => now()])
+            ->setPaper('letter')->setOption(['isRemoteEnabled' => false, 'chroot' => base_path(), 'defaultFont' => 'DejaVu Sans', 'isPhpEnabled' => false, 'isFontSubsettingEnabled' => true]);
+        $pdf->render();
+        $canvas = $pdf->getDomPDF()->getCanvas();
+        $canvas->page_text($canvas->get_width() - 100, $canvas->get_height() - 36, 'Page {PAGE_NUM} of {PAGE_COUNT}', $pdf->getDomPDF()->getFontMetrics()->getFont('DejaVu Sans'), 7, [0.4, 0.4, 0.4]);
+
+        return $pdf;
+    }
+
+    public static function fileName(Invoice $invoice): string
+    {
+        return ($invoice->isCredit() ? 'Credit-note-' : 'Invoice-').($invoice->number ?? 'draft-'.$invoice->id).'.pdf';
+    }
+
+    private function date(?string $value): ?CarbonImmutable
+    {
+        $iso = DateFormat::toIso((string) $value);
+
+        return is_string($iso) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $iso) ? CarbonImmutable::parse($iso) : null;
+    }
+
+    private function attempt(callable $action, string|callable $message): RedirectResponse
+    {
+        try {
+            $action();
+        } catch (RuntimeException|\LogicException $e) {
+            return back()->with('warning', $e->getMessage());
+        }
+
+        return back()->with('status', is_callable($message) ? $message() : $message);
+    }
+}

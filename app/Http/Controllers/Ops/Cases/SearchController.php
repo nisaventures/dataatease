@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Document;
 use App\Models\SearchAttempt;
 use App\Models\StaffUser;
+use App\Services\Billing;
 use App\Services\CaseProcessing;
 use App\Support\Audit;
 use Illuminate\Http\RedirectResponse;
@@ -135,6 +136,31 @@ class SearchController extends Controller
         $processing->assignSearch($item, $id ? StaffUser::find($id) : null, $request->user('staff'));
 
         return back()->with('status', 'Assignment saved.');
+    }
+
+    /** Quantity and price override, or no charge (BL-11, BL-12). */
+    public function billing(Request $request, string $order, int $search, Billing $billing): RedirectResponse
+    {
+        [$order, $item] = $this->load($order, $search);
+        $data = $request->validate([
+            'quantity' => ['required', 'integer', 'min:1', 'max:999'],
+            'unit_price' => ['required', 'numeric', 'min:0', 'max:99999'],
+            'no_charge' => ['boolean'],
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+        ]);
+        try {
+            if ((int) $data['quantity'] !== $item->quantity || (float) $data['unit_price'] !== (float) $item->unit_price) {
+                $billing->overrideSearch($item, (int) $data['quantity'], (string) $data['unit_price'], $request->user('staff'), $data['reason']);
+            }
+            $wantsNoCharge = $request->boolean('no_charge');
+            if ($wantsNoCharge !== ($item->fresh()->billing_status === 'no_charge')) {
+                $billing->setNoCharge($item->fresh(), $wantsNoCharge, $request->user('staff'), $data['reason']);
+            }
+        } catch (RuntimeException $e) {
+            return back()->with('warning', $e->getMessage());
+        }
+
+        return back()->with('status', 'Billing for this search saved.');
     }
 
     /** Manual PDF for one search (RP-03/03a): only once the search is completed; replaces the automatic PDF for the client. */

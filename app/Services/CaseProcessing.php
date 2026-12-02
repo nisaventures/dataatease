@@ -118,7 +118,8 @@ class CaseProcessing
             return;
         }
         DB::transaction(function () use ($search, $staff, $reason) {
-            Audit::withReason($reason, fn () => $search->update(['status' => 'ongoing', 'completed_at' => null, 'completed_by' => null, 'reopen_count' => $search->reopen_count + 1]));
+            Audit::withReason($reason, fn () => $search->update(['status' => 'ongoing', 'completed_at' => null, 'completed_by' => null, 'reopen_count' => $search->reopen_count + 1]
+                + ($search->billing_status === 'invoiced' ? ['billing_status' => 'reopened_after_invoice'] : [])));
             $search->log('reopened', $staff, $reason);
             $this->reopenOrderIfCompleted($search->order, $staff, $reason);
         });
@@ -237,7 +238,8 @@ class CaseProcessing
     private function returnToOngoing(OrderSearch $search, StaffUser $staff, ?string $reason): void
     {
         if ($search->isCompleted()) {
-            $search->update(['status' => 'ongoing', 'completed_at' => null, 'completed_by' => null, 'reopen_count' => $search->reopen_count + 1]);
+            $search->update(['status' => 'ongoing', 'completed_at' => null, 'completed_by' => null, 'reopen_count' => $search->reopen_count + 1]
+                + ($search->billing_status === 'invoiced' ? ['billing_status' => 'reopened_after_invoice'] : []));
             $search->log('reopened', $staff, $reason ?? 'Findings changed');
             $this->notifier->reportReopened($search->order, $search->product->name);
         }
@@ -247,7 +249,8 @@ class CaseProcessing
     private function reopenOrderIfCompleted(Order $order, StaffUser $staff, string $reason): void
     {
         if ($order->status === 'completed') {
-            $order->forceFill(['completed_at' => null, 'reopen_count' => $order->reopen_count + 1])->save();
+            $order->forceFill(['completed_at' => null, 'reopen_count' => $order->reopen_count + 1]
+                + ($order->bundle_billing_status === 'invoiced' ? ['bundle_billing_status' => 'reopened_after_invoice'] : []))->save();
             $order->transitionTo('ongoing', 'Reopened: '.$reason, $staff);
         }
     }

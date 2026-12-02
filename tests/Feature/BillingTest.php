@@ -1,0 +1,241 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Bundle;
+use App\Models\ClientUser;
+use App\Models\Invoice;
+use App\Models\Order;
+use App\Models\OrderSearch;
+use App\Models\Product;
+use App\Models\StaffUser;
+use App\Notifications\PlatformNotification;
+use App\Services\Billing;
+use App\Services\CaseProcessing;
+use App\Services\OrderPlacement;
+use Database\Seeders\ConsentDocumentSeeder;
+use Database\Seeders\DefaultFormTemplateSeeder;
+use Database\Seeders\ProductCatalogSeeder;
+use Illuminate\Support\Facades\Notification;
+use Tests\TestCase;
+
+class BillingTest extends TestCase
+{
+    private ClientUser $client;
+
+    private StaffUser $staff;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed([ConsentDocumentSeeder::class, ProductCatalogSeeder::class, DefaultFormTemplateSeeder::class]);
+        Notification::fake();
+        Product::where('legacy_id', 5)->update(['standard_price' => 10]);  // OIG
+        Product::where('legacy_id', 8)->update(['standard_price' => 12]);  // OFAC
+        Product::where('legacy_id', 18)->update(['standard_price' => 25]); // County criminal
+        $this->client = ClientUser::factory()->create();
+        $this->client->assignRole('Client Administrator');
+        $this->staff = $this->signInStaff();
+    }
+
+    private function product(int $legacy): Product
+    {
+        return Product::where('legacy_id', $legacy)->firstOrFail();
+    }
+
+    /** A case whose searches are all completed. */
+    private function completedCase(array $legacy = [5, 18], ?Bundle $bundle = null): Order
+    {
+        $order = app(OrderPlacement::class)->place($this->client->company, $this->client, ['first_name' => 'Jamie', 'last_name' => 'Rivera', 'email' => 'j@example.com'],
+            collect($legacy)->map(fn ($l) => $this->product($l)->id)->all(), $bundle, 'applicant');
+        $order->forceFill(['requested_at' => now(), 'submitted_at' => now()])->save();
+        $order->transitionTo('requested');
+        $processing = app(CaseProcessing::class);
+        $processing->moveToOngoing($order->fresh(), $this->staff);
+        foreach ($order->searches()->get() as $search) {
+            $processing->saveResult($search, null, ['record_found' => 'no'], true, $this->staff);
+        }
+
+        return $order->fresh();
+    }
+
+    public function test_full_cycle_draft_review_issue_and_lock(): void
+    {
+        $order = $this->completedCase();
+        $county = $order->searches()->where('product_id', $this->product(18)->id)->first();
+        $county->update(['third_party_fee' => '7.50', 'third_party_note' => 'Court fee']);
+
+        // Price changes after the order never change what is billed (BL-02).
+        $this->product(5)->update(['standard_price' => 99]);
+
+        $this->get('/ops/billing/unbilled?until='.today()->format('m/d/Y'))->assertOk()->assertSee($this->client->company->name)->assertSee('$42.50');
+        $this->post('/ops/billing/drafts', ['companies' => [$this->client->company_id], 'from' => today()->startOfMonth()->toDateString(), 'until' => today()->toDateString()])->assertRedirect();
+
+        $invoice = Invoice::firstOrFail();
+        $this->assertSame('draft', $invoice->status);
+        $this->assertSame('42.50', $invoice->total);
+        $this->assertSame(['draft'], $order->searches()->pluck('billing_status')->unique()->values()->all());
+
+        // Quantity override on a draft line needs a reason (BL-11).
+        $line = $invoice->lines()->where('order_search_id', $county->id)->where('kind', 'search')->first();
+        $this->put("/ops/billing/invoices/{$invoice->id}/lines/{$line->id}", ['quantity' => 3, 'unit_price' => '25.00'])->assertSessionHasErrors('reason');
+        $this->put("/ops/billing/invoices/{$invoice->id}/lines/{$line->id}", ['quantity' => 3, 'unit_price' => '25.00', 'reason' => 'Three counties searched'])->assertSessionHas('status');
+        $this->post("/ops/billing/invoices/{$invoice->id}/adjustments", ['description' => 'Loyalty discount', 'amount' => '-5', 'reason' => 'Agreed with client']);
+        $this->assertSame('87.50', $invoice->fresh()->total); // 10 + 75 + 7.50 - 5
+
+        $this->get("/ops/billing/invoices/{$invoice->id}")->assertOk();
+        $this->get("/ops/billing/invoices/{$invoice->id}/pdf")->assertOk()->assertHeader('content-type', 'application/pdf');
+
+        $this->post("/ops/billing/invoices/{$invoice->id}/issue")->assertSessionHas('status');
+        $invoice->refresh();
+        $this->assertSame('INV-'.now()->year.'-0001', $invoice->number);
+        $this->assertSame('issued', $invoice->status);
+        $this->assertSame(['invoiced'], $order->searches()->pluck('billing_status')->unique()->values()->all());
+        Notification::assertSentTo($this->client, PlatformNotification::class, fn ($n) => $n->event === 'invoice_issued' && str_contains($n->subject, $invoice->number));
+
+        // Issued invoices are locked (BL-13).
+        $this->put("/ops/billing/invoices/{$invoice->id}/lines/{$line->id}", ['quantity' => 1, 'unit_price' => '1', 'reason' => 'Try to change'])->assertSessionHas('warning');
+        $this->assertSame('87.50', $invoice->fresh()->total);
+
+        // Nothing left to bill; the next invoice gets the next number.
+        $this->assertSame(0, app(Billing::class)->unbilledTotal($this->client->company));
+        $this->completedCase([8]);
+        $this->post('/ops/billing/drafts', ['companies' => [$this->client->company_id], 'from' => today()->toDateString(), 'until' => today()->toDateString()]);
+        $second = Invoice::where('status', 'draft')->firstOrFail();
+        $this->post("/ops/billing/invoices/{$second->id}/issue");
+        $this->assertSame('INV-'.now()->year.'-0002', $second->fresh()->number);
+    }
+
+    public function test_removing_a_line_or_discarding_a_draft_returns_work_to_unbilled(): void
+    {
+        $order = $this->completedCase([5, 8]);
+        $invoice = app(Billing::class)->createDraft($this->client->company, today()->toImmutable(), today()->toImmutable(), $this->staff);
+        $line = $invoice->lines()->first();
+
+        $this->delete("/ops/billing/invoices/{$invoice->id}/lines/{$line->id}")->assertSessionHas('status');
+        $this->assertSame('unbilled', OrderSearch::find($line->order_search_id)->billing_status);
+
+        $this->delete("/ops/billing/invoices/{$invoice->id}")->assertRedirect();
+        $this->assertSoftDeleted($invoice);
+        $this->assertSame(['unbilled'], $order->searches()->pluck('billing_status')->unique()->values()->all());
+    }
+
+    public function test_fixed_price_package_is_billed_as_one_line(): void
+    {
+        $bundle = $this->client->company->bundles()->create(['name' => 'Healthcare pack', 'bundle_price' => '30.00']);
+        $bundle->products()->sync([$this->product(5)->id, $this->product(8)->id]);
+        $order = $this->completedCase([5, 8], $bundle);
+
+        $this->assertSame('30.00', $order->bundle_price);
+        $invoice = app(Billing::class)->createDraft($this->client->company, today()->toImmutable(), today()->toImmutable(), $this->staff);
+        $this->assertSame(['package'], $invoice->lines()->pluck('kind')->all());
+        $this->assertSame('30.00', $invoice->fresh()->total);
+    }
+
+    public function test_reopened_invoiced_work_is_flagged_and_can_be_billed_again(): void
+    {
+        $order = $this->completedCase([5]);
+        $billing = app(Billing::class);
+        $first = $billing->createDraft($this->client->company, today()->toImmutable(), today()->toImmutable(), $this->staff);
+        $billing->issue($first, $this->staff);
+        $search = $order->searches()->first();
+
+        app(CaseProcessing::class)->reopenSearch($search, $this->staff, 'Client asked for a re-check');
+        $this->assertSame('reopened_after_invoice', $search->fresh()->billing_status);
+        $this->get('/ops/billing/review')->assertOk()->assertSee($first->number);
+
+        // Not completed yet: cannot bill again.
+        $this->post("/ops/billing/review/{$search->id}", ['decision' => 'rebill', 'reason' => 'Extra work'])->assertSessionHas('warning');
+
+        app(CaseProcessing::class)->saveResult($search->fresh(), null, ['record_found' => 'no'], true, $this->staff);
+        $this->post("/ops/billing/review/{$search->id}", ['decision' => 'rebill', 'reason' => 'Extra work'])->assertRedirect();
+        $rebill = Invoice::where('status', 'draft')->firstOrFail();
+        $this->assertTrue($rebill->lines()->first()->is_rebill);
+        $this->assertStringStartsWith('Re-check:', $rebill->lines()->first()->description);
+    }
+
+    public function test_quantity_and_price_overrides_on_a_search_need_a_reason_and_stop_once_invoiced(): void
+    {
+        $order = $this->completedCase([18]);
+        $search = $order->searches()->first();
+        $url = "/ops/cases/{$order->uuid}/searches/{$search->id}/billing";
+
+        $this->put($url, ['quantity' => 2, 'unit_price' => '20.00'])->assertSessionHasErrors('reason');
+        $this->put($url, ['quantity' => 2, 'unit_price' => '20.00', 'reason' => 'Two counties'])->assertSessionHas('status');
+        $this->assertSame(4000, app(Billing::class)->unbilledTotal($this->client->company));
+
+        app(Billing::class)->createDraft($this->client->company, today()->toImmutable(), today()->toImmutable(), $this->staff);
+        $this->put($url, ['quantity' => 5, 'unit_price' => '20.00', 'reason' => 'More counties'])->assertSessionHas('warning');
+    }
+
+    public function test_payments_credit_notes_ageing_and_overdue_reminder(): void
+    {
+        $this->completedCase([5, 18]); // 35.00
+        $billing = app(Billing::class);
+        $invoice = $billing->issue($billing->createDraft($this->client->company, today()->toImmutable(), today()->toImmutable(), $this->staff), $this->staff);
+
+        $this->post("/ops/billing/invoices/{$invoice->id}/payments", ['amount' => '50', 'paid_on' => today()->format('m/d/Y'), 'method' => 'ach'])->assertSessionHasErrors('amount');
+        $this->post("/ops/billing/invoices/{$invoice->id}/payments", ['amount' => '20', 'paid_on' => today()->format('m/d/Y'), 'method' => 'check', 'reference' => '1042'])->assertSessionHas('status');
+        $this->assertSame('partially_paid', $invoice->fresh()->status);
+        $this->assertSame('15.00', $invoice->fresh()->balance());
+
+        // Overdue: one reminder only.
+        $this->travel(40)->days();
+        $this->assertTrue($invoice->fresh()->isOverdue());
+        $this->assertSame(1500, $billing->ageing()->first()['buckets']['1_30']);
+        $this->artisan('dae:invoice-reminders');
+        $this->artisan('dae:invoice-reminders');
+        $this->assertCount(1, Notification::sent($this->client, PlatformNotification::class, fn ($n) => $n->event === 'invoice_overdue'));
+        $this->assertCount(1, Notification::sent($this->client, PlatformNotification::class, fn ($n) => $n->event === 'invoice_issued'));
+
+        // A credit note for the rest settles it.
+        $this->post("/ops/billing/invoices/{$invoice->id}/credit", ['amount' => '15', 'reason' => 'Goodwill credit'])->assertRedirect();
+        $credit = Invoice::where('type', 'credit_note')->firstOrFail();
+        $this->post("/ops/billing/invoices/{$credit->id}/issue");
+        $this->assertSame('CN-'.now()->year.'-0001', $credit->fresh()->number);
+        $this->assertSame('paid', $invoice->fresh()->status);
+        $this->assertSame('0.00', $invoice->fresh()->balance());
+        $this->get('/ops/billing')->assertOk();
+    }
+
+    public function test_clients_see_only_their_issued_invoices(): void
+    {
+        $this->completedCase([5]);
+        $billing = app(Billing::class);
+        $issued = $billing->issue($billing->createDraft($this->client->company, today()->toImmutable(), today()->toImmutable(), $this->staff), $this->staff);
+        $this->completedCase([8]);
+        $draft = $billing->createDraft($this->client->company, today()->toImmutable(), today()->toImmutable(), $this->staff);
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($this->client, 'client');
+        $this->get('/portal/invoices')->assertOk()->assertSee($issued->number)->assertDontSee('Draft');
+        $this->get("/portal/invoices/{$issued->id}")->assertOk()->assertSee('OIG exclusion list');
+        $this->get("/portal/invoices/{$draft->id}")->assertNotFound();
+        $this->get("/portal/invoices/{$issued->id}/pdf")->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->get('/portal/invoices/statement')->assertOk();
+
+        $other = ClientUser::factory()->create();
+        $other->assignRole('Client Administrator');
+        $this->actingAs($other, 'client')->get("/portal/invoices/{$issued->id}")->assertNotFound();
+
+        $manager = ClientUser::factory()->for($this->client->company)->create();
+        $manager->assignRole('Client Manager');
+        $this->actingAs($manager, 'client')->get('/portal/invoices')->assertForbidden();
+    }
+
+    public function test_billing_permissions(): void
+    {
+        $this->signInStaff('Operations');
+        $this->get('/ops/billing')->assertForbidden();
+
+        $this->signInStaff('Billing');
+        $this->get('/ops/billing')->assertOk();
+        $this->get('/ops/billing/settings')->assertOk();
+        $this->put('/ops/billing/settings', ['business_name' => 'Data@Ease LLC', 'invoice_prefix' => 'DAE', 'credit_prefix' => 'DCN', 'payment_terms_days' => 15, 'tax_rate' => 0, 'reason' => 'Set up billing'])->assertRedirect();
+        $this->assertSame('DAE', Billing::profile()['invoice_prefix']);
+
+        $this->signInStaff('Read-only');
+        $this->get('/ops/billing/invoices')->assertOk();
+        $this->post('/ops/billing/drafts', ['companies' => [1], 'from' => '2026-01-01', 'until' => '2026-01-31'])->assertForbidden();
+    }
+}

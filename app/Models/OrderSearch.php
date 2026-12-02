@@ -14,12 +14,12 @@ class OrderSearch extends Model
 {
     use Auditable, SoftDeletes;
 
-    protected $fillable = ['order_id', 'product_id', 'status', 'record_found', 'quantity', 'unit_price', 'third_party_fee', 'third_party_note',
+    protected $fillable = ['in_package', 'order_id', 'product_id', 'status', 'record_found', 'quantity', 'unit_price', 'third_party_fee', 'third_party_note',
         'assigned_to', 'started_at', 'completed_at', 'completed_by', 'reopen_count', 'billing_status'];
 
     protected function casts(): array
     {
-        return ['unit_price' => 'decimal:2', 'third_party_fee' => 'decimal:2', 'quantity' => 'integer', 'record_found' => 'boolean',
+        return ['unit_price' => 'decimal:2', 'third_party_fee' => 'decimal:2', 'quantity' => 'integer', 'in_package' => 'boolean', 'record_found' => 'boolean',
             'started_at' => 'datetime', 'completed_at' => 'datetime', 'reopen_count' => 'integer'];
     }
 

@@ -75,6 +75,20 @@ return [
             'body' => '{client} sent a message about {applicant} (order {reference}).',
             'action' => 'Open the case',
         ],
+        'invoice_issued' => [
+            'label' => 'Invoice issued', 'audience' => 'client', 'company' => null, 'permission' => 'invoices.view',
+            'description' => 'A new invoice is available in the Client Portal.',
+            'subject' => 'Invoice {number} from Data@Ease',
+            'body' => 'Invoice {number} for {amount} is available in the Client Portal. It is due on {due}.',
+            'action' => 'View the invoice',
+        ],
+        'invoice_overdue' => [
+            'label' => 'Payment overdue', 'audience' => 'client', 'company' => null, 'permission' => 'invoices.view',
+            'description' => 'An invoice is past its due date and still has a balance.',
+            'subject' => 'Payment reminder: invoice {number}',
+            'body' => 'Our records show that invoice {number} was due on {due} and {amount} is still outstanding. If you have already paid, thank you and please ignore this message.',
+            'action' => 'View the invoice',
+        ],
         'due_digest' => [
             'label' => 'Daily due and overdue summary', 'audience' => 'staff',
             'description' => 'Each morning: cases assigned to you that are due soon or overdue (Operations leads get the whole list).',

@@ -52,8 +52,15 @@ class OrderPlacement
             if ($products->isEmpty()) {
                 throw new RuntimeException('Choose at least one available search.');
             }
+            // A package with a fixed price is billed as one line; its searches carry no price of their own.
+            $packaged = $bundle && $bundle->bundle_price !== null ? $bundle->products()->pluck('products.id')->all() : [];
+            if ($packaged) {
+                $order->forceFill(['bundle_price' => $bundle->bundle_price, 'bundle_billing_status' => 'unbilled'])->saveQuietly();
+            }
             foreach ($products as $product) {
-                $order->searches()->create(['product_id' => $product->id, 'status' => 'requested', 'unit_price' => $product->priceFor($company)]);
+                $inPackage = in_array($product->id, $packaged, true);
+                $order->searches()->create(['product_id' => $product->id, 'status' => 'requested', 'in_package' => $inPackage,
+                    'unit_price' => $inPackage ? 0 : $product->priceFor($company)]);
             }
 
             $order->statusHistory()->create(['from' => null, 'to' => 'invited', 'actor_type' => $createdBy->getMorphClass(), 'actor_id' => $createdBy->getKey(), 'reason' => 'Order placed']);

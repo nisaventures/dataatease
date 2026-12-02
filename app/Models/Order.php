@@ -25,13 +25,13 @@ class Order extends Model
     public const STATUSES = ['invited', 'requested', 'ongoing', 'completed', 'cancelled'];
 
     protected $fillable = [
-        'company_id', 'applicant_id', 'status', 'fill_mode', 'assigned_to', 'form_template_version_id', 'bundle_id',
+        'bundle_price', 'bundle_billing_status', 'company_id', 'applicant_id', 'status', 'fill_mode', 'assigned_to', 'form_template_version_id', 'bundle_id',
         'client_reference', 'instructions', 'submitted_at', 'requested_at', 'ongoing_at', 'completed_at', 'reopen_count',
     ];
 
     protected function casts(): array
     {
-        return ['submitted_at' => 'datetime', 'requested_at' => 'datetime', 'ongoing_at' => 'datetime', 'completed_at' => 'datetime', 'reopen_count' => 'integer'];
+        return ['submitted_at' => 'datetime', 'requested_at' => 'datetime', 'ongoing_at' => 'datetime', 'completed_at' => 'datetime', 'reopen_count' => 'integer', 'bundle_price' => 'decimal:2'];
     }
 
     public function assignee(): BelongsTo

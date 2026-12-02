@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\ApplicantInvitation;
 use App\Models\ClientUser;
 use App\Models\Company;
+use App\Models\Invoice;
 use App\Models\NotificationTemplate;
 use App\Models\Order;
 use App\Models\OrderSearch;
@@ -12,6 +13,7 @@ use App\Models\StaffUser;
 use App\Models\SystemSetting;
 use App\Notifications\PlatformNotification;
 use App\Support\Audit;
+use App\Support\Money;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
 use Throwable;
@@ -58,6 +60,37 @@ class Notifier
     public function messageToStaff(Order $order): void
     {
         $this->toStaff('message_to_staff', $order);
+    }
+
+    public function invoiceIssued(Invoice $invoice): void
+    {
+        $this->toBilling('invoice_issued', $invoice);
+    }
+
+    public function invoiceOverdue(Invoice $invoice): bool
+    {
+        return $this->toBilling('invoice_overdue', $invoice);
+    }
+
+    /** Invoice emails go to client users who can see invoices, and to the company's main email address. */
+    private function toBilling(string $event, Invoice $invoice): bool
+    {
+        $company = $invoice->company;
+        $vars = ['number' => $invoice->number, 'amount' => Money::format($event === 'invoice_overdue' ? $invoice->balance() : $invoice->total, $invoice->currency),
+            'due' => $invoice->due_date?->appDate() ?? '', 'client' => $company->name];
+        [$subject, $body, $action] = $this->render($event, $company, $vars);
+        $notification = new PlatformNotification($event, $subject, $body, $action, route('portal.invoices.show', $invoice));
+
+        $ok = true;
+        $users = $company->users()->where('is_active', true)->get()->filter(fn (ClientUser $u) => $u->can('invoices.view'));
+        foreach ($users as $user) {
+            $ok = $this->deliver(fn () => $user->notify($notification), null, $event) && $ok;
+        }
+        if ($company->email && ! $users->contains(fn ($u) => strcasecmp($u->email, $company->email) === 0)) {
+            $ok = $this->deliver(fn () => Notification::route('mail', $company->email)->notify($notification), null, $event) && $ok;
+        }
+
+        return $ok;
     }
 
     public function applicantReminder(ApplicantInvitation $invitation, string $token): bool

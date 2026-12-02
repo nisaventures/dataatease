@@ -138,6 +138,30 @@
                 </form>
             </section>
 
+            <section class="card">
+                <div class="card-header"><h3>Billing</h3><span class="badge no-dot">{{ \App\Services\Billing::STATUS_LABELS[$search->billing_status] ?? $search->billing_status }}</span></div>
+                <div class="card-body small">
+                    @if ($search->in_package)<p class="mt-0">Billed through the package price on this order.</p>@endif
+                    @can('pricing.manage')
+                        <form method="POST" action="{{ route('ops.cases.search.billing', [$order, $search->id]) }}">
+                            @csrf @method('PUT')
+                            <fieldset @disabled(in_array($search->billing_status, ['draft', 'invoiced'], true))>
+                                <div class="grid grid-2">
+                                    <x-field name="quantity" label="Quantity" type="number" min="1" max="999" :value="$search->quantity" id="bill-qty" hint="E.g. counties searched." />
+                                    <x-field name="unit_price" label="Price ({{ config('screening.currency') }})" type="number" step="0.01" min="0" :value="$search->unit_price" id="bill-price" hint="Fixed when ordered." />
+                                </div>
+                                <label class="check mb-2"><input type="hidden" name="no_charge" value="0"><input type="checkbox" name="no_charge" value="1" @checked($search->billing_status === 'no_charge')> No charge for this search</label>
+                                <x-field name="reason" label="Reason" id="bill-reason" required />
+                                <button type="submit" class="btn btn-sm">Save billing</button>
+                            </fieldset>
+                            @if (in_array($search->billing_status, ['draft', 'invoiced'], true))<p class="muted mb-0 mt-1">Already on an invoice: change the draft line, or use a credit note.</p>@endif
+                        </form>
+                    @else
+                        <p class="mb-0">{{ $search->quantity }} × {{ \App\Support\Money::format($search->unit_price) }}</p>
+                    @endcan
+                </div>
+            </section>
+
             @can('reports.upload')
                 <section class="card">
                     <div class="card-header"><h3>Report PDF upload</h3></div>

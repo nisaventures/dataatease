@@ -10,6 +10,7 @@
         </div>
         @can('clients.impersonate-view')
             <div class="page-actions">
+                @can('billing.view')<a href="{{ route('ops.billing.invoices', ['client' => $company->id]) }}" class="btn"><x-icon name="receipt" /> Invoices</a>@endcan
                 <a href="{{ route('ops.clients.preview', $company) }}" class="btn" target="_blank" rel="noopener"><x-icon name="eye" /> View as client</a>
             </div>
         @endcan

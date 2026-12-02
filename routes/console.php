@@ -17,3 +17,6 @@ Schedule::command('dae:send-reminders')->hourlyAt(17)->withoutOverlapping();
 
 // Morning summary of due-soon and overdue cases for staff (Atlanta time, weekdays).
 Schedule::command('dae:due-digest')->weekdays()->dailyAt(config('notifications.digest_time'))->timezone('America/New_York')->withoutOverlapping();
+
+// One reminder for each invoice that becomes overdue (weekdays, Atlanta time).
+Schedule::command('dae:invoice-reminders')->weekdays()->dailyAt('09:10')->timezone('America/New_York')->withoutOverlapping();

@@ -13,10 +13,11 @@
                     <thead><tr><th>Event</th><th>Which {{ $area === 'ops' ? 'cases' : 'orders' }}</th><th class="text-center">Email</th><th class="text-center">In the app</th></tr></thead>
                     <tbody>
                     @foreach ($events as $key => $event)
+                        @continue(isset($event['permission']) && ! $user->can($event['permission']))
                         @php
                             $switch = $event['company'] ?? null;
                             $offForCompany = $company && $switch && ! $company->setting($switch);
-                            $scopeChoice = ! in_array($key, ['message_to_client'], true);
+                            $scopeChoice = ! in_array($key, ['message_to_client', 'invoice_issued', 'invoice_overdue'], true);
                             $defaultScope = $area === 'ops' && $key !== 'due_digest' ? 'all' : 'mine';
                         @endphp
                         <tr>

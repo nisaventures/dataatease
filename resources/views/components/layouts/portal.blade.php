@@ -8,7 +8,7 @@
         ['Dashboard', 'dashboard', 'portal.dashboard', null],
         $preview || $client->can('orders.create') ? ['New order', 'plus', 'portal.orders.create', null] : null,
         ['Orders', 'folder', 'portal.orders.index', null],
-        ['Invoices', 'receipt', null, 'Part 8'],
+        $preview || $client->can('invoices.view') ? ['Invoices', 'receipt', 'portal.invoices.index', null] : null,
         $preview || $client->can('users.manage') ? ['Team', 'users', 'portal.team.index', null] : null,
     ]);
 @endphp
@@ -33,7 +33,7 @@
     <nav class="topnav-links" aria-label="Main navigation">
         @foreach ($nav as [$label, $icon, $route, $soon])
             @if ($route)
-                <a href="{{ $preview ? '#main' : route($route) }}" class="nav-link" @if (request()->routeIs($route) || ($route === 'portal.orders.index' && request()->routeIs('portal.orders.show', 'portal.orders.bulk*'))) aria-current="page" @endif><x-icon :name="$icon" /> {{ $label }}</a>
+                <a href="{{ $preview ? '#main' : route($route) }}" class="nav-link" @if (request()->routeIs($route) || ($route === 'portal.invoices.index' && request()->routeIs('portal.invoices.*')) || ($route === 'portal.orders.index' && request()->routeIs('portal.orders.show', 'portal.orders.bulk*'))) aria-current="page" @endif><x-icon :name="$icon" /> {{ $label }}</a>
             @else
                 <span class="nav-link is-disabled" aria-disabled="true" title="Arrives in {{ $soon }}"><x-icon :name="$icon" /> {{ $label }}</span>
             @endif

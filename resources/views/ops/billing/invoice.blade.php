@@ -1,0 +1,158 @@
+@php use App\Support\Money; $manage = auth('staff')->user()->can('billing.manage'); @endphp
+<x-layouts.ops :title="$invoice->label()">
+    <div class="page-header">
+        <div>
+            <div class="breadcrumbs"><a href="{{ route('ops.billing.invoices') }}">Invoices</a> <span>/</span> <span>{{ $invoice->label() }}</span></div>
+            <h1>{{ $invoice->label() }}</h1>
+            <p class="row"><x-invoice-status :invoice="$invoice" /> <a href="{{ route('ops.clients.show', $invoice->company) }}">{{ $invoice->company->name }}</a>
+                @if ($invoice->creditFor) · credit for <a href="{{ route('ops.billing.invoice', $invoice->creditFor) }}">{{ $invoice->creditFor->number }}</a>@endif
+                @if ($invoice->period_start) · period {{ $invoice->period_start->appDate() }} – {{ $invoice->period_end?->appDate() }}@endif</p>
+        </div>
+        <div class="page-actions">
+            <a href="{{ route('ops.billing.invoice.pdf', $invoice) }}" class="btn"><x-icon name="download" /> PDF{{ $invoice->isDraft() ? ' preview' : '' }}</a>
+            @if ($invoice->isDraft() && $manage)
+                <form method="POST" action="{{ route('ops.billing.invoice.discard', $invoice) }}" data-confirm="Discard this draft? Its work returns to Ready to bill.">@csrf @method('DELETE')<button type="submit" class="btn btn-ghost"><x-icon name="trash" /> Discard draft</button></form>
+                <form method="POST" action="{{ route('ops.billing.invoice.issue', $invoice) }}" data-confirm="Issue this {{ $invoice->isCredit() ? 'credit note' : 'invoice' }}? It gets its number and can no longer be edited.{{ $invoice->isCredit() ? '' : ' The client is emailed.' }}">@csrf<button type="submit" class="btn btn-primary"><x-icon name="check" /> Issue</button></form>
+            @endif
+        </div>
+    </div>
+
+    @if ($invoice->isDraft())
+        <div class="alert alert-info"><x-icon name="info" /><span>Draft: review the lines, change quantities or prices (with a reason), add adjustments, then issue. The client cannot see drafts.</span></div>
+    @else
+        <div class="alert alert-info"><x-icon name="lock" /><span>Issued {{ $invoice->issued_at?->appDateTime() }}. Issued invoices are locked: correct them with a credit note or an adjustment on the next invoice.</span></div>
+    @endif
+
+    <div class="grid grid-3">
+        <div class="span-2 stack">
+            <div class="table-wrap">
+                <div class="table-scroll">
+                    <table class="table">
+                        <thead><tr><th>Description</th><th class="text-right">Qty</th><th class="text-right">Unit price</th><th class="text-right">Amount</th>@if ($invoice->isDraft() && $manage)<th></th>@endif</tr></thead>
+                        <tbody>
+                        @forelse ($invoice->lines as $line)
+                            <tr>
+                                <td>{{ $line->description }}@if ($line->is_rebill) <span class="badge badge-ongoing no-dot">Re-check</span>@endif<span class="cell-sub">{{ ucfirst($line->kind) }}@if ($line->search && $line->order) · <a href="{{ route('ops.cases.search', [$line->order, $line->search->id]) }}">open search</a>@endif</span></td>
+                                <td class="text-right num">{{ rtrim(rtrim($line->quantity, '0'), '.') }}</td>
+                                <td class="text-right num">{{ Money::format($line->unit_price) }}</td>
+                                <td class="text-right num">{{ Money::format($line->amount) }}</td>
+                                @if ($invoice->isDraft() && $manage)
+                                    <td class="text-right nowrap">
+                                        <button type="button" class="btn btn-sm btn-ghost btn-icon" data-modal-open="line-{{ $line->id }}" aria-label="Edit line"><x-icon name="pencil" /></button>
+                                        <form method="POST" action="{{ route('ops.billing.invoice.line.remove', [$invoice, $line]) }}" class="inline-form" data-confirm="Remove this line? Its work returns to Ready to bill.">@csrf @method('DELETE')<button type="submit" class="btn btn-sm btn-ghost btn-icon" aria-label="Remove line"><x-icon name="trash" /></button></form>
+                                    </td>
+                                @endif
+                            </tr>
+                        @empty
+                            <tr><td colspan="5"><div class="empty"><p>No lines.</p></div></td></tr>
+                        @endforelse
+                        </tbody>
+                        <tfoot class="totals">
+                            <tr><td colspan="3" class="text-right">Subtotal</td><td class="text-right num">{{ Money::format($invoice->subtotal) }}</td>@if ($invoice->isDraft() && $manage)<td></td>@endif</tr>
+                            @if ((float) $invoice->tax_rate)<tr><td colspan="3" class="text-right">Tax ({{ rtrim(rtrim($invoice->tax_rate, '0'), '.') }}%)</td><td class="text-right num">{{ Money::format($invoice->tax) }}</td>@if ($invoice->isDraft() && $manage)<td></td>@endif</tr>@endif
+                            <tr class="grand"><td colspan="3" class="text-right">Total</td><td class="text-right num">{{ Money::format($invoice->total) }}</td>@if ($invoice->isDraft() && $manage)<td></td>@endif</tr>
+                            @if (! $invoice->isDraft() && ! $invoice->isCredit())<tr><td colspan="3" class="text-right">Balance due</td><td class="text-right num"><strong>{{ Money::format($invoice->balance()) }}</strong></td></tr>@endif
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+            @if ($invoice->isDraft() && $manage)
+                <form method="POST" action="{{ route('ops.billing.invoice.adjustment', $invoice) }}" class="card">
+                    @csrf
+                    <div class="card-header"><h3>Add an adjustment</h3><span class="small muted">Use a negative amount for a discount</span></div>
+                    <div class="card-body"><div class="grid grid-3">
+                        <x-field name="description" label="Description" required />
+                        <x-field name="amount" label="Amount" type="number" step="0.01" required />
+                        <x-field name="reason" label="Reason" required id="adj-reason" />
+                    </div></div>
+                    <div class="card-footer text-right"><button type="submit" class="btn"><x-icon name="plus" /> Add</button></div>
+                </form>
+                <form method="POST" action="{{ route('ops.billing.invoice.update', $invoice) }}" class="card">
+                    @csrf @method('PUT')
+                    <div class="card-body"><div class="grid grid-2">
+                        <x-field name="notes" label="Note on the invoice" type="textarea" rows="2" :value="$invoice->notes" />
+                        <x-field name="tax_rate" label="Tax rate (%)" type="number" step="0.01" min="0" max="50" :value="$invoice->tax_rate" required />
+                    </div></div>
+                    <div class="card-footer text-right"><button type="submit" class="btn">Save</button></div>
+                </form>
+            @endif
+        </div>
+
+        <div class="stack">
+            @if (! $invoice->isDraft() && ! $invoice->isCredit())
+                <section class="card">
+                    <div class="card-header"><h3>Payments</h3></div>
+                    <div class="card-body">
+                        <ul class="attribution">
+                            @forelse ($invoice->payments as $p)
+                                <li><span><strong>{{ Money::format($p->amount) }}</strong> · {{ \App\Models\Payment::METHODS[$p->method] ?? $p->method }}@if ($p->reference) · {{ $p->reference }}@endif</span><span class="xsmall muted">{{ $p->paid_on->appDate() }} · recorded by {{ $p->recorder?->name }}</span></li>
+                            @empty
+                                <li class="muted">No payments yet.</li>
+                            @endforelse
+                            @foreach ($invoice->creditNotes->where('status', '!=', 'draft') as $cn)
+                                <li><span><strong>{{ Money::format($cn->total) }}</strong> · credit note <a href="{{ route('ops.billing.invoice', $cn) }}">{{ $cn->number }}</a></span></li>
+                            @endforeach
+                        </ul>
+                        @if ($manage && in_array($invoice->status, ['issued', 'partially_paid'], true))
+                            <form method="POST" action="{{ route('ops.billing.invoice.payment', $invoice) }}" class="mt-2">
+                                @csrf
+                                <div class="grid grid-2">
+                                    <x-field name="amount" label="Amount" type="number" step="0.01" min="0.01" :value="$invoice->balance()" required />
+                                    <x-field name="paid_on" label="Received on" type="date" :value="today()->toDateString()" required />
+                                </div>
+                                <x-field name="method" label="Method" type="select">@foreach (\App\Models\Payment::METHODS as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</x-field>
+                                <x-field name="reference" label="Reference (check or transfer number)" />
+                                <button type="submit" class="btn btn-sm btn-primary"><x-icon name="check" /> Record payment</button>
+                            </form>
+                        @endif
+                    </div>
+                </section>
+                @if ($manage)
+                    <details class="card details-card">
+                        <summary>Credit note <span class="small muted">to correct this invoice</span></summary>
+                        <form method="POST" action="{{ route('ops.billing.invoice.credit', $invoice) }}" class="card-body">
+                            @csrf
+                            <p class="small mt-0">Tick the lines to credit, or enter an amount.</p>
+                            <div class="stack">
+                                @foreach ($invoice->lines as $line)<label class="check"><input type="checkbox" name="lines[]" value="{{ $line->id }}"> {{ \Illuminate\Support\Str::limit($line->description, 60) }} ({{ Money::format($line->amount) }})</label>@endforeach
+                            </div>
+                            <x-field name="amount" label="Or an amount" type="number" step="0.01" min="0" id="credit-amount" />
+                            <x-field name="reason" label="Reason" required id="credit-reason" />
+                            <button type="submit" class="btn btn-sm">Create draft credit note</button>
+                        </form>
+                    </details>
+                @endif
+            @endif
+            <section class="card">
+                <div class="card-body small">
+                    <dl class="kv">
+                        <dt>Issue date</dt><dd>{{ $invoice->issue_date?->appDate() ?? 'On issue' }}</dd>
+                        <dt>Due date</dt><dd>{{ $invoice->due_date?->appDate() ?? 'On issue' }}</dd>
+                        @if ($invoice->notes)<dt>Note</dt><dd>{{ $invoice->notes }}</dd>@endif
+                    </dl>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    @if ($invoice->isDraft() && $manage)
+        @foreach ($invoice->lines as $line)
+            <dialog class="modal" id="line-{{ $line->id }}" aria-labelledby="line-{{ $line->id }}-title">
+                <form method="POST" action="{{ route('ops.billing.invoice.line.update', [$invoice, $line]) }}">
+                    @csrf @method('PUT')
+                    <div class="modal-header"><h3 id="line-{{ $line->id }}-title">Change line</h3><button type="button" class="btn btn-ghost btn-icon" data-modal-close aria-label="Close"><x-icon name="x" /></button></div>
+                    <div class="modal-body">
+                        <p class="small mt-0">{{ $line->description }}</p>
+                        <div class="grid grid-2">
+                            <x-field name="quantity" label="Quantity" type="number" step="1" min="0" :value="rtrim(rtrim($line->quantity, '0'), '.')" :id="'q-'.$line->id" required hint="For example the number of counties searched." />
+                            <x-field name="unit_price" label="Unit price" type="number" step="0.01" :value="$line->unit_price" :id="'p-'.$line->id" required />
+                        </div>
+                        <x-field name="reason" label="Reason" :id="'r-'.$line->id" required />
+                    </div>
+                    <div class="modal-footer"><button type="button" class="btn" data-modal-close>Cancel</button><button type="submit" class="btn btn-primary">Save</button></div>
+                </form>
+            </dialog>
+        @endforeach
+    @endif
+</x-layouts.ops>

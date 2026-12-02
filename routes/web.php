@@ -8,6 +8,7 @@ use App\Http\Controllers\LookupController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Ops;
 use App\Http\Controllers\Ops\Admin;
+use App\Http\Controllers\Ops\Billing;
 use App\Http\Controllers\Ops\Cases;
 use App\Http\Controllers\Ops\Catalogue;
 use App\Http\Controllers\Ops\Clients;
@@ -87,6 +88,7 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
                     Route::put('searches/{search}/assign', [Cases\SearchController::class, 'assign'])->whereNumber('search')->name('search.assign');
                     Route::put('searches/{search}/fee', [Cases\SearchController::class, 'fee'])->whereNumber('search')->name('search.fee');
                     Route::post('searches/{search}/attempts', [Cases\SearchController::class, 'attempt'])->whereNumber('search')->name('search.attempt');
+                    Route::put('searches/{search}/billing', [Cases\SearchController::class, 'billing'])->whereNumber('search')->middleware('permission:pricing.manage,staff')->name('search.billing');
                 });
                 Route::post('searches/{search}/results', [Cases\SearchController::class, 'save'])->whereNumber('search')->middleware('permission:results.enter,staff')->name('search.save');
                 Route::delete('searches/{search}/results/{result}', [Cases\SearchController::class, 'destroyResult'])->whereNumber(['search', 'result'])->middleware('permission:results.delete,staff')->name('search.result.destroy');
@@ -105,6 +107,31 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
                     Route::put('applicant/{section}', [Cases\ApplicantController::class, 'save'])->name('applicant.save');
                     Route::delete('applicant/{section}/{entry}', [Cases\ApplicantController::class, 'destroy'])->whereNumber('entry')->name('applicant.destroy');
                 });
+            });
+        });
+
+        // Billing (Part 8)
+        Route::prefix('billing')->name('billing.')->middleware('permission:billing.view,staff')->scopeBindings()->group(function () {
+            Route::get('/', [Billing\BillingController::class, 'overview'])->name('overview');
+            Route::get('unbilled', [Billing\BillingController::class, 'unbilled'])->name('unbilled');
+            Route::get('review', [Billing\BillingController::class, 'review'])->name('review');
+            Route::get('invoices', [Billing\BillingController::class, 'invoices'])->name('invoices');
+            Route::get('invoices/{invoice}', [Billing\BillingController::class, 'show'])->name('invoice');
+            Route::get('invoices/{invoice}/pdf', [Billing\BillingController::class, 'pdf'])->name('invoice.pdf');
+            Route::middleware('permission:billing.manage,staff')->group(function () {
+                Route::post('drafts', [Billing\BillingController::class, 'createDrafts'])->name('drafts');
+                Route::post('review/{search}', [Billing\BillingController::class, 'reviewDecision'])->name('review.decide');
+                Route::put('invoices/{invoice}', [Billing\BillingController::class, 'updateDraft'])->name('invoice.update');
+                Route::put('invoices/{invoice}/lines/{line}', [Billing\BillingController::class, 'updateLine'])->name('invoice.line.update');
+                Route::delete('invoices/{invoice}/lines/{line}', [Billing\BillingController::class, 'removeLine'])->name('invoice.line.remove');
+                Route::post('invoices/{invoice}/adjustments', [Billing\BillingController::class, 'addAdjustment'])->name('invoice.adjustment');
+                Route::post('invoices/{invoice}/issue', [Billing\BillingController::class, 'issue'])->name('invoice.issue');
+                Route::delete('invoices/{invoice}', [Billing\BillingController::class, 'discard'])->name('invoice.discard');
+                Route::post('invoices/{invoice}/credit', [Billing\BillingController::class, 'credit'])->name('invoice.credit');
+                Route::post('invoices/{invoice}/payments', [Billing\BillingController::class, 'payment'])->name('invoice.payment');
+                Route::delete('invoices/{invoice}/payments/{payment}', [Billing\BillingController::class, 'deletePayment'])->name('invoice.payment.delete');
+                Route::get('settings', [Billing\BillingController::class, 'settings'])->name('settings');
+                Route::put('settings', [Billing\BillingController::class, 'saveSettings'])->name('settings.save');
             });
         });
 
@@ -208,6 +235,14 @@ Route::prefix('portal')->name('portal.')->group(function () use ($authRoutes) {
 
     Route::middleware(['auth:client', 'account.usable:portal'])->group(function () {
         Route::get('/', [Portal\DashboardController::class, 'index'])->name('dashboard');
+
+        // Invoices (Part 8)
+        Route::middleware('permission:invoices.view,client')->group(function () {
+            Route::get('invoices', [Portal\InvoiceController::class, 'index'])->name('invoices.index');
+            Route::get('invoices/statement', [Portal\InvoiceController::class, 'statement'])->name('invoices.statement');
+            Route::get('invoices/{invoice}', [Portal\InvoiceController::class, 'show'])->whereNumber('invoice')->name('invoices.show');
+            Route::get('invoices/{invoice}/pdf', [Portal\InvoiceController::class, 'pdf'])->whereNumber('invoice')->name('invoices.pdf');
+        });
 
         // Team and company profile (Part 4)
         Route::middleware('permission:users.manage,client')->group(function () {
