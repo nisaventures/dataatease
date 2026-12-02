@@ -49,7 +49,7 @@
             </div>
         </section>
         <section class="card span-2">
-            <div class="card-header"><h3>Recent activity</h3></div>
+            <div class="card-header row-between"><h3>Recent activity</h3>@can('audit.view')<a href="{{ route('ops.activity.index') }}" class="small">Activity Explorer</a>@endcan</div>
             <div class="card-body">
                 <ul class="list">
                     @foreach ($activity as $log)

@@ -1,0 +1,62 @@
+<?php
+
+namespace App\Http\Controllers\Ops\Catalogue;
+
+use App\Http\Controllers\Controller;
+use App\Models\Product;
+use App\Models\ResultTemplate;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+/** Standard wording for common findings, inserted while entering results (Section 13). */
+class ResultTemplateController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $product = $request->integer('product') ?: null;
+
+        return view('ops.result-templates.index', [
+            'templates' => ResultTemplate::with('product')
+                ->when($product, fn ($q) => $q->where(fn ($w) => $w->where('product_id', $product)->orWhereNull('product_id')))
+                ->orderByRaw('product_id is not null')->orderBy('product_id')->orderBy('sort')->orderBy('title')->get(),
+            'products' => Product::orderBy('name')->get(['id', 'name']),
+            'product' => $product,
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        ResultTemplate::create($this->validated($request) + ['created_by' => $request->user('staff')->id]);
+
+        return back()->with('status', 'Wording added.');
+    }
+
+    public function update(Request $request, int $template): RedirectResponse
+    {
+        ResultTemplate::findOrFail($template)->update($this->validated($request));
+
+        return back()->with('status', 'Wording saved.');
+    }
+
+    public function destroy(int $template): RedirectResponse
+    {
+        ResultTemplate::findOrFail($template)->delete();
+
+        return back()->with('status', 'Wording deleted.');
+    }
+
+    private function validated(Request $request): array
+    {
+        $data = $request->validate([
+            'product_id' => ['nullable', 'integer', Rule::exists('products', 'id')],
+            'title' => ['required', 'string', 'max:80'],
+            'body' => ['required', 'string', 'max:5000'],
+            'sort' => ['nullable', 'integer', 'min:0', 'max:999'],
+            'is_active' => ['nullable', 'boolean'],
+        ]);
+
+        return ['product_id' => $data['product_id'] ?? null, 'title' => $data['title'], 'body' => $data['body'], 'sort' => $data['sort'] ?? 0, 'is_active' => $request->boolean('is_active')];
+    }
+}

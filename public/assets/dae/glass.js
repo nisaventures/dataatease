@@ -517,3 +517,75 @@ document.addEventListener('submit', function (e) {
   var opt = select && select.options[select.selectedIndex];
   if (opt) { form.action = opt.getAttribute('data-action'); }
 }, true);
+
+/* Insert standard result wording into the findings box at the cursor (Part 9). */
+document.addEventListener('change', function (e) {
+  var select = e.target.closest('[data-insert-wording]');
+  if (!select || !select.value) { return; }
+  var box = document.getElementById(select.getAttribute('data-insert-wording'));
+  if (box) {
+    var start = typeof box.selectionStart === 'number' ? box.selectionStart : box.value.length;
+    var end = typeof box.selectionEnd === 'number' ? box.selectionEnd : box.value.length;
+    var before = box.value.slice(0, start);
+    var text = (before && !/\s$/.test(before) ? '\n' : '') + select.value;
+    box.value = before + text + box.value.slice(end);
+    box.focus();
+    box.selectionStart = box.selectionEnd = start + text.length;
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  select.value = '';
+});
+
+/* Keyboard shortcuts in the Operations Console (Part 9). "?" lists them. */
+(function () {
+  var help = document.querySelector('[data-shortcuts-help]');
+  if (!help) { return; }
+  var pendingG = false, gTimer = null, current = -1;
+
+  function typing(el) {
+    return el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+  }
+  function rows() {
+    return Array.prototype.filter.call(document.querySelectorAll('main .table tbody tr'), function (tr) {
+      return tr.querySelector('a[href]') && tr.offsetParent !== null;
+    });
+  }
+  function highlight(i) {
+    var list = rows();
+    if (!list.length) { return; }
+    current = Math.max(0, Math.min(list.length - 1, i));
+    list.forEach(function (tr, n) { tr.classList.toggle('is-kbd-current', n === current); });
+    list[current].scrollIntoView({ block: 'nearest' });
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target) || document.querySelector('dialog[open]:not([data-shortcuts-help])')) { return; }
+    var key = e.key;
+
+    if (pendingG) {
+      pendingG = false;
+      clearTimeout(gTimer);
+      var link = document.querySelector('[data-hotkey="g ' + key.toLowerCase() + '"]');
+      if (link) { e.preventDefault(); window.location.href = link.href; }
+      return;
+    }
+    if (key === 'g') { pendingG = true; gTimer = setTimeout(function () { pendingG = false; }, 1200); return; }
+    if (key === '?') { e.preventDefault(); if (help.open) { help.close(); } else { help.showModal(); } return; }
+    if (key === '/') {
+      var search = document.querySelector('main input[type="search"]') || document.querySelector('.global-search input');
+      if (search) { e.preventDefault(); search.focus(); search.select(); }
+      return;
+    }
+    if (key === 'j' || key === 'ArrowDown' && current >= 0) { e.preventDefault(); highlight(current + 1); return; }
+    if (key === 'k' || key === 'ArrowUp' && current >= 0) { e.preventDefault(); highlight(current - 1); return; }
+    var list = rows();
+    if (current < 0 || !list[current]) { return; }
+    if (key === 'Enter' || key === 'o') {
+      e.preventDefault();
+      list[current].querySelector('a[href]').click();
+    } else if (key === 'x') {
+      var box = list[current].querySelector('input[type="checkbox"]');
+      if (box) { e.preventDefault(); box.click(); }
+    }
+  });
+})();

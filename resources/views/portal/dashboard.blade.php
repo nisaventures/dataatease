@@ -19,6 +19,28 @@
         @endforeach
     </div>
 
+    @php $showSpend = ! empty($portalPreview) || $user->can('invoices.view'); @endphp
+    <div class="grid {{ $showSpend ? 'grid-2' : '' }} mb-2">
+        <section class="card chart-card">
+            <div class="card-header"><h3>Orders by month</h3></div>
+            <div class="card-body">
+                <x-chart :rows="$pipeline" :bars="['placed' => 'Ordered', 'completed' => 'Reports ready']" summary="Orders placed and reports completed in each of the last six months." />
+            </div>
+        </section>
+        @if ($showSpend)
+            <section class="card chart-card">
+                <div class="card-header row-between"><h3>Spend</h3>@if (empty($portalPreview))<a href="{{ route('portal.invoices.index') }}" class="small">Invoices</a>@endif</div>
+                <div class="card-body">
+                    <div class="row-between mb-1">
+                        <div><div class="stat-label">Invoiced this year</div><div class="stat-value num">{{ \App\Support\Money::format(\App\Support\Money::decimal($spend['year'])) }}</div></div>
+                        <div class="text-right"><div class="stat-label">Open balance</div><div class="stat-value num {{ $spend['overdue'] ? 'text-danger' : '' }}">{{ \App\Support\Money::format(\App\Support\Money::decimal($spend['outstanding'])) }}</div>@if ($spend['overdue'])<div class="xsmall text-danger">{{ $spend['overdue'] }} overdue</div>@endif</div>
+                    </div>
+                    <x-chart :rows="$spend['months']" :bars="['invoiced' => 'Invoiced']" :money="true" summary="Amount invoiced in each of the last six months." />
+                </div>
+            </section>
+        @endif
+    </div>
+
     <div class="grid grid-3">
         <section class="card span-2">
             <div class="card-header"><h3>Recent orders</h3></div>

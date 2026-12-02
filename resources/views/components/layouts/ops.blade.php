@@ -14,12 +14,15 @@
         'Clients & catalogue' => [
             ['Clients', 'building', 'ops.clients.index', null, 'clients.view'],
             ['Products', 'box', 'ops.products.index', null, 'products.manage'],
+            ['Result wording', 'quote', 'ops.result-templates.index', null, 'products.manage'],
             ['Form builder', 'form', 'ops.forms.index', null, 'forms.manage'],
             ['Consent texts', 'shield', 'ops.consents.index', null, 'forms.manage'],
         ],
         'Finance & oversight' => [
             ['Billing', 'receipt', 'ops.billing.overview', null, 'billing.view'],
-            ['Activity Explorer', 'activity', null, 'Part 9'],
+            ['Insights', 'chart', 'ops.insights.overview', null, 'insights.view'],
+            ['Staff quality', 'trending', 'ops.insights.staff', null, 'insights.view'],
+            ['Activity Explorer', 'activity', 'ops.activity.index', null, 'audit.view'],
         ],
         'Administration' => [
             ['Staff & roles', 'users', 'ops.staff.index', null, 'staff.manage'],
@@ -30,6 +33,9 @@
             ['Design system', 'palette', 'ops.design-system', null],
         ],
     ];
+    $navRoutes = collect($nav)->flatten(1)->pluck(2)->filter();
+    // "g" then a letter jumps to a page (see the Keyboard shortcuts dialog).
+    $hotkeys = ['ops.dashboard' => 'd', 'ops.cases.index' => 'q', 'ops.clients.index' => 'c', 'ops.billing.overview' => 'b', 'ops.insights.overview' => 'i', 'ops.activity.index' => 'a', 'ops.notifications.index' => 'n'];
 @endphp
 <!doctype html>
 <html lang="en" data-theme="{{ $staff->theme === 'light' ? 'light' : 'dark' }}">
@@ -49,8 +55,12 @@
                     @continue($permission && ! $staff->can($permission))
                     @php if ($route && ! \Illuminate\Support\Facades\Route::has($route)) { [$route, $soon] = [null, 'Part 2']; } @endphp
                     @if ($route)
-                        @php $active = request()->routeIs($route) || ((str_ends_with($route, '.index') || str_ends_with($route, '.overview')) && request()->routeIs(\Illuminate\Support\Str::beforeLast($route, '.').'.*')); @endphp
-                        <a href="{{ route($route) }}" class="nav-link" @if ($active) aria-current="page" @endif title="{{ $label }}">
+                        @php
+                            // Exact match, or a page under this section, unless another menu item matches it more closely.
+                            $closer = $navRoutes->contains(fn ($r) => $r !== $route && (request()->routeIs($r) || request()->routeIs($r.'.*')));
+                            $active = request()->routeIs($route) || request()->routeIs($route.'.*') || (! $closer && (str_ends_with($route, '.index') || str_ends_with($route, '.overview')) && request()->routeIs(\Illuminate\Support\Str::beforeLast($route, '.').'.*'));
+                        @endphp
+                        <a href="{{ route($route) }}" class="nav-link" @if ($active) aria-current="page" @endif title="{{ $label }}" @isset($hotkeys[$route]) data-hotkey="g {{ $hotkeys[$route] }}" aria-keyshortcuts="G {{ strtoupper($hotkeys[$route]) }}" @endisset>
                             <x-icon :name="$icon" /><span class="nav-label">{{ $label }}</span>
                         </a>
                     @else
@@ -96,6 +106,7 @@
                     </div>
                     <div class="menu-sep"></div>
                     <a href="{{ route('ops.notifications.preferences') }}" class="menu-item" role="menuitem"><x-icon name="bell" /> My notifications</a>
+                    <button type="button" class="menu-item only-desktop" role="menuitem" data-modal-open="shortcuts-help"><x-icon name="keyboard" /> Keyboard shortcuts</button>
                     <div class="only-mobile menu-header row-between"><span class="small">Appearance</span>@include('partials.theme-switch')</div>
                     <form method="POST" action="{{ route('ops.logout') }}">
                         @csrf
@@ -114,6 +125,24 @@
             @endif
             {{ $slot }}
         </main>
+        <dialog class="modal" id="shortcuts-help" aria-labelledby="shortcuts-title" data-shortcuts-help>
+            <div class="modal-header"><h3 id="shortcuts-title">Keyboard shortcuts</h3><button type="button" class="btn btn-ghost btn-icon" data-modal-close aria-label="Close"><x-icon name="x" /></button></div>
+            <div class="modal-body">
+                <dl class="kbd-list">
+                    <dt><kbd class="kbd">/</kbd></dt><dd>Search on this page</dd>
+                    <dt><kbd class="kbd">j</kbd> <kbd class="kbd">k</kbd></dt><dd>Next / previous row in a list</dd>
+                    <dt><kbd class="kbd">Enter</kbd></dt><dd>Open the highlighted row</dd>
+                    <dt><kbd class="kbd">x</kbd></dt><dd>Select the highlighted row (bulk actions)</dd>
+                    <dt><kbd class="kbd">g</kbd> <kbd class="kbd">d</kbd></dt><dd>Dashboard</dd>
+                    <dt><kbd class="kbd">g</kbd> <kbd class="kbd">q</kbd></dt><dd>Work queues</dd>
+                    <dt><kbd class="kbd">g</kbd> <kbd class="kbd">c</kbd></dt><dd>Clients</dd>
+                    <dt><kbd class="kbd">g</kbd> <kbd class="kbd">b</kbd></dt><dd>Billing</dd>
+                    <dt><kbd class="kbd">g</kbd> <kbd class="kbd">i</kbd></dt><dd>Insights</dd>
+                    <dt><kbd class="kbd">g</kbd> <kbd class="kbd">a</kbd></dt><dd>Activity Explorer</dd>
+                    <dt><kbd class="kbd">?</kbd></dt><dd>Show this list</dd>
+                </dl>
+            </div>
+        </dialog>
     </div>
 </div>
 @include('partials.flash')

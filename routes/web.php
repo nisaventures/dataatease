@@ -15,6 +15,7 @@ use App\Http\Controllers\Ops\Clients;
 use App\Http\Controllers\Ops\Forms;
 use App\Http\Controllers\Portal;
 use App\Http\Controllers\PreferenceController;
+use App\Http\Controllers\SavedViewController;
 use Illuminate\Support\Facades\Route;
 
 // Works when the app is installed in a sub-folder (e.g. /data) as well as at the domain root.
@@ -135,6 +136,28 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
             });
         });
 
+        // Activity Explorer, management insights and staff quality (Part 9)
+        Route::middleware('permission:audit.view,staff')->group(function () {
+            Route::get('activity', [Ops\Insights\ActivityController::class, 'index'])->name('activity.index');
+            Route::get('activity/export', [Ops\Insights\ActivityController::class, 'export'])->name('activity.export');
+        });
+        Route::prefix('insights')->name('insights.')->middleware('permission:insights.view,staff')->group(function () {
+            Route::get('/', [Ops\Insights\InsightsController::class, 'overview'])->name('overview');
+            Route::get('export/{table}', [Ops\Insights\InsightsController::class, 'export'])->whereIn('table', ['clients', 'products', 'months'])->name('export');
+            Route::get('staff', [Ops\Insights\StaffQualityController::class, 'index'])->name('staff');
+            Route::get('staff/export', [Ops\Insights\StaffQualityController::class, 'export'])->name('staff.export');
+            Route::get('staff/{staff}', [Ops\Insights\StaffQualityController::class, 'show'])->whereNumber('staff')->name('staff.show');
+        });
+        Route::middleware('permission:products.manage,staff')->group(function () {
+            Route::get('result-templates', [Catalogue\ResultTemplateController::class, 'index'])->name('result-templates.index');
+            Route::post('result-templates', [Catalogue\ResultTemplateController::class, 'store'])->name('result-templates.store');
+            Route::put('result-templates/{template}', [Catalogue\ResultTemplateController::class, 'update'])->whereNumber('template')->name('result-templates.update');
+            Route::delete('result-templates/{template}', [Catalogue\ResultTemplateController::class, 'destroy'])->whereNumber('template')->name('result-templates.destroy');
+        });
+        Route::post('views', [SavedViewController::class, 'store'])->name('views.store');
+        Route::put('views/{view}/default', [SavedViewController::class, 'makeDefault'])->whereNumber('view')->name('views.default');
+        Route::delete('views/{view}', [SavedViewController::class, 'destroy'])->whereNumber('view')->name('views.destroy');
+
         // Staff, roles and holidays (Part 2)
         Route::middleware('permission:staff.manage,staff')->group(function () {
             Route::get('staff', [Admin\StaffController::class, 'index'])->name('staff.index');
@@ -237,6 +260,9 @@ Route::prefix('portal')->name('portal.')->group(function () use ($authRoutes) {
         Route::get('/', [Portal\DashboardController::class, 'index'])->name('dashboard');
 
         // Invoices (Part 8)
+        Route::post('views', [SavedViewController::class, 'store'])->name('views.store');
+        Route::put('views/{view}/default', [SavedViewController::class, 'makeDefault'])->whereNumber('view')->name('views.default');
+        Route::delete('views/{view}', [SavedViewController::class, 'destroy'])->whereNumber('view')->name('views.destroy');
         Route::middleware('permission:invoices.view,client')->group(function () {
             Route::get('invoices', [Portal\InvoiceController::class, 'index'])->name('invoices.index');
             Route::get('invoices/statement', [Portal\InvoiceController::class, 'statement'])->name('invoices.statement');

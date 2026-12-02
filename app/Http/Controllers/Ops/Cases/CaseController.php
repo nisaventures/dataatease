@@ -9,6 +9,7 @@ use App\Models\Company;
 use App\Models\Document;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\SavedView;
 use App\Models\StaffUser;
 use App\Services\CaseProcessing;
 use App\Services\Notifier;
@@ -36,8 +37,12 @@ class CaseController extends Controller
         return Order::where('uuid', $uuid)->with(['company', 'applicant', 'searches.product.requirements', 'assignee'])->firstOrFail();
     }
 
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
+        if ($redirect = SavedView::defaultRedirect($request, $request->user('staff'), 'cases')) {
+            return $redirect;
+        }
+
         $queue = array_key_exists($request->query('queue'), self::QUEUES) ? $request->query('queue') : 'requested';
         $me = $request->user('staff');
         $search = trim((string) $request->query('q'));

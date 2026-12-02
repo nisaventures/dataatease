@@ -9,6 +9,7 @@ use App\Models\StaffUser;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Request;
 
 /**
@@ -73,6 +74,7 @@ class Audit
             'auditable_type' => $model?->getMorphClass(),
             'auditable_id' => $model?->getKey(),
             'company_id' => $model && method_exists($model, 'auditCompanyId') ? $model->auditCompanyId() : null,
+            ...static::context($model),
             'old_values' => $old ?: null,
             'new_values' => $new ?: null,
             'reason' => $reason ?? static::$reason,
@@ -86,6 +88,46 @@ class Audit
     public static function event(string $event, ?Model $subject = null, array $data = [], ?string $reason = null, ?Model $actor = null): ?AuditLog
     {
         return static::record($event, $subject, [], $data, $reason, $actor);
+    }
+
+    /**
+     * The case a record belongs to (order, search, search type, applicant), so
+     * the Activity Explorer can filter by them.
+     *
+     * @return array{order_id: ?int, order_search_id: ?int, product_id: ?int, applicant_id: ?int}
+     */
+    public static function context(?Model $model): array
+    {
+        $ctx = ['order_id' => null, 'order_search_id' => null, 'product_id' => null, 'applicant_id' => null];
+        if (! $model) {
+            return $ctx;
+        }
+
+        $a = $model->getAttributes();
+        $key = $model->getKey();
+        match ($model->getMorphClass()) {
+            'order' => [$ctx['order_id'], $ctx['applicant_id']] = [$key, $a['applicant_id'] ?? null],
+            'order_search' => [$ctx['order_search_id'], $ctx['order_id'], $ctx['product_id']] = [$key, $a['order_id'] ?? null, $a['product_id'] ?? null],
+            'applicant' => $ctx['applicant_id'] = $key,
+            'product' => $ctx['product_id'] = $key,
+            'document' => match ($a['owner_type'] ?? null) {
+                'order' => $ctx['order_id'] = $a['owner_id'],
+                'order_search' => $ctx['order_search_id'] = $a['owner_id'],
+                default => null,
+            },
+            default => [$ctx['order_id'], $ctx['order_search_id']] = [$a['order_id'] ?? null, $a['order_search_id'] ?? null],
+        };
+
+        if ($ctx['order_search_id'] && (! $ctx['order_id'] || ! $ctx['product_id'])) {
+            $search = DB::table('order_searches')->where('id', $ctx['order_search_id'])->first(['order_id', 'product_id']);
+            $ctx['order_id'] ??= $search?->order_id;
+            $ctx['product_id'] ??= $search?->product_id;
+        }
+        if ($ctx['order_id'] && ! $ctx['applicant_id']) {
+            $ctx['applicant_id'] = DB::table('orders')->where('id', $ctx['order_id'])->value('applicant_id');
+        }
+
+        return $ctx;
     }
 
     /** @return array{0: ?string, 1: ?int, 2: ?string} */

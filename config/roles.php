@@ -24,7 +24,7 @@ return [
         'clients.view' => 'View clients', 'clients.manage' => 'Manage clients and their users', 'clients.impersonate-view' => 'View as client',
         'products.manage' => 'Manage product catalogue', 'forms.manage' => 'Manage forms and consent texts',
         'billing.view' => 'View billing', 'billing.manage' => 'Manage invoices', 'pricing.manage' => 'Change prices and fees',
-        'audit.view' => 'View audit history', 'staff.manage' => 'Manage staff and roles', 'settings.manage' => 'System settings and holidays',
+        'audit.view' => 'View audit history and Activity Explorer', 'insights.view' => 'View management insights and staff quality', 'staff.manage' => 'Manage staff and roles', 'settings.manage' => 'System settings and holidays',
         'orders.view' => 'View orders', 'orders.create' => 'Place orders', 'orders.edit-requested' => 'Edit orders while Requested',
         'reports.download' => 'Download reports', 'invoices.view' => 'View invoices', 'users.manage' => 'Manage team members', 'company.edit' => 'Edit company details',
     ],
@@ -37,7 +37,7 @@ return [
             'clients.view', 'clients.manage', 'clients.impersonate-view',
             'products.manage', 'forms.manage',
             'billing.view', 'billing.manage', 'pricing.manage',
-            'audit.view', 'staff.manage', 'settings.manage',
+            'audit.view', 'insights.view', 'staff.manage', 'settings.manage',
         ],
 
         'roles' => [

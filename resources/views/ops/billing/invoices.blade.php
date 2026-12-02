@@ -2,6 +2,7 @@
 <x-layouts.ops title="Invoices">
     <div class="page-header"><div><h1>Billing</h1><p>Invoices and credit notes. Drafts can be edited; issued invoices are locked.</p></div></div>
     @include('ops.billing._tabs')
+    <x-saved-views page="invoices" />
     <div class="table-wrap">
         <form class="table-toolbar" method="GET" action="{{ route('ops.billing.invoices') }}" data-no-loading>
             <div class="segmented" role="group" aria-label="Status">

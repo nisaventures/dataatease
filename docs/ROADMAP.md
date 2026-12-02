@@ -12,7 +12,7 @@ Each part is built on its own branch (`part-N-name`), reviewed and approved by D
 | **6. Reports** ✅ | Report design (sample for approval first), automatic per-search and full PDFs, manual upload backup, secure downloads | RP-01–RP-08 |
 | **7. Notifications** ✅ | Email templates, per-client settings, reopen notifications, reminders | Section 12 |
 | **8. Billing** ✅ | Invoices, re-invoicing reopened work, quantity and price overrides, third-party fees, payments, client invoice view | BL-01–BL-13 |
-| **9. Dashboards & Activity Explorer** | Management and staff quality views, audit search and export | OP-23b/c, Section 13 |
+| **9. Dashboards & Activity Explorer** ✅ | Management and staff quality views, audit search and export | OP-23b/c, Section 13 |
 | **10. Data migration** | Import of legacy clients, users, applicants, orders, results and documents with reconciliation reports | Section 17 |
 | **11. Hardening & launch** | Penetration test fixes, performance, backups, deployment, training material | Section 16 |
 
@@ -99,3 +99,14 @@ Not in this part (proposed items to schedule): saved queue views, request-more-i
 - **Client Portal:** *Invoices* (for users with the "view invoices" right): issued invoices and credit notes only, PDF download and an account statement PDF.
 - **Emails:** "invoice issued" and one "invoice overdue" reminder to client billing users and the company email (daily scheduled check).
 - **Billing details:** business name, address, tax ID, payment instructions, prefixes, payment terms and tax rate, entered by Data@Ease under *Billing → Billing details*.
+
+## Part 9 – what was delivered
+
+- **Activity Explorer (OP-23, OP-23b):** one page listing every addition, edit, deletion, status change, sign-in, view, download and export. Filters: person (or kind of user), date range, client, case reference, applicant, search type, kind of action or one action, kind of record, and free text (reason, name, IP address). Each entry shows old and new values, the reason, and details (IP address, page, browser). CSV export (up to 50,000 rows); exports are themselves recorded. Secrets stay redacted. Audit entries now carry the case, search, search type and applicant they belong to; existing entries were filled in.
+- **Management dashboard (Section 13):** for a chosen period (presets or custom dates) and optionally one client: orders placed and completed, searches completed, average turnaround in business days, record-found rate, value of completed work and net invoiced; charts by month; tables by client, by search type and by month, each exportable to CSV.
+- **Staff quality (OP-23c):** per staff member, searches completed by type, how many were later reopened or had findings corrected, reopen rate, corrections they made, and average business days to complete; a page per person listing the searches reopened or corrected and why. CSV export. Never shown to clients.
+- **Client dashboard:** orders by month and, for users who can view invoices, a spend summary (invoiced this year, open balance, last six months). No turnaround figures.
+- **Saved views:** each user saves filters on the work queues, invoice list, Activity Explorer and portal order list, and can choose one to open by default.
+- **Result wording:** standard phrases for findings, per search type or for all, inserted with one click while entering results (three starter phrases included).
+- **Keyboard shortcuts** in the Operations Console: `/` search, `j`/`k` move through a list, `Enter` open, `x` select, `g` + letter to jump between pages, `?` for help.
+- **New permission:** "View management insights and staff quality" (Owner by default). The Activity Explorer uses "View audit history".

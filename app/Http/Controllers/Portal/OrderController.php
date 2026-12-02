@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\OrderSearch;
 use App\Models\Product;
+use App\Models\SavedView;
 use App\Services\Notifier;
 use App\Services\OrderPlacement;
 use App\Support\Audit;
@@ -29,8 +30,12 @@ class OrderController extends Controller
         return Order::forCompany($request->user('client')->company_id)->where('uuid', $uuid)->firstOrFail();
     }
 
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
+        if ($redirect = SavedView::defaultRedirect($request, $request->user('client'), 'portal-orders')) {
+            return $redirect;
+        }
+
         $company = $request->user('client')->company;
         $status = in_array($request->query('status'), Order::STATUSES, true) ? $request->query('status') : null;
         $search = trim((string) $request->query('q'));

@@ -14,6 +14,7 @@
         @endforeach
     </nav>
 
+    <x-saved-views page="cases" />
     <form method="POST" action="{{ route('ops.cases.bulk') }}" id="bulk-form">@csrf</form>
     <div class="table-wrap">
         <form class="table-toolbar" method="GET" action="{{ route('ops.cases.index') }}" data-no-loading>

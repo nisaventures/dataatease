@@ -41,6 +41,13 @@
                         <div class="field {{ $err ? 'has-error' : '' }}">
                             <label class="label" for="{{ $id }}">{{ $field->label }}@if ($field->is_required)<span class="req" aria-hidden="true">*</span>@endif</label>
                             <textarea id="{{ $id }}" name="fields[{{ $field->key }}]" class="textarea" rows="4">{{ $v }}</textarea>
+                            @if (($wording ?? collect())->isNotEmpty())
+                                <label class="sr-only" for="{{ $id }}-wording">Insert standard wording into {{ $field->label }}</label>
+                                <select id="{{ $id }}-wording" class="select select-sm wording-select" data-insert-wording="{{ $id }}">
+                                    <option value="">Insert wording…</option>
+                                    @foreach ($wording as $w)<option value="{{ $w->body }}">{{ $w->title }}</option>@endforeach
+                                </select>
+                            @endif
                             @if ($err)<span class="field-error">{{ $err }}</span>@endif
                         </div>
                         @break

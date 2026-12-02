@@ -29,6 +29,8 @@ use App\Models\Payment;
 use App\Models\Product;
 use App\Models\ProductRequirement;
 use App\Models\ProductResultField;
+use App\Models\ResultTemplate;
+use App\Models\SavedView;
 use App\Models\SearchAttempt;
 use App\Models\SearchResult;
 use App\Models\StaffUser;
@@ -93,6 +95,8 @@ class AppServiceProvider extends ServiceProvider
             'search_result' => SearchResult::class,
             'search_attempt' => SearchAttempt::class,
             'case_note' => CaseNote::class,
+            'saved_view' => SavedView::class,
+            'result_template' => ResultTemplate::class,
         ]);
 
         // Catch lazy-loading and silently discarded attributes during development.

@@ -13,6 +13,7 @@
         </div>
     </div>
 
+    <x-saved-views page="portal-orders" />
     <div class="table-wrap">
         <form class="table-toolbar" method="GET" action="{{ route('portal.orders.index') }}" data-no-loading>
             <div class="segmented" role="group" aria-label="Filter by status">
