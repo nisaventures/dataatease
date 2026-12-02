@@ -21,7 +21,7 @@
 {{-- Footer --}}
 <x-slot:footer>
 <x-mail::footer>
-© {{ date('Y') }} {{ config('app.name') }}. {{ __('All rights reserved.') }}
+© {{ date('Y') }} Data@Ease · Employment background screening · This email was sent by the Data@Ease platform.
 </x-mail::footer>
 </x-slot:footer>
 </x-mail::layout>

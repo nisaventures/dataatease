@@ -10,7 +10,7 @@ Each part is built on its own branch (`part-N-name`), reviewed and approved by D
 | **4. Client Portal** ✅ | New order, bulk upload, edit while Requested, order tracking with completed results, downloads, team management, company profile | CP-01–CP-16 |
 | **5. Operations Console** ✅ | Work queues, assignment, case workspace, result entry with two save actions, verifications, corrections and reopening, add or remove searches, business-day counter, staff attribution, notes and messages | OP-01–OP-18, OP-14a, OP-23a |
 | **6. Reports** ✅ | Report design (sample for approval first), automatic per-search and full PDFs, manual upload backup, secure downloads | RP-01–RP-08 |
-| **7. Notifications** | Email templates, per-client settings, reopen notifications, reminders | Section 12 |
+| **7. Notifications** ✅ | Email templates, per-client settings, reopen notifications, reminders | Section 12 |
 | **8. Billing** | Invoices, re-invoicing reopened work, quantity and price overrides, third-party fees, payments, client invoice view | BL-01–BL-13 |
 | **9. Dashboards & Activity Explorer** | Management and staff quality views, audit search and export | OP-23b/c, Section 13 |
 | **10. Data migration** | Import of legacy clients, users, applicants, orders, results and documents with reconciliation reports | Section 17 |
@@ -75,3 +75,14 @@ Not in this part (proposed items to schedule): saved queue views, request-more-i
 - **Signed authorization PDF (RP-07):** each consent with its exact wording, version, typed signature, date, IP and text fingerprint, plus the signed release when completed on behalf.
 - **Secure delivery (RP-06):** downloads only for signed-in users of the right client (or staff), every download logged.
 - **Client Portal:** findings of completed searches, record-found flags, per-search PDF and full report downloads, signed authorization.
+
+## Part 7 – what was delivered
+
+- **Events (Section 12):** applicant reminders; form submitted (client and Data@Ease); search completed and order completed (client, per Client Settings); report reopened (client, only when the client's setting is ON; one email when a whole case is reopened); messages in both directions; morning summary of due-soon and overdue cases for staff. Invoice emails come with billing (Part 8).
+- **Channels:** email and an in-app notification centre (bell with unread count) in both the Client Portal and the Operations Console.
+- **Preferences:** per client (Client Settings / Company profile) and per user (*My notifications*): email and/or in-app for each event, and "orders I placed" or "all orders" (staff: "assigned to me" or "all cases").
+- **Templates (OP-24):** Super Admin edits subject and message per event, for everyone or one client, with placeholders and a live preview.
+- **Privacy:** emails never contain SSNs, dates of birth, findings or document links; they link to the secure portal.
+- **Reminders:** on the days set in System settings (default 2, 5, 9 days after the invitation) with the same secure link; each reminder sent once; stop when the form is submitted or the link expires.
+- **Scheduler:** one cPanel cron job (`php artisan schedule:run` every minute); System settings shows whether it is running.
+- **Operations mailbox:** optional shared address that also receives "new case" and "client message" emails.
