@@ -8,6 +8,13 @@
             <div class="pre small">{{ str_replace('{company}', $order->company->name, (string) $consent->version?->body) }}</div>
             <table class="facts">
                 <tr><td class="k">{{ $consent->typed_name ? 'Electronic signature' : 'Accepted' }}</td><td>{{ $consent->typed_name ? '“'.$consent->typed_name.'”' : 'Yes' }}</td></tr>
+                @php
+                    // Drawn signature image (authorizations imported from the previous system).
+                    $sig = $consent->signature_document_id ? \App\Models\Document::find($consent->signature_document_id) : null;
+                    $sigData = $sig && str_starts_with($sig->mime, 'image/') && \Illuminate\Support\Facades\Storage::disk($sig->disk)->exists($sig->path)
+                        ? 'data:'.$sig->mime.';base64,'.base64_encode(\Illuminate\Support\Facades\Storage::disk($sig->disk)->get($sig->path)) : null;
+                @endphp
+                @if ($sigData)<tr><td class="k">Signature</td><td><img src="{{ $sigData }}" alt="Signature" style="max-height: 60px; max-width: 260px;"></td></tr>@endif
                 <tr><td class="k">Date and time</td><td>{{ $consent->signed_at->appDateTime() }} {{ $consent->signed_at->format('T') }}</td></tr>
                 <tr><td class="k">IP address</td><td>{{ $consent->ip_address }}</td></tr>
                 @if ($consent->copy_requested)<tr><td class="k">Copy of report</td><td>Applicant requested a free copy</td></tr>@endif

@@ -158,6 +158,16 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
         Route::put('views/{view}/default', [SavedViewController::class, 'makeDefault'])->whereNumber('view')->name('views.default');
         Route::delete('views/{view}', [SavedViewController::class, 'destroy'])->whereNumber('view')->name('views.destroy');
 
+        // Data migration from the legacy system (Part 10)
+        Route::prefix('migration')->name('migration.')->middleware('permission:settings.manage,staff')->group(function () {
+            Route::get('/', [Admin\MigrationController::class, 'index'])->name('index');
+            Route::post('run', [Admin\MigrationController::class, 'run'])->middleware('throttle:6,1')->name('run');
+            Route::post('invite', [Admin\MigrationController::class, 'invite'])->middleware('throttle:6,1')->name('invite');
+            Route::get('{run}', [Admin\MigrationController::class, 'show'])->whereNumber('run')->name('show');
+            Route::get('{run}/problems', [Admin\MigrationController::class, 'problems'])->whereNumber('run')->name('problems');
+            Route::post('{run}/rollback', [Admin\MigrationController::class, 'rollback'])->whereNumber('run')->name('rollback');
+        });
+
         // Staff, roles and holidays (Part 2)
         Route::middleware('permission:staff.manage,staff')->group(function () {
             Route::get('staff', [Admin\StaffController::class, 'index'])->name('staff.index');

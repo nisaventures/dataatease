@@ -64,6 +64,9 @@ return [
 
     'currency' => 'USD',
 
+    /* Data migration (Part 10): the old admin/upload folder on this server. */
+    'legacy_upload_path' => env('LEGACY_UPLOAD_PATH'),
+
     /*
     |--------------------------------------------------------------------------
     | Applicant section fields

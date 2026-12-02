@@ -30,6 +30,7 @@
             ['Holidays', 'calendar', 'ops.holidays.index', null, 'settings.manage'],
             ['Email', 'mail', 'ops.email.index', null, 'settings.manage'],
             ['Email templates', 'form', 'ops.templates.index', null, 'settings.manage'],
+            ['Data migration', 'archive', 'ops.migration.index', null, 'settings.manage'],
             ['Design system', 'palette', 'ops.design-system', null],
         ],
     ];

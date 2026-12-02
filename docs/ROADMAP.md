@@ -13,7 +13,7 @@ Each part is built on its own branch (`part-N-name`), reviewed and approved by D
 | **7. Notifications** ✅ | Email templates, per-client settings, reopen notifications, reminders | Section 12 |
 | **8. Billing** ✅ | Invoices, re-invoicing reopened work, quantity and price overrides, third-party fees, payments, client invoice view | BL-01–BL-13 |
 | **9. Dashboards & Activity Explorer** ✅ | Management and staff quality views, audit search and export | OP-23b/c, Section 13 |
-| **10. Data migration** | Import of legacy clients, users, applicants, orders, results and documents with reconciliation reports | Section 17 |
+| **10. Data migration** ✅ | Import of legacy clients, users, applicants, orders, results and documents with reconciliation reports | Section 17 |
 | **11. Hardening & launch** | Penetration test fixes, performance, backups, deployment, training material | Section 16 |
 
 ## Part 2 – what was delivered
@@ -110,3 +110,14 @@ Not in this part (proposed items to schedule): saved queue views, request-more-i
 - **Result wording:** standard phrases for findings, per search type or for all, inserted with one click while entering results (three starter phrases included).
 - **Keyboard shortcuts** in the Operations Console: `/` search, `j`/`k` move through a list, `Enter` open, `x` select, `g` + letter to jump between pages, `?` for help.
 - **New permission:** "View management insights and staff quality" (Owner by default). The Activity Explorer uses "View audit history".
+
+## Part 10 – what was delivered
+
+- **Import engine** (`php artisan dae:import-legacy` and *Operations Console → Data migration*) reading a copy of the old database: clients, packages, client users, orders and applicants (SSNs encrypted), status and history, applicant information, consents with signatures and copy requests, findings from the 64 per-search tables, per-entry verifications, documents (copied into private storage, unsafe file types refused), client messages and third-party fees.
+- **Known data mismatches corrected**: MEDL, statewide SSN trace and statewide criminal results saved under the wrong product, and the shared national / New York sex-offender table.
+- **Test runs** that do everything and keep nothing; **reconciliation report** per run (rows in the old system, imported, already imported, left out, problems), **spot checks** and a problems CSV.
+- **Safe to repeat**: every new record is mapped to its old row, so a catch-up run only adds what is new.
+- **Rollback** of a whole import before go-live (blocked automatically once new work exists on imported orders).
+- **New passwords at first sign-in**: old passwords are not carried over; imported client users receive invitations to choose one.
+- Work completed in the old system is never billed again; open searches are billed at current prices.
+- Runbook: [docs/MIGRATION.md](MIGRATION.md).
