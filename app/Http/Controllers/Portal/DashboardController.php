@@ -7,6 +7,7 @@ use App\Models\Company;
 use App\Models\Invoice;
 use App\Models\Order;
 use App\Models\OrderStatusHistory;
+use App\Support\Features;
 use App\Support\Money;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -91,7 +92,7 @@ class DashboardController extends Controller
             }
         }
 
-        $unread = Order::forCompany($company)
+        $unread = ! Features::clientMessages() ? collect() : Order::forCompany($company)
             ->whereHas('messages', fn ($m) => $m->where('author_type', 'staff_user')->whereNull('read_by_client_at'))
             ->with('applicant')->limit(20)->get();
         foreach ($unread as $order) {

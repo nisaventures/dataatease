@@ -589,3 +589,66 @@ document.addEventListener('change', function (e) {
     }
   });
 })();
+
+/* Hand-drawn signature pad on the applicant's signature page. */
+(function () {
+  document.querySelectorAll('[data-sign-pad]').forEach(function (pad) {
+    var canvas = pad.querySelector('canvas');
+    var form = pad.closest('form');
+    var output = form.querySelector('[data-sign-output]');
+    var ctx = canvas.getContext('2d');
+    var drawing = false, last = null, strokes = 0;
+
+    function resize() {
+      var ratio = Math.max(window.devicePixelRatio || 1, 1);
+      var data = strokes ? canvas.toDataURL('image/png') : null;
+      canvas.width = Math.round(canvas.offsetWidth * ratio);
+      canvas.height = Math.round(canvas.offsetHeight * ratio);
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#111827';
+      if (data) { var img = new Image(); img.onload = function () { ctx.drawImage(img, 0, 0, canvas.offsetWidth, canvas.offsetHeight); }; img.src = data; }
+    }
+    function point(e) {
+      var r = canvas.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    }
+    canvas.addEventListener('pointerdown', function (e) {
+      e.preventDefault(); drawing = true; last = point(e);
+      canvas.setPointerCapture(e.pointerId);
+      ctx.beginPath(); ctx.arc(last.x, last.y, 1.1, 0, Math.PI * 2); ctx.fillStyle = '#111827'; ctx.fill();
+    });
+    canvas.addEventListener('pointermove', function (e) {
+      if (!drawing) { return; }
+      e.preventDefault();
+      var p = point(e);
+      ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+      last = p;
+    });
+    function end() {
+      if (!drawing) { return; }
+      drawing = false; strokes++;
+      pad.classList.add('has-ink');
+      output.value = canvas.toDataURL('image/png');
+    }
+    canvas.addEventListener('pointerup', end);
+    canvas.addEventListener('pointercancel', end);
+    canvas.addEventListener('pointerleave', end);
+
+    var clear = form.querySelector('[data-sign-clear]');
+    if (clear) {
+      clear.addEventListener('click', function () {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        strokes = 0; output.value = ''; pad.classList.remove('has-ink');
+      });
+    }
+    form.addEventListener('submit', function (e) {
+      if (!output.value) {
+        e.preventDefault();
+        pad.closest('.field').classList.add('has-error');
+        pad.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }
+    });
+    window.addEventListener('resize', resize);
+    resize();
+  });
+})();

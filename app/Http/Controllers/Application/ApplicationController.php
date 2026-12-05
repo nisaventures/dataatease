@@ -11,6 +11,7 @@ use App\Services\Application\ApplicationForm;
 use App\Services\Application\FormPage;
 use App\Services\Notifier;
 use App\Support\Audit;
+use App\Support\DrawnSignature;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -145,18 +146,32 @@ class ApplicationController extends Controller
         $messages = ['acknowledge.accepted' => 'Please confirm that you have read this.'];
         if ($page->type === 'signature') {
             $rules['typed_name'] = ['required', 'string', 'max:255'];
-            $messages['acknowledge.accepted'] = 'Please confirm that typing your name is your electronic signature.';
+            $messages['acknowledge.accepted'] = 'Please confirm that your typed name and signature are your electronic signature.';
         }
         $data = $request->validate($rules, $messages);
 
+        $drawn = null;
         if ($page->type === 'signature') {
+            $problems = [];
             $expected = $this->normaliseName($order->applicant->first_name.' '.$order->applicant->last_name);
             $typed = $this->normaliseName($data['typed_name']);
             $full = $this->normaliseName($order->applicant->fullName());
             if ($typed !== $expected && $typed !== $full) {
-                throw ValidationException::withMessages(['typed_name' => 'Type your full name exactly as entered on the personal details page: '.$order->applicant->first_name.' '.$order->applicant->last_name.'.']);
+                $problems['typed_name'] = 'Type your full name exactly as entered on the personal details page: '.$order->applicant->first_name.' '.$order->applicant->last_name.'.';
+            }
+            if ($form->context->isApplicant()) {
+                // The applicant also signs by hand in the signature box.
+                [$drawn, $problem] = DrawnSignature::decode($request->input('drawn_signature'));
+                if ($problem) {
+                    $problems['drawn_signature'] = $problem;
+                }
+            }
+            if ($problems) {
+                throw ValidationException::withMessages($problems);
             }
         }
+
+        $signature = $drawn !== null ? DrawnSignature::store($order, $drawn, $form->context->author()) : null;
 
         $consent = $order->consents()->create([
             'page_key' => $page->key,
@@ -164,6 +179,7 @@ class ApplicationController extends Controller
             'text_sha256' => hash('sha256', $form->text($page->consent['body'])),
             'typed_name' => $data['typed_name'] ?? null,
             'copy_requested' => $this->offersCopyRequest($form, $page) && $request->boolean('copy_requested'),
+            'signature_document_id' => $signature?->id,
             'on_behalf_by_type' => $form->context->isApplicant() ? null : $form->context->actor?->getMorphClass(),
             'on_behalf_by_id' => $form->context->isApplicant() ? null : $form->context->actor?->getKey(),
             'signed_at' => now(),

@@ -13,6 +13,7 @@ use App\Models\StaffUser;
 use App\Models\SystemSetting;
 use App\Notifications\PlatformNotification;
 use App\Support\Audit;
+use App\Support\Features;
 use App\Support\Money;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
@@ -54,11 +55,17 @@ class Notifier
 
     public function messageToClient(Order $order): void
     {
+        if (! Features::clientMessages()) {
+            return;
+        }
         $this->toClient('message_to_client', $order, [], scopeOverride: 'all');
     }
 
     public function messageToStaff(Order $order): void
     {
+        if (! Features::clientMessages()) {
+            return;
+        }
         $this->toStaff('message_to_staff', $order);
     }
 

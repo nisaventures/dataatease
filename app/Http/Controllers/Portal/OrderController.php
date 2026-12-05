@@ -11,6 +11,7 @@ use App\Services\Notifier;
 use App\Services\OrderPlacement;
 use App\Support\Audit;
 use App\Support\DateFormat;
+use App\Support\Features;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -96,6 +97,7 @@ class OrderController extends Controller
     /** Post a message to Data@Ease on this order (CP-10). */
     public function message(Request $request, string $order): RedirectResponse
     {
+        abort_unless(Features::clientMessages(), 404);
         $order = $this->findOrder($request, $order);
         $body = $request->validate(['body' => ['required', 'string', 'max:5000']])['body'];
         $user = $request->user('client');

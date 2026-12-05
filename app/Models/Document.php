@@ -22,6 +22,7 @@ class Document extends Model
         'applicant_id' => 'Photo ID',
         'supporting' => 'Supporting document',
         'signed_release' => 'Signed authorization (release)',
+        'signature' => 'Hand-drawn signature',
         'report_upload' => 'Uploaded report',
         'internal' => 'Internal',
     ];

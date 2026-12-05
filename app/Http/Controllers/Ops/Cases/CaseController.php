@@ -14,6 +14,7 @@ use App\Models\StaffUser;
 use App\Services\CaseProcessing;
 use App\Services\Notifier;
 use App\Support\Audit;
+use App\Support\Features;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -177,10 +178,15 @@ class CaseController extends Controller
 
     public function addSearches(Request $request, string $order, CaseProcessing $processing): RedirectResponse
     {
-        $data = $request->validate([
+        $data = $request->validateWithBag('addSearches', [
             'products' => ['required', 'array', 'min:1'],
             'products.*' => ['integer', Rule::exists('products', 'id')->where('status', 'active')],
             'reason' => ['required', 'string', 'min:5', 'max:500'],
+        ], [
+            'products.required' => 'Tick at least one search to add.',
+            'products.*.exists' => 'One of the chosen searches is no longer offered.',
+            'reason.required' => 'Give a reason for adding (at least 5 characters).',
+            'reason.min' => 'The reason must be at least 5 characters.',
         ]);
         $added = $processing->addSearches(self::find($order), $data['products'], $request->user('staff'), $data['reason']);
 
@@ -189,12 +195,15 @@ class CaseController extends Controller
 
     public function removeSearch(Request $request, string $order, int $search, CaseProcessing $processing): RedirectResponse
     {
-        $reason = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:500']])['reason'];
+        $reason = $request->validateWithBag('removeSearch', ['reason' => ['required', 'string', 'min:5', 'max:500']], [
+            'reason.required' => 'Give a reason for removing (at least 5 characters).',
+            'reason.min' => 'The reason must be at least 5 characters.',
+        ])['reason'];
         $item = self::find($order)->searches()->findOrFail($search ?: $request->integer('search_id'));
         try {
             $processing->removeSearch($item, $request->user('staff'), $reason);
         } catch (RuntimeException $e) {
-            return back()->with('warning', $e->getMessage());
+            return back()->withErrors(['search' => $e->getMessage()], 'removeSearch');
         }
 
         return back()->with('status', "Removed: {$item->product->name}.");
@@ -210,6 +219,7 @@ class CaseController extends Controller
 
     public function message(Request $request, string $order): RedirectResponse
     {
+        abort_unless(Features::clientMessages(), 404);
         $body = $request->validate(['body' => ['required', 'string', 'max:5000']])['body'];
         $staff = $request->user('staff');
         $case = self::find($order);

@@ -7,9 +7,11 @@ use App\Models\ClientUser;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\StaffUser;
+use App\Models\SystemSetting;
 use App\Notifications\AccountInvitation;
 use App\Notifications\ApplicantFormInvitation;
 use App\Services\OrderPlacement;
+use App\Support\Features;
 use Database\Seeders\ConsentDocumentSeeder;
 use Database\Seeders\DefaultFormTemplateSeeder;
 use Database\Seeders\ProductCatalogSeeder;
@@ -201,8 +203,25 @@ class ClientPortalTest extends TestCase
         $this->assertStringNotContainsString('1990', $csv);
     }
 
+    public function test_messages_are_switched_off_by_default(): void
+    {
+        $order = $this->requestedOrder();
+        $this->get("/portal/orders/{$order->uuid}")->assertOk()->assertDontSee('New message')->assertDontSee('id="messages"', false);
+        $this->post("/portal/orders/{$order->uuid}/messages", ['body' => 'Hello'])->assertNotFound();
+        $this->assertSame(0, $order->messages()->count());
+
+        $staff = $this->signInStaff();
+        $this->get("/ops/cases/{$order->uuid}?tab=notes")->assertOk()->assertDontSee('Reply to the client');
+        $this->post("/ops/cases/{$order->uuid}/messages", ['body' => 'Hello'])->assertNotFound();
+
+        // Super Admin can switch them back on.
+        $this->put('/ops/settings', ['date_format' => 'm/d/Y', 'client_messages' => 1, 'reason' => 'Clients asked for messages'])->assertRedirect();
+        $this->assertTrue(Features::clientMessages());
+    }
+
     public function test_messages_hide_staff_names_and_show_on_the_dashboard(): void
     {
+        SystemSetting::put('client_messages', true);
         $order = $this->requestedOrder();
         $this->post("/portal/orders/{$order->uuid}/messages", ['body' => 'Please also check the second employer.'])->assertRedirect();
 

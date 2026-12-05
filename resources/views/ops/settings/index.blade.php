@@ -31,6 +31,10 @@
                     <x-field name="ops_mailbox" label="Operations mailbox (optional)" type="email" :value="$opsMailbox" hint="Also receives “new case” and “client message” emails, for example operations@ your domain." />
                 </div>
                 <div class="setting-row">
+                    <div class="setting-text"><strong>Client messages</strong>Lets clients and Data@Ease write to each other on an order in the Client Portal. When off, the messages box is hidden on both sides.</div>
+                    <label class="check"><input type="hidden" name="client_messages" value="0"><input type="checkbox" name="client_messages" value="1" @checked(old('client_messages', $clientMessages))> On</label>
+                </div>
+                <div class="setting-row">
                     <div class="setting-text"><strong>Scheduler (cron job)</strong>Needed for reminders and the morning summary.</div>
                     @if ($schedulerLastRun && $schedulerLastRun->gt(now()->subMinutes(10)))
                         <span class="badge badge-completed">Running · last {{ $schedulerLastRun->diffForHumans() }}</span>

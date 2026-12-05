@@ -6,6 +6,7 @@ use App\Models\ApplicantInvitation;
 use App\Models\AuditLog;
 use App\Models\ClientUser;
 use App\Models\Company;
+use App\Models\Document;
 use App\Models\Order;
 use App\Models\Product;
 use App\Notifications\ApplicantFormInvitation;
@@ -94,8 +95,15 @@ class ApplicantFormTest extends TestCase
 
         $this->post('/apply/form/fcra_disclosure')->assertSessionHasErrors('acknowledge');
         $this->post('/apply/form/fcra_disclosure', ['acknowledge' => 1])->assertRedirect('/apply/form/authorization');
-        $this->post('/apply/form/authorization', ['acknowledge' => 1, 'typed_name' => 'Someone Else'])->assertSessionHasErrors('typed_name');
-        $this->post('/apply/form/authorization', ['acknowledge' => 1, 'typed_name' => '  jamie   rivera '])->assertRedirect('/apply/form/state_notices');
+        $this->post('/apply/form/authorization', ['acknowledge' => 1, 'typed_name' => 'Someone Else'])->assertSessionHasErrors(['typed_name', 'drawn_signature']);
+        $this->post('/apply/form/authorization', ['acknowledge' => 1, 'typed_name' => 'Jamie Rivera', 'drawn_signature' => $this->drawnSignature(blank: true)])->assertSessionHasErrors('drawn_signature');
+        $this->post('/apply/form/authorization', ['acknowledge' => 1, 'typed_name' => 'Jamie Rivera', 'drawn_signature' => 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4='])->assertSessionHasErrors('drawn_signature');
+        $this->post('/apply/form/authorization', ['acknowledge' => 1, 'typed_name' => '  jamie   rivera ', 'drawn_signature' => $this->drawnSignature()])->assertRedirect('/apply/form/state_notices');
+        $consent = $order->fresh()->consents()->where('page_key', 'authorization')->firstOrFail();
+        $signature = Document::findOrFail($consent->signature_document_id);
+        $this->assertSame(['signature', 'image/png'], [$signature->category, $signature->mime]);
+        Storage::disk('local')->assertExists($signature->path);
+        $this->get('/apply/form/authorization')->assertSee('alt="Your signature"', false);
         // California notice is skipped for a Georgia resident.
         $this->post('/apply/form/state_notices', ['acknowledge' => 1])->assertRedirect('/apply/form/section_employment');
 
@@ -148,7 +156,7 @@ class ApplicantFormTest extends TestCase
         $this->post('/apply/form/personal_details', $this->identity());
         $this->post('/apply/form/current_address', ['line1' => '1 Market St', 'postal_code' => '94105', 'country_code' => 'US', 'city' => 'San Francisco', 'state' => 'CA']);
         $this->post('/apply/form/fcra_disclosure', ['acknowledge' => 1]);
-        $this->post('/apply/form/authorization', ['acknowledge' => 1, 'typed_name' => 'Jamie Rivera']);
+        $this->post('/apply/form/authorization', ['acknowledge' => 1, 'typed_name' => 'Jamie Rivera', 'drawn_signature' => $this->drawnSignature()]);
         $this->get('/apply/form/state_notices')->assertSee('send me a free copy');
         $this->post('/apply/form/state_notices', ['acknowledge' => 1, 'copy_requested' => 1])->assertRedirect('/apply/form/california_notice');
         $this->assertTrue(Order::first()->consents()->where('page_key', 'state_notices')->value('copy_requested'));

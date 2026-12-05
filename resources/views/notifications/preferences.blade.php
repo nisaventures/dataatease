@@ -14,6 +14,7 @@
                     <tbody>
                     @foreach ($events as $key => $event)
                         @continue(isset($event['permission']) && ! $user->can($event['permission']))
+                        @continue(in_array($key, ['message_to_client', 'message_to_staff'], true) && ! \App\Support\Features::clientMessages())
                         @php
                             $switch = $event['company'] ?? null;
                             $offForCompany = $company && $switch && ! $company->setting($switch);

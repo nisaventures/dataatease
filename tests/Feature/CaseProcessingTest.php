@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\SearchActivity;
 use App\Models\StaffUser;
+use App\Models\SystemSetting;
 use App\Services\OrderPlacement;
 use App\Services\Reports;
 use App\Support\BusinessDays;
@@ -64,6 +65,29 @@ class CaseProcessingTest extends TestCase
     private function search(Order $order, int $legacy)
     {
         return $order->searches()->where('product_id', $this->product($legacy)->id)->firstOrFail();
+    }
+
+    public function test_staff_add_and_remove_searches_on_a_pending_case_and_see_why_when_it_fails(): void
+    {
+        $order = app(OrderPlacement::class)->place($this->client->company, $this->client,
+            ['first_name' => 'Pat', 'last_name' => 'Pending', 'email' => 'pat@example.com'], [$this->product(5)->id], null, 'applicant');
+        $this->assertSame('invited', $order->status);
+        $url = "/ops/cases/{$order->uuid}";
+
+        // Mistakes are explained inside the open panel instead of disappearing.
+        $this->from($url)->post("{$url}/searches", ['reason' => 'ok']);
+        $this->get($url)->assertSee('Tick at least one search to add.')->assertSee('A case needs at least one search.');
+
+        $this->from($url)->post("{$url}/searches", ['products' => [$this->product(8)->id], 'reason' => 'Client asked for OFAC'])->assertSessionHas('status');
+        $this->assertSame(['requested'], $order->searches()->pluck('status')->unique()->all());
+
+        $oig = $this->search($order, 5);
+        $this->from($url)->delete("{$url}/searches/{$oig->id}", ['reason' => 'no'])->assertSessionHasErrorsIn('removeSearch', ['reason']);
+        $this->from($url)->delete("{$url}/searches/{$oig->id}", ['reason' => 'Not needed any more'])->assertSessionHas('status');
+        $this->assertSame([$this->product(8)->id], $order->searches()->pluck('product_id')->all());
+
+        $ofac = $this->search($order, 8);
+        $this->from($url)->delete("{$url}/searches/{$ofac->id}", ['reason' => 'Remove the last one'])->assertSessionHasErrorsIn('removeSearch', ['search']);
     }
 
     public function test_business_days_skip_weekends_and_holidays(): void
@@ -184,7 +208,7 @@ class CaseProcessingTest extends TestCase
         $this->assertSame('completed', $order->fresh()->status);
 
         $sam = $this->product(6);
-        $this->post("/ops/cases/{$order->uuid}/searches", ['products' => [$sam->id]])->assertSessionHasErrors('reason');
+        $this->post("/ops/cases/{$order->uuid}/searches", ['products' => [$sam->id]])->assertSessionHasErrorsIn('addSearches', ['reason']);
         $this->post("/ops/cases/{$order->uuid}/searches", ['products' => [$sam->id], 'reason' => 'Client requested SAM too']);
         $this->assertSame('ongoing', $order->fresh()->status, 'Adding a search to a completed case reopens it.');
 
@@ -219,6 +243,7 @@ class CaseProcessingTest extends TestCase
 
     public function test_notes_stay_internal_and_messages_reach_the_client_as_data_at_ease(): void
     {
+        SystemSetting::put('client_messages', true);
         $order = $this->requestedCase();
         $this->post("/ops/cases/{$order->uuid}/notes", ['body' => 'Internal: call the county clerk']);
         $this->post("/ops/cases/{$order->uuid}/messages", ['body' => 'Please confirm the second employer phone.']);

@@ -130,6 +130,7 @@ class NotificationsTest extends TestCase
 
     public function test_messages_notify_the_other_side(): void
     {
+        SystemSetting::put('client_messages', true);
         $order = $this->requested();
         $this->post("/ops/cases/{$order->uuid}/messages", ['body' => 'Please confirm the employer phone.']);
         $this->assertSame(['message_to_client'], $this->sentEvents($this->creator));

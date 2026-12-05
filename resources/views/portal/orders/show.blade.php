@@ -122,7 +122,7 @@
             </section>
 
             @if ($order->status === 'ongoing' || $order->status === 'completed')
-                <div class="alert alert-info"><x-icon name="lock" /><span>Data@Ease is working on this order, so it can no longer be changed. Use the messages to ask for a change.</span></div>
+                <div class="alert alert-info"><x-icon name="lock" /><span>Data@Ease is working on this order, so it can no longer be changed.{{ \App\Support\Features::clientMessages() ? ' Use the messages to ask for a change.' : ' Contact Data@Ease to ask for a change.' }}</span></div>
             @endif
             @if (! $order->isAwaitingForm())
                 <section class="card">
@@ -159,6 +159,7 @@
         </div>
 
         <div class="stack">
+            @if (\App\Support\Features::clientMessages())
             <section class="card" id="messages">
                 <div class="card-header"><h3>Messages</h3><span class="small muted">With Data@Ease</span></div>
                 <div class="card-body">
@@ -179,6 +180,7 @@
                     </form>
                 </div>
             </section>
+            @endif
             <section class="card">
                 <div class="card-header"><h3>Consents</h3></div>
                 <div class="card-body small">

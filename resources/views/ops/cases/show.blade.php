@@ -1,6 +1,6 @@
 @php
     $applicant = $order->applicant;
-    $tabs = ['searches' => 'Searches', 'applicant' => 'Applicant', 'documents' => 'Documents & reports', 'notes' => 'Notes & messages', 'history' => 'History'];
+    $tabs = ['searches' => 'Searches', 'applicant' => 'Applicant', 'documents' => 'Documents & reports', 'notes' => \App\Support\Features::clientMessages() || $order->messages->isNotEmpty() ? 'Notes & messages' : 'Notes', 'history' => 'History'];
     $unread = $order->messages->where('author_type', 'client_user')->whereNull('read_by_staff_at')->count();
     $reports = app(\App\Services\Reports::class);
 @endphp
