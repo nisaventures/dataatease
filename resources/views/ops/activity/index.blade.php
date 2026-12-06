@@ -55,7 +55,7 @@
                         <option value="">All clients</option>
                         @foreach ($clients as $c)<option value="{{ $c->id }}" @selected((int) ($filters['client'] ?? 0) === $c->id)>{{ $c->name }}</option>@endforeach
                     </x-field>
-                    <x-field name="case" label="Order ID" :value="$filters['case'] ?? null" placeholder="DAE-2612-…" />
+                    <x-field name="case" label="Order ID" :value="$filters['case'] ?? null" placeholder="DAE-A-…" />
                     <x-field name="applicant" label="Applicant" :value="$filters['applicant'] ?? null" placeholder="Name or email" />
                     <x-field name="product" label="Search type" type="select">
                         <option value="">Any search type</option>

@@ -47,6 +47,25 @@ class Company extends Model
             $company->uuid ??= (string) Str::uuid();
             $company->settings = array_merge(self::DEFAULT_SETTINGS, $company->settings ?? []);
         });
+        // The client's letter code for Order IDs (DAE-A-1), fixed from its client number.
+        static::created(function (Company $company) {
+            if (! $company->order_code) {
+                $company->forceFill(['order_code' => self::codeFor($company->id)])->saveQuietly();
+            }
+        });
+    }
+
+    /** Client number to letters: 1 = A … 26 = Z, 27 = AA, 28 = AB … 702 = ZZ, 703 = AAA. */
+    public static function codeFor(int $number): string
+    {
+        $code = '';
+        while ($number > 0) {
+            $number--;
+            $code = chr(65 + $number % 26).$code;
+            $number = intdiv($number, 26);
+        }
+
+        return $code;
     }
 
     public function users(): HasMany

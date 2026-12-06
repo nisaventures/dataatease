@@ -7,6 +7,7 @@ use App\Http\Controllers\Portal\DashboardController;
 use App\Http\Controllers\Portal\OrderController;
 use App\Models\ApplicantInvitation;
 use App\Models\ClientUser;
+use App\Models\Company;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\StaffUser;
@@ -319,6 +320,29 @@ class ClientPortalTest extends TestCase
         $csv = $this->get('/portal/orders/export')->streamedContent();
         $this->assertStringStartsWith("\u{FEFF}\"Order ID\",", $csv);
         $this->assertStringContainsString('Order date', $csv);
+    }
+
+    public function test_order_ids_are_short_and_numbered_per_client(): void
+    {
+        $this->assertSame(['A', 'B', 'Z', 'AA', 'AB', 'ZZ', 'AAA'], array_map([Company::class, 'codeFor'], [1, 2, 26, 27, 28, 702, 703]));
+
+        $other = ClientUser::factory()->create();
+        $mine = $this->admin->company;
+        $theirs = $other->company;
+        $this->assertSame(Company::codeFor($mine->id), $mine->fresh()->order_code);
+
+        $first = $this->requestedOrder([5]);
+        $second = $this->requestedOrder([5]);
+        $elsewhere = app(OrderPlacement::class)->place($theirs, $other, ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.com'], [$this->product(5)->id], null, 'applicant');
+
+        $this->assertSame('DAE-'.$mine->fresh()->order_code.'-1', $first->reference);
+        $this->assertSame('DAE-'.$mine->fresh()->order_code.'-2', $second->reference);
+        $this->assertSame('DAE-'.$theirs->fresh()->order_code.'-1', $elsewhere->reference);
+        $this->assertSame(3, $mine->fresh()->next_order_number);
+
+        // A deleted order's number is never reused.
+        $second->delete();
+        $this->assertSame('DAE-'.$mine->fresh()->order_code.'-3', $this->requestedOrder([5])->reference);
     }
 
     public function test_messages_are_switched_off_by_default(): void

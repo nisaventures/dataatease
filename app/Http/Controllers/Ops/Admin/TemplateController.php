@@ -42,9 +42,9 @@ class TemplateController extends Controller
             'key' => $event, 'event' => $definition, 'company' => $company, 'template' => $template,
             'subject' => $template->subject ?? $definition['subject'], 'body' => $template->body ?? $definition['body'],
             'clients' => $definition['audience'] === 'staff' ? collect() : Company::where('status', 'active')->orderBy('name')->get(['id', 'name']),
-            'sample' => ['{applicant}' => 'Jamie Rivera', '{reference}' => 'DAE-2612-7KX4P', '{client}' => $company?->name ?? 'Sample Client Inc.',
+            'sample' => ['{applicant}' => 'Jamie Rivera', '{reference}' => 'DAE-A-17', '{client}' => $company?->name ?? 'Sample Client Inc.',
                 '{client_reference}' => 'REQ-1001', '{search}' => 'County criminal, 7 years', '{expires}' => now()->addDays(14)->appDate(),
-                '{count}' => '2', '{list}' => "• Jamie Rivera – Sample Client Inc. (DAE-2612-7KX4P): 6 business days of 5 – OVERDUE\n• Pat Lee – Sample Client Inc. (DAE-2612-KNQC4): 4 business days of 5"],
+                '{count}' => '2', '{list}' => "• Jamie Rivera – Sample Client Inc. (DAE-A-17): 6 business days of 5 – OVERDUE\n• Pat Lee – Sample Client Inc. (DAE-2612-KNQC4): 4 business days of 5"],
         ]);
     }
 

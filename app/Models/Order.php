@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -96,7 +97,7 @@ class Order extends Model
     {
         static::creating(function (Order $order) {
             $order->uuid ??= (string) Str::uuid();
-            $order->reference ??= static::newReference();
+            $order->reference ??= static::newReference($order->company_id);
         });
     }
 
@@ -105,14 +106,27 @@ class Order extends Model
         return 'uuid'; // never expose sequential ids in URLs
     }
 
-    /** Short, unambiguous reference such as DAE-2612-7KX4P. */
-    public static function newReference(): string
+    /**
+     * Next Order ID for a client: DAE-{client letter}-{running number}, e.g.
+     * DAE-A-17. The number is taken under a row lock, so two orders placed at
+     * the same moment never get the same ID.
+     */
+    public static function newReference(?int $companyId): string
     {
-        do {
-            $ref = 'DAE-'.now()->format('ym').'-'.substr(str_shuffle(str_repeat('23456789ABCDEFGHJKLMNPQRSTUVWXYZ', 5)), 0, 5);
-        } while (static::withTrashed()->where('reference', $ref)->exists());
+        return DB::transaction(function () use ($companyId) {
+            $company = Company::query()->whereKey($companyId)->lockForUpdate()->first(['id', 'order_code', 'next_order_number']);
+            if (! $company) {
+                throw new \RuntimeException('An order needs a client.');
+            }
+            $code = $company->order_code ?: Company::codeFor($company->id);
+            $n = max(1, (int) $company->next_order_number);
+            while (static::withTrashed()->where('reference', 'DAE-'.$code.'-'.$n)->exists()) {
+                $n++;
+            }
+            Company::query()->whereKey($company->id)->update(['order_code' => $code, 'next_order_number' => $n + 1]);
 
-        return $ref;
+            return 'DAE-'.$code.'-'.$n;
+        });
     }
 
     public function company(): BelongsTo
