@@ -216,7 +216,7 @@ class OrderController extends Controller
 
         // Status changes.
         $statusTitles = ['invited' => 'Order placed', 'requested' => 'Submitted to Data@Ease', 'ongoing' => 'Ongoing', 'completed' => 'Completed', 'cancelled' => 'Cancelled'];
-        foreach ($order->statusHistory as $h) {
+        foreach ($order->statusHistory->sortBy('id') as $h) {
             $reopening = $h->from === 'completed';
             $add($h->created_at, $reopening && $showReopen ? 'Reopened' : ($statusTitles[$h->to] ?? ucfirst($h->to)),
                 $h->to === 'invited' || ($reopening && ! $showReopen) ? null : $h->reason);
@@ -262,7 +262,11 @@ class OrderController extends Controller
             };
         });
 
-        return $events->sortBy(fn ($e) => $e['at']->getTimestamp())->values()->reverse()->values();
+        // Same second: keep the natural order (placed, submitted, ongoing, searches, completed, downloads).
+        $rank = ['Order placed' => 0, 'Submitted to Data@Ease' => 1, 'Ongoing' => 3, 'Search completed' => 5, 'Completed' => 6];
+
+        return $events->values()->map(fn ($e, $i) => $e + ['_key' => sprintf('%012d-%d-%06d', $e['at']->getTimestamp(), $rank[$e['title']] ?? (str_ends_with($e['title'], 'downloaded') ? 7 : 4), $i)])
+            ->sortByDesc('_key')->map(fn ($e) => array_diff_key($e, ['_key' => 1]))->values();
     }
 
     public function resendInvitation(Request $request, string $order, OrderPlacement $placement): RedirectResponse
