@@ -46,7 +46,7 @@ class OrderController extends Controller
         $status = in_array($request->query('status'), Order::STATUSES, true) ? $request->query('status') : null;
         $search = trim((string) $request->query('q'));
 
-        $orders = $this->filtered($request)->with(['applicant', 'searches'])
+        $orders = $this->filtered($request)->with(['applicant', 'searches.product'])
             ->latest('id')->paginate(25)->withQueryString();
 
         return view('portal.orders.index', [
@@ -86,7 +86,7 @@ class OrderController extends Controller
         return response()->streamDownload(function () use ($orders) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF"); // so Excel reads accents correctly
-            fputcsv($out, ['Reference', 'Your reference', 'Applicant', 'Email', 'Status', 'Searches', 'Ordered', 'Submitted', 'Completed', 'Ordered by']);
+            fputcsv($out, ['Order ID', 'Your reference', 'Applicant', 'Email', 'Status', 'Searches', 'Order date', 'Submitted', 'Completed', 'Ordered by']);
             foreach ($orders as $order) {
                 fputcsv($out, [
                     $order->reference, $order->client_reference, $order->applicant->fullName(), $order->applicant->email, ucfirst($order->status),

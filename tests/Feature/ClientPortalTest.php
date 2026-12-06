@@ -309,6 +309,18 @@ class ClientPortalTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/version\s*\d/i', strip_tags($pdf));
     }
 
+    public function test_orders_list_shows_order_id_first_and_search_names(): void
+    {
+        $order = $this->requestedOrder([3, 5]);
+        $html = $this->get('/portal/orders')->assertOk()->assertSee('OIG exclusion list (LEIE)')->assertSee('Employment verification')->getContent();
+        $headers = [];
+        preg_match_all('/<th>(.*?)<\/th>/', $html, $headers);
+        $this->assertSame(['Order ID', 'Applicant', 'Searches', 'Order date', 'Status'], $headers[1]);
+        $csv = $this->get('/portal/orders/export')->streamedContent();
+        $this->assertStringStartsWith("\u{FEFF}\"Order ID\",", $csv);
+        $this->assertStringContainsString('Order date', $csv);
+    }
+
     public function test_messages_are_switched_off_by_default(): void
     {
         $order = $this->requestedOrder();

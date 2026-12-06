@@ -14,7 +14,7 @@ use Illuminate\View\View;
 class TemplateController extends Controller
 {
     public const PLACEHOLDERS = [
-        '{applicant}' => 'Applicant name', '{reference}' => 'Order reference', '{client}' => 'Client name',
+        '{applicant}' => 'Applicant name', '{reference}' => 'Order ID', '{client}' => 'Client name',
         '{client_reference}' => "Client's own reference", '{search}' => 'Search name (search events)',
         '{expires}' => 'Link expiry date (reminders)', '{count}' => 'Number of cases (summary)', '{list}' => 'List of cases (summary)',
     ];

@@ -32,7 +32,7 @@ class ApplicantFormInvitation extends Notification
             ->action('Open my secure form', route('apply.open', ['token' => $this->token]))
             ->line('It takes about 10 minutes. Your answers are saved as you go, so you can stop and come back using this same link.')
             ->line('This link is personal to you and works until '.$this->expiresAt->appDate().'. Please do not forward it.')
-            ->line('Order reference: '.$this->order->reference)
+            ->line('Order ID: '.$this->order->reference)
             ->salutation("Thank you,\nData@Ease");
     }
 }

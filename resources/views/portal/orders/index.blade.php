@@ -25,7 +25,7 @@
             <label class="search-box">
                 <span class="sr-only">Search orders</span>
                 <x-icon name="search" class="icon" />
-                <input type="search" name="q" value="{{ $search }}" class="input" placeholder="Name, email or reference">
+                <input type="search" name="q" value="{{ $search }}" class="input" placeholder="Name, email or Order ID">
             </label>
             <details class="filters w-full" @if (array_filter($filters)) open @endif>
                 <summary class="small">More filters @if ($n = count(array_filter($filters)))<span class="badge badge-accent no-dot">{{ $n }}</span>@endif</summary>
@@ -46,15 +46,15 @@
         </form>
         <div class="table-scroll">
             <table class="table">
-                <thead><tr><th>Applicant</th><th>Reference</th><th>Searches</th><th>Status</th><th>Ordered</th></tr></thead>
+                <thead><tr><th>Order ID</th><th>Applicant</th><th>Searches</th><th>Order date</th><th>Status</th></tr></thead>
                 <tbody>
                 @forelse ($orders as $order)
                     <tr>
-                        <td class="cell-primary"><a href="{{ route('portal.orders.show', $order) }}">{{ $order->applicant->fullName() }}</a><span class="cell-sub">{{ $order->applicant->email }}</span></td>
-                        <td class="nowrap">{{ $order->reference }}@if ($order->client_reference)<span class="cell-sub">{{ $order->client_reference }}</span>@endif</td>
-                        <td class="num">{{ $order->searches->count() }}</td>
-                        <td><x-status-badge :status="$order->status" /></td>
+                        <td class="nowrap cell-primary"><a href="{{ route('portal.orders.show', $order) }}">{{ $order->reference }}</a>@if ($order->client_reference)<span class="cell-sub">Your ref. {{ $order->client_reference }}</span>@endif</td>
+                        <td>{{ $order->applicant->fullName() }}<span class="cell-sub">{{ $order->applicant->email }}</span></td>
+                        <td><div class="type-list">@foreach ($order->searches as $s)<span class="type-chip">{{ $s->product->name }}</span>@endforeach</div></td>
                         <td class="nowrap">{{ $order->created_at->appDate() }}</td>
+                        <td><x-status-badge :status="$order->status" /></td>
                     </tr>
                 @empty
                     <tr><td colspan="5"><div class="empty"><x-icon name="folder" /><h3>No orders yet</h3><p>Place your first order to invite an applicant.</p></div></td></tr>

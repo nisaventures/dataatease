@@ -88,7 +88,7 @@
             <div class="topbar-spacer"></div>
             @if ($staff->can('cases.view'))
                 <form method="GET" action="{{ route('ops.search') }}" class="global-search only-desktop" role="search" data-no-loading>
-                    <label class="search-box"><span class="sr-only">Search cases and clients</span><x-icon name="search" class="icon" /><input type="search" name="q" class="input" value="{{ request()->routeIs('ops.search') ? request('q') : '' }}" placeholder="Search applicants, references, clients"></label>
+                    <label class="search-box"><span class="sr-only">Search cases and clients</span><x-icon name="search" class="icon" /><input type="search" name="q" class="input" value="{{ request()->routeIs('ops.search') ? request('q') : '' }}" placeholder="Search applicants, Order IDs, clients"></label>
                 </form>
             @endif
             @php $unread = $staff->unreadNotifications()->count(); @endphp

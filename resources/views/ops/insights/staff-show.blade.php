@@ -39,7 +39,7 @@
         <div class="table-toolbar"><strong>Reopened or corrected afterwards</strong><span class="small muted">Searches this person completed that someone later reopened or corrected</span></div>
         <div class="table-scroll">
             <table class="table">
-                <thead><tr><th>Case</th><th>Search</th><th>Completed</th><th>What happened</th><th>Reason</th></tr></thead>
+                <thead><tr><th>Order ID</th><th>Search</th><th>Completed</th><th>What happened</th><th>Reason</th></tr></thead>
                 <tbody>
                 @forelse ($d['issues'] as $i)
                     <tr>

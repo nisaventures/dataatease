@@ -11,7 +11,7 @@
     </div>
     <x-brand />
     <h1>Background check disclosure and authorization</h1>
-    <p class="small">Requested by <strong>{{ $order->company->name }}</strong> · Data@Ease reference {{ $order->reference }}</p>
+    <p class="small">Requested by <strong>{{ $order->company->name }}</strong> · Order ID {{ $order->reference }}</p>
 
     @foreach ($pages as $page)
         <section class="print-section">

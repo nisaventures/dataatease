@@ -20,7 +20,7 @@
         <form class="table-toolbar" method="GET" action="{{ route('ops.cases.index') }}" data-no-loading>
             <input type="hidden" name="queue" value="{{ $queue }}">
             <div class="row">
-                <label class="search-box"><span class="sr-only">Search cases</span><x-icon name="search" class="icon" /><input type="search" name="q" value="{{ $search }}" class="input" placeholder="Name, email, reference"></label>
+                <label class="search-box"><span class="sr-only">Search cases</span><x-icon name="search" class="icon" /><input type="search" name="q" value="{{ $search }}" class="input" placeholder="Name, email, Order ID"></label>
                 <label class="sr-only" for="client">Client</label>
                 <select id="client" name="client" class="select" data-autosubmit-select>
                     <option value="">All clients</option>
