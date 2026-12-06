@@ -8,6 +8,7 @@
         ['Dashboard', 'dashboard', 'portal.dashboard', null],
         $preview || $client->can('orders.create') ? ['New order', 'plus', 'portal.orders.create', null] : null,
         ['Orders', 'folder', 'portal.orders.index', null],
+        $preview || $client->can('clusters.manage') ? ['Clusters', 'layers', 'portal.clusters.index', null] : null,
         $preview || $client->can('invoices.view') ? ['Invoices', 'receipt', 'portal.invoices.index', null] : null,
         $preview || $client->can('users.manage') ? ['Team', 'users', 'portal.team.index', null] : null,
     ]);

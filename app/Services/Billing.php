@@ -103,7 +103,7 @@ class Billing
 
             foreach ($this->unbilledPackages($company, $until) as $order) {
                 $invoice->lines()->create(['order_id' => $order->id, 'kind' => 'package', 'sort' => $sort += 10,
-                    'description' => 'Package: '.($order->bundle?->name ?? 'package').' – '.$order->applicant->fullName().' ('.$order->reference.')',
+                    'description' => 'Cluster: '.($order->bundle?->name ?? 'cluster').' – '.$order->applicant->fullName().' ('.$order->reference.')',
                     'quantity' => 1, 'unit_price' => $order->bundle_price, 'amount' => $order->bundle_price]);
                 $order->forceFill(['bundle_billing_status' => 'draft'])->save();
             }

@@ -652,3 +652,19 @@ document.addEventListener('change', function (e) {
     resize();
   });
 })();
+
+/* New order: show the cluster list or the à la carte picker. */
+document.querySelectorAll('[data-mode-switch]').forEach(function (group) {
+  var form = group.closest('form');
+  function apply() {
+    var checked = group.querySelector('input[type="radio"]:checked');
+    var mode = checked ? checked.value : null;
+    form.querySelectorAll('[data-mode-panel]').forEach(function (panel) {
+      var on = panel.getAttribute('data-mode-panel') === mode;
+      panel.hidden = !on;
+      panel.querySelectorAll('input').forEach(function (i) { i.disabled = !on; });
+    });
+  }
+  group.addEventListener('change', apply);
+  apply();
+});

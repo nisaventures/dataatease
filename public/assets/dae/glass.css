@@ -894,3 +894,9 @@ tr.is-kbd-current td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 .has-error .sign-pad { border-color: var(--danger, #b42318); }
 .signed-image { margin-top: 10px; padding: 8px; background: #fff; border-radius: var(--r-md); display: inline-block; }
 .signed-image img { max-height: 90px; max-width: 320px; display: block; }
+
+/* Clusters */
+.mode-switch { border: 0; padding: 0; margin: 0; }
+.mode-switch .option-grid { grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); }
+.cluster-choice + .cluster-choice { margin-top: 10px; }
+.cluster-choice .type-list { max-width: none; display: flex; }

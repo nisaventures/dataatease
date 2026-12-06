@@ -50,8 +50,8 @@
                 <div class="card-header"><h3>2. Searches for every applicant</h3></div>
                 <div class="card-body">
                     @if ($bundles->isNotEmpty())
-                        <x-field name="bundle_id" label="Package" type="select">
-                            <option value="">No package</option>
+                        <x-field name="bundle_id" label="Cluster" type="select">
+                            <option value="">No cluster</option>
                             @foreach ($bundles as $bundle)<option value="{{ $bundle->id }}">{{ $bundle->name }} ({{ $bundle->products->pluck('name')->implode(', ') }})</option>@endforeach
                         </x-field>
                     @endif

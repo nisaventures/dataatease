@@ -6,14 +6,19 @@ use App\Models\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-/** A named set of products configured for one client (legacy "pro_pack"). */
+/**
+ * A cluster: a named set of searches for one client, ordered with one click
+ * (legacy "pro_pack"). Created by Data@Ease staff or by the client's
+ * administrators in the Client Portal. Only staff can give it a fixed price.
+ */
 class Bundle extends Model
 {
     use Auditable, SoftDeletes;
 
-    protected $fillable = ['company_id', 'name', 'description', 'bundle_price', 'is_active'];
+    protected $fillable = ['company_id', 'name', 'description', 'bundle_price', 'is_active', 'created_by_type', 'created_by_id'];
 
     protected function casts(): array
     {
@@ -28,6 +33,17 @@ class Bundle extends Model
     public function products(): BelongsToMany
     {
         return $this->belongsToMany(Product::class)->orderBy('sort')->orderBy('name');
+    }
+
+    public function createdBy(): MorphTo
+    {
+        return $this->morphTo();
+    }
+
+    /** Created by the client in the Client Portal (rather than by Data@Ease). */
+    public function isClientMade(): bool
+    {
+        return $this->created_by_type === 'client_user';
     }
 
     public function auditCompanyId(): ?int

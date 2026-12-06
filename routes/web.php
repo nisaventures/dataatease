@@ -270,6 +270,12 @@ Route::prefix('portal')->name('portal.')->group(function () use ($authRoutes) {
         Route::get('/', [Portal\DashboardController::class, 'index'])->name('dashboard');
 
         // Invoices (Part 8)
+        Route::middleware('permission:clusters.manage,client')->group(function () {
+            Route::get('clusters', [Portal\ClusterController::class, 'index'])->name('clusters.index');
+            Route::post('clusters', [Portal\ClusterController::class, 'store'])->name('clusters.store');
+            Route::put('clusters/{cluster}', [Portal\ClusterController::class, 'update'])->whereNumber('cluster')->name('clusters.update');
+            Route::delete('clusters/{cluster}', [Portal\ClusterController::class, 'destroy'])->whereNumber('cluster')->name('clusters.destroy');
+        });
         Route::post('views', [SavedViewController::class, 'store'])->name('views.store');
         Route::put('views/{view}/default', [SavedViewController::class, 'makeDefault'])->whereNumber('view')->name('views.default');
         Route::delete('views/{view}', [SavedViewController::class, 'destroy'])->whereNumber('view')->name('views.destroy');

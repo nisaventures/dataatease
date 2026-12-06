@@ -16,10 +16,10 @@ class BundleController extends Controller
     public function store(Request $request, Company $company): RedirectResponse
     {
         $data = $this->validated($request);
-        $bundle = $company->bundles()->create(Arr::except($data, 'products'));
+        $bundle = $company->bundles()->create(Arr::except($data, 'products') + ['created_by_type' => 'staff_user', 'created_by_id' => $request->user('staff')->id]);
         $bundle->products()->sync($data['products']);
 
-        return to_route('ops.clients.show', [$company, 'tab' => 'bundles'])->with('status', "Bundle “{$bundle->name}” created.");
+        return to_route('ops.clients.show', [$company, 'tab' => 'bundles'])->with('status', "Cluster “{$bundle->name}” created.");
     }
 
     public function update(Request $request, Company $company, Bundle $bundle): RedirectResponse
@@ -28,14 +28,14 @@ class BundleController extends Controller
         $bundle->update(Arr::except($data, 'products') + ['is_active' => $request->boolean('is_active')]);
         $bundle->products()->sync($data['products']);
 
-        return to_route('ops.clients.show', [$company, 'tab' => 'bundles'])->with('status', "Bundle “{$bundle->name}” saved.");
+        return to_route('ops.clients.show', [$company, 'tab' => 'bundles'])->with('status', "Cluster “{$bundle->name}” saved.");
     }
 
     public function destroy(Company $company, Bundle $bundle): RedirectResponse
     {
         $bundle->delete();
 
-        return to_route('ops.clients.show', [$company, 'tab' => 'bundles'])->with('status', "Bundle “{$bundle->name}” removed.");
+        return to_route('ops.clients.show', [$company, 'tab' => 'bundles'])->with('status', "Cluster “{$bundle->name}” removed.");
     }
 
     private function validated(Request $request): array
@@ -46,6 +46,6 @@ class BundleController extends Controller
             'bundle_price' => ['nullable', 'numeric', 'min:0', 'max:99999'],
             'products' => ['required', 'array', 'min:1'],
             'products.*' => ['integer', Rule::exists('products', 'id')->where('status', 'active')],
-        ], ['products.required' => 'Choose at least one search for the bundle.']);
+        ], ['products.required' => 'Choose at least one search for the cluster.']);
     }
 }

@@ -26,7 +26,7 @@ return [
         'billing.view' => 'View billing', 'billing.manage' => 'Manage invoices', 'pricing.manage' => 'Change prices and fees',
         'audit.view' => 'View audit history and Activity Explorer', 'insights.view' => 'View management insights and staff quality', 'staff.manage' => 'Manage staff and roles', 'settings.manage' => 'System settings and holidays',
         'orders.view' => 'View orders', 'orders.create' => 'Place orders', 'orders.edit-requested' => 'Edit orders while Requested',
-        'reports.download' => 'Download reports', 'invoices.view' => 'View invoices', 'users.manage' => 'Manage team members', 'company.edit' => 'Edit company details',
+        'reports.download' => 'Download reports', 'invoices.view' => 'View invoices', 'clusters.manage' => 'Manage clusters', 'users.manage' => 'Manage team members', 'company.edit' => 'Edit company details',
     ],
 
     'staff' => [
@@ -63,7 +63,7 @@ return [
     'client' => [
         'permissions' => [
             'orders.view', 'orders.create', 'orders.edit-requested',
-            'reports.download', 'invoices.view', 'users.manage', 'company.edit',
+            'reports.download', 'invoices.view', 'users.manage', 'company.edit', 'clusters.manage',
         ],
 
         'roles' => [

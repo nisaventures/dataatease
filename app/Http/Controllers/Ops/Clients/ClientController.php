@@ -18,7 +18,7 @@ use Illuminate\View\View;
  */
 class ClientController extends Controller
 {
-    public const TABS = ['profile' => 'Profile', 'users' => 'Users', 'bundles' => 'Bundles', 'pricing' => 'Pricing', 'settings' => 'Settings', 'activity' => 'Activity'];
+    public const TABS = ['profile' => 'Profile', 'users' => 'Users', 'bundles' => 'Clusters', 'pricing' => 'Pricing', 'settings' => 'Settings', 'activity' => 'Activity'];
 
     public function index(Request $request): View
     {
@@ -64,7 +64,7 @@ class ClientController extends Controller
             'profile' => ['countries' => Country::forSelect()->get()],
             'users' => ['users' => $company->users()->with('roles')->orderByDesc('is_active')->orderBy('name')->get(),
                 'roles' => config('roles.client.roles')],
-            'bundles' => ['bundles' => $company->bundles()->with('products')->orderBy('name')->get(),
+            'bundles' => ['bundles' => $company->bundles()->with(['products', 'createdBy'])->orderBy('name')->get(),
                 'products' => Product::active()->ordered()->get()],
             'pricing' => ['products' => Product::where('status', '!=', 'draft')->ordered()->get(),
                 'prices' => $company->clientPrices()->pluck('unit_price', 'product_id')],

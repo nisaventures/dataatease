@@ -128,6 +128,7 @@ class OrderController extends Controller
             'last_name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:255'],
             'phone' => ['nullable', 'string', 'max:40'],
+            'search_mode' => ['nullable', Rule::in(['cluster', 'a_la_carte'])],
             'bundle_id' => ['nullable', 'integer', Rule::exists('bundles', 'id')->where('company_id', $company->id)->where('is_active', true)->whereNull('deleted_at')],
             'products' => ['array'],
             'products.*' => ['integer', Rule::exists('products', 'id')->where('status', 'active')],
@@ -136,10 +137,20 @@ class OrderController extends Controller
             'instructions' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        $bundle = $data['bundle_id'] ?? null ? $company->bundles()->find($data['bundle_id']) : null;
-        $productIds = array_unique(array_merge($bundle ? $bundle->products()->pluck('products.id')->all() : [], $data['products'] ?? []));
+        // Either a cluster (its searches) or à la carte (the ticked searches).
+        $mode = $data['search_mode'] ?? (($data['bundle_id'] ?? null) ? 'cluster' : 'a_la_carte');
+        if ($mode === 'cluster') {
+            $bundle = ($data['bundle_id'] ?? null) ? $company->bundles()->find($data['bundle_id']) : null;
+            if (! $bundle) {
+                return back()->withInput()->withErrors(['bundle_id' => 'Choose a cluster, or switch to à la carte.']);
+            }
+            $productIds = $bundle->products()->where('status', 'active')->pluck('products.id')->all();
+        } else {
+            $bundle = null;
+            $productIds = array_values(array_unique($data['products'] ?? []));
+        }
         if (! $productIds) {
-            return back()->withInput()->withErrors(['products' => 'Choose a package or at least one search.']);
+            return back()->withInput()->withErrors(['products' => $mode === 'cluster' ? 'This cluster has no searches that can be ordered.' : 'Tick at least one search.']);
         }
 
         try {

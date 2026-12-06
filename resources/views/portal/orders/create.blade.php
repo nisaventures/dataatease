@@ -1,4 +1,3 @@
-@php $oldProducts = array_map('intval', old('products', [])); @endphp
 <x-layouts.portal title="New order">
     <div class="page-header">
         <div>
@@ -23,48 +22,40 @@
             </div>
         </section>
 
+        @php $mode = old('search_mode', $bundles->isNotEmpty() ? 'cluster' : 'a_la_carte'); @endphp
         <section class="card">
-            <div class="card-header"><h3>2. Searches</h3></div>
-            <div class="card-body">
-                @if ($bundles->isNotEmpty())
-                    <x-field name="bundle_id" label="Package" type="select" hint="Your company's standard packages. You can add individual searches below.">
-                        <option value="">No package</option>
-                        @foreach ($bundles as $bundle)
-                            <option value="{{ $bundle->id }}" @selected((int) old('bundle_id') === $bundle->id)>{{ $bundle->name }} ({{ $bundle->products->pluck('name')->implode(', ') }})</option>
-                        @endforeach
-                    </x-field>
-                @endif
-                @error('products')<div class="alert alert-danger"><x-icon name="alert" /><span>{{ $message }}</span></div>@enderror
-                <div class="picker" data-picker>
-                    <div class="picker-toolbar">
-                        <label class="search-box picker-search">
-                            <span class="sr-only">Find a search</span>
-                            <x-icon name="search" class="icon" />
-                            <input type="search" class="input" placeholder="Find a search, e.g. county, OIG, drug…" data-picker-filter autocomplete="off">
-                        </label>
-                        <span class="picker-count" data-picker-count aria-live="polite">{{ count($oldProducts) }} selected</span>
-                        <button type="button" class="btn btn-sm btn-ghost" data-picker-clear>Clear</button>
+            <div class="card-header row-between"><h3>2. Searches</h3>@can('clusters.manage')<a href="{{ route('portal.clusters.index') }}" class="small">Manage clusters</a>@endcan</div>
+            <div class="card-body stack">
+                <fieldset class="mode-switch" data-mode-switch>
+                    <legend class="label">How do you want to choose the searches?</legend>
+                    <div class="option-grid">
+                        <label class="option"><input type="radio" name="search_mode" value="cluster" @checked($mode === 'cluster')>
+                            <span class="option-text"><span class="option-title">Use a cluster</span><span class="option-sub">A ready-made group of searches, chosen with one click.</span></span></label>
+                        <label class="option"><input type="radio" name="search_mode" value="a_la_carte" @checked($mode === 'a_la_carte')>
+                            <span class="option-text"><span class="option-title">À la carte</span><span class="option-sub">Pick each search yourself.</span></span></label>
                     </div>
-                    <p class="empty-note" data-picker-empty hidden>No searches match. Try another word.</p>
-                    @foreach ($products as $category => $items)
-                        <details class="picker-group" data-picker-group @if ($loop->first || $items->pluck('id')->intersect($oldProducts)->isNotEmpty()) open @endif>
-                            <summary>
-                                <span>{{ config("screening.product_categories.$category") }}</span>
-                                <span class="picker-group-meta"><span data-group-selected></span>{{ $items->count() }}</span>
-                            </summary>
-                            <div class="option-grid">
-                                @foreach ($items as $product)
-                                    <label class="option" data-option="{{ mb_strtolower($product->name.' '.$product->code.' '.config("screening.product_categories.$category")) }}">
-                                        <input type="checkbox" name="products[]" value="{{ $product->id }}" @checked(in_array($product->id, $oldProducts, true))>
-                                        <span class="option-text">
-                                            <span class="option-title">{{ $product->name }}</span>
-                                            @if ($product->description)<span class="option-sub">{{ \Illuminate\Support\Str::limit($product->description, 90) }}</span>@endif
-                                        </span>
-                                    </label>
-                                @endforeach
-                            </div>
-                        </details>
-                    @endforeach
+                </fieldset>
+                @error('products')<div class="alert alert-danger"><x-icon name="alert" /><span>{{ $message }}</span></div>@enderror
+                @error('bundle_id')<div class="alert alert-danger"><x-icon name="alert" /><span>{{ $message }}</span></div>@enderror
+
+                <div data-mode-panel="cluster" @if ($mode !== 'cluster') hidden @endif>
+                    @forelse ($bundles as $bundle)
+                        <label class="choice cluster-choice">
+                            <input type="radio" name="bundle_id" value="{{ $bundle->id }}" @checked((int) old('bundle_id') === $bundle->id || ($bundles->count() === 1 && ! old('bundle_id')))>
+                            <span>
+                                <strong>{{ $bundle->name }}</strong>
+                                <span class="small muted">{{ $bundle->products->count() }} {{ str('search')->plural($bundle->products->count()) }}@if ($bundle->description) · {{ $bundle->description }}@endif</span>
+                                <span class="type-list mt-1">@foreach ($bundle->products as $p)<span class="type-chip">{{ $p->name }}</span>@endforeach</span>
+                            </span>
+                        </label>
+                    @empty
+                        <div class="empty"><x-icon name="layers" /><h3>No clusters yet</h3>
+                            <p>@can('clusters.manage')<a href="{{ route('portal.clusters.index') }}">Create a cluster</a> for the searches you order most, or choose à la carte.@else Your administrator can create clusters. Choose à la carte for now.@endcan</p></div>
+                    @endforelse
+                </div>
+
+                <div data-mode-panel="a_la_carte" @if ($mode !== 'a_la_carte') hidden @endif>
+                    @include('portal._search-picker', ['products' => $products, 'selected' => old('products', [])])
                 </div>
             </div>
         </section>

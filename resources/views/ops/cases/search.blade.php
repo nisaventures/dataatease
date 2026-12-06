@@ -141,7 +141,7 @@
             <section class="card">
                 <div class="card-header"><h3>Billing</h3><span class="badge no-dot">{{ \App\Services\Billing::STATUS_LABELS[$search->billing_status] ?? $search->billing_status }}</span></div>
                 <div class="card-body small">
-                    @if ($search->in_package)<p class="mt-0">Billed through the package price on this order.</p>@endif
+                    @if ($search->in_package)<p class="mt-0">Billed through the cluster's fixed price on this order.</p>@endif
                     @can('pricing.manage')
                         <form method="POST" action="{{ route('ops.cases.search.billing', [$order, $search->id]) }}">
                             @csrf @method('PUT')

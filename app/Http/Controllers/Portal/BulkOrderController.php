@@ -57,7 +57,7 @@ class BulkOrderController extends Controller
         $bundle = ($data['bundle_id'] ?? null) ? $company->bundles()->find($data['bundle_id']) : null;
         $productIds = array_values(array_unique(array_merge($bundle ? $bundle->products()->where('status', 'active')->pluck('products.id')->all() : [], $data['products'] ?? [])));
         if (! $productIds) {
-            return back()->withErrors(['products' => 'Choose a package or at least one search for these applicants.']);
+            return back()->withErrors(['products' => 'Choose a cluster or at least one search for these applicants.']);
         }
 
         $rows = $this->readCsv($request->file('file')->getRealPath());
