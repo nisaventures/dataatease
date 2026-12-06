@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\Ops\Cases\CaseController;
+use App\Http\Controllers\Portal\DashboardController;
 use App\Http\Controllers\Portal\OrderController;
 use App\Models\ApplicantInvitation;
 use App\Models\ClientUser;
@@ -262,6 +264,36 @@ class ClientPortalTest extends TestCase
         $this->assertStringNotContainsString('Secret Staffname', implode("\n", $lines));
         $this->assertSame('Search report downloaded', $timeline->first()['title']); // newest first
         $this->get("/portal/orders/{$order->uuid}")->assertSee('Search added')->assertSee('by '.$name);
+    }
+
+    public function test_recent_activity_is_grouped_by_order_on_both_dashboards_and_case_history_by_record(): void
+    {
+        $first = $this->requestedOrder([5]);
+        $second = $this->requestedOrder([3, 5]);
+        $staff = StaffUser::factory()->create(['name' => 'Secret Staffname']);
+        $processing = app(CaseProcessing::class);
+        $processing->moveToOngoing($second, $staff);
+        $oig = $second->searches()->where('product_id', $this->product(5)->id)->first();
+        $processing->saveResult($oig, null, ['record_found' => 'no'], true, $staff);
+
+        // Client dashboard: one group per order, newest activity first, no staff names.
+        $groups = DashboardController::activity($this->admin->company);
+        $this->assertSame([$second->id, $first->id], $groups->pluck('order.id')->all());
+        $this->assertSame('Search completed', $groups->first()['lines']->first()['title']);
+        $this->get('/portal')->assertOk()->assertSee($second->reference)->assertSee('Search completed')->assertDontSee('Secret Staffname');
+
+        // Operations dashboard: grouped by order too.
+        $this->app['auth']->forgetGuards();
+        $this->signInStaff();
+        $opsGroups = \App\Http\Controllers\Ops\DashboardController::groupedActivity();
+        $this->assertSame($second->id, $opsGroups->first()['order']->id);
+        $this->get('/ops')->assertOk()->assertSee($second->reference)->assertSee('Findings');
+
+        // Case history: grouped by what changed.
+        $titles = CaseController::historyGroups($second)->pluck('title')->all();
+        $this->assertContains('Search: OIG exclusion list (LEIE)', $titles);
+        $this->assertContains('Case', $titles);
+        $this->get("/ops/cases/{$second->uuid}?tab=history")->assertOk()->assertSee('Search: OIG exclusion list (LEIE)');
     }
 
     public function test_messages_are_switched_off_by_default(): void

@@ -51,17 +51,31 @@
         <section class="card span-2">
             <div class="card-header row-between"><h3>Recent activity</h3>@can('audit.view')<a href="{{ route('ops.activity.index') }}" class="small">Activity Explorer</a>@endcan</div>
             <div class="card-body">
-                <ul class="list">
-                    @foreach ($activity as $log)
-                        <li class="list-item">
-                            <span class="icon-wrap tone-{{ str_contains($log->event, 'fail') ? 'danger' : 'accent' }}"><x-icon :name="str_contains($log->event, 'login') ? 'key' : 'activity'" /></span>
-                            <div>
-                                <div class="small"><strong>{{ $log->actor_name ?? 'System' }}</strong> · {{ str_replace('_', ' ', $log->event) }} {{ $log->auditable_type ? '· '.str_replace('_', ' ', $log->auditable_type) : '' }}</div>
-                                <div class="xsmall muted">{{ $log->created_at->diffForHumans() }}</div>
-                            </div>
-                        </li>
-                    @endforeach
-                </ul>
+                @forelse ($activity as $group)
+                    <div class="activity-group">
+                        <div class="activity-group-head">
+                            @if ($group['order'])
+                                <a href="{{ route('ops.cases.show', $group['order']) }}"><strong>{{ $group['order']->applicant?->fullName() }}</strong></a>
+                                <span class="small muted">{{ $group['order']->reference }} · {{ $group['order']->company?->name }}</span>
+                            @else
+                                <strong>Sign-ins and settings</strong>
+                            @endif
+                            <span class="xsmall muted activity-group-time">{{ $group['last']->diffForHumans() }}</span>
+                        </div>
+                        <ul class="activity-sublist">
+                            @foreach ($group['logs'] as $log)
+                                <li>
+                                    <span class="small"><strong>{{ \App\Support\ActivityLabels::event($log->event) }}</strong>@if ($log->auditable_type && $log->auditable_type !== 'order') · {{ \App\Support\ActivityLabels::record($log->auditable_type) }}@endif
+                                    @if ($log->product_id && ($p = \App\Models\Product::withTrashed()->find($log->product_id)) && $log->auditable_type !== 'product') · {{ $p->name }}@endif</span>
+                                    <span class="xsmall muted">{{ $log->actor_name ?? 'System' }} · {{ $log->created_at->format('g:i A') }}@if ($log->reason) · {{ \Illuminate\Support\Str::limit($log->reason, 60) }}@endif</span>
+                                </li>
+                            @endforeach
+                            @if ($group['more'])<li class="xsmall muted activity-more">+ {{ $group['more'] }} more @if ($group['order'])· <a href="{{ route('ops.cases.show', [$group['order'], 'tab' => 'history']) }}">see the case history</a>@endif</li>@endif
+                        </ul>
+                    </div>
+                @empty
+                    <p class="muted mb-0">No activity yet.</p>
+                @endforelse
             </div>
         </section>
     </div>

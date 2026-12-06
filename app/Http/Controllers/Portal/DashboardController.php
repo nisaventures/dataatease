@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Portal;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\Company;
 use App\Models\Invoice;
 use App\Models\Order;
 use App\Models\OrderStatusHistory;
 use App\Support\Features;
 use App\Support\Money;
+use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
@@ -32,10 +34,32 @@ class DashboardController extends Controller
             'counts' => Order::forCompany($company)->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
             'recent' => Order::forCompany($company)->with('applicant')->latest('id')->limit(6)->get(),
             'attention' => self::attention($company),
-            'activity' => OrderStatusHistory::whereIn('order_id', Order::forCompany($company)->select('id'))->with('order.applicant')->latest('id')->limit(8)->get(),
+            'activity' => self::activity($company),
             'pipeline' => self::pipeline($company),
             'spend' => self::spend($company),
         ];
+    }
+
+    /**
+     * Recent activity grouped by order: the orders with the latest activity,
+     * each with its newest history lines (the same client-safe lines as the
+     * order page: no staff names, no turnaround).
+     *
+     * @return Collection<int, array{order: Order, lines: Collection, more: int, last: CarbonInterface}>
+     */
+    public static function activity(Company $company, int $orders = 5, int $perOrder = 4): Collection
+    {
+        $recentIds = OrderStatusHistory::whereIn('order_id', Order::forCompany($company)->select('id'))->latest('id')->limit(200)->pluck('order_id')
+            ->merge(AuditLog::where('company_id', $company->id)->whereNotNull('order_id')->latest('id')->limit(200)->pluck('order_id'))
+            ->unique()->take(20);
+
+        return Order::forCompany($company)->whereIn('id', $recentIds)->with(['applicant', 'statusHistory', 'company'])->get()
+            ->map(function (Order $order) use ($perOrder) {
+                $lines = OrderController::timeline($order);
+
+                return ['order' => $order, 'lines' => $lines->take($perOrder), 'more' => max(0, $lines->count() - $perOrder), 'last' => $lines->first()['at'] ?? $order->updated_at];
+            })
+            ->sortByDesc(fn ($g) => sprintf('%012d-%012d', $g['last']->getTimestamp(), $g['order']->id))->take($orders)->values();
     }
 
     /** Orders placed and completed in each of the last six months (Section 13). Counts only: no turnaround (CP-16). */

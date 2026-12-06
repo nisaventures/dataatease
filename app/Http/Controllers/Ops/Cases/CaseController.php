@@ -19,6 +19,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -132,10 +133,7 @@ class CaseController extends Controller
             'duplicates' => $this->duplicates($order->applicant),
             'staff' => StaffUser::where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'addable' => Product::active()->whereNotIn('id', $order->searches->pluck('product_id'))->ordered()->get()->groupBy('category'),
-            'history' => AuditLog::where(fn ($q) => $q->where('auditable_type', 'order')->where('auditable_id', $order->id))
-                ->orWhere(fn ($q) => $q->where('auditable_type', 'applicant')->where('auditable_id', $order->applicant_id))
-                ->orWhere(fn ($q) => $q->where('auditable_type', 'order_search')->whereIn('auditable_id', $order->searches()->withTrashed()->pluck('id')))
-                ->latest('id')->limit(100)->get(),
+            'history' => self::historyGroups($order),
         ]);
     }
 
@@ -174,6 +172,37 @@ class CaseController extends Controller
         $processing->reopenCase(self::find($order), $request->user('staff'), $reason);
 
         return back()->with('status', 'Case reopened. All searches are Ongoing again.');
+    }
+
+    /**
+     * The case's change history grouped by what changed: the case itself, the
+     * applicant and their form, documents and reports, and each search by name.
+     * Groups are ordered by their latest change; each lists its changes, newest first.
+     *
+     * @return Collection<int, array{title: string, icon: string, logs: Collection<int, AuditLog>}>
+     */
+    public static function historyGroups(Order $order, int $limit = 300): Collection
+    {
+        $logs = AuditLog::where(fn ($q) => $q->where('order_id', $order->id)
+            ->orWhere(fn ($q) => $q->where('auditable_type', 'order')->where('auditable_id', $order->id))
+            ->orWhere(fn ($q) => $q->where('auditable_type', 'applicant')->where('auditable_id', $order->applicant_id)))
+            ->latest('id')->limit($limit)->get();
+        $products = Product::withTrashed()->whereIn('id', $logs->pluck('product_id')->filter()->unique())->pluck('name', 'id');
+
+        return $logs->groupBy(function (AuditLog $log) {
+            return match (true) {
+                (bool) $log->product_id => 'search:'.$log->product_id,
+                in_array($log->auditable_type, ['applicant', 'applicant_entry', 'applicant_consent', 'applicant_invitation'], true)
+                    || in_array($log->event, ['applicant_information_changed', 'applicant_invited', 'applicant_reminded', 'invitation_opened', 'applicant_email_changed', 'consent_signed', 'consent_accepted', 'form_submitted', 'form_page_completed', 'national_id_viewed'], true) => 'applicant',
+                $log->auditable_type === 'document' || str_contains($log->event, 'download') || str_contains($log->event, 'upload') => 'documents',
+                in_array($log->auditable_type, ['invoice', 'invoice_line'], true) => 'billing',
+                default => 'case',
+            };
+        })->map(fn ($items, $key) => [
+            'title' => str_starts_with($key, 'search:') ? 'Search: '.($products[(int) substr($key, 7)] ?? 'removed search') : ['applicant' => 'Applicant and form', 'documents' => 'Documents and reports', 'billing' => 'Billing', 'case' => 'Case'][$key],
+            'icon' => str_starts_with($key, 'search:') ? 'search' : ['applicant' => 'users', 'documents' => 'download', 'billing' => 'receipt', 'case' => 'folder'][$key],
+            'logs' => $items,
+        ])->values();
     }
 
     public function addSearches(Request $request, string $order, CaseProcessing $processing): RedirectResponse

@@ -900,3 +900,15 @@ tr.is-kbd-current td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 .mode-switch .option-grid { grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); }
 .cluster-choice + .cluster-choice { margin-top: 10px; }
 .cluster-choice .type-list { max-width: none; display: flex; }
+
+/* Activity grouped by order */
+.activity-group { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.activity-group:first-child { padding-top: 0; }
+.activity-group:last-child { border-bottom: 0; padding-bottom: 0; }
+.activity-group-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 6px; }
+.activity-group-time { margin-left: auto; }
+.activity-sublist { list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 2px solid var(--accent-border); display: grid; gap: 6px; }
+.activity-sublist li { display: flex; flex-direction: column; gap: 1px; }
+.history-group { margin-bottom: 16px; }
+.history-group:last-child { margin-bottom: 0; }
+.activity-sublist li.activity-more { display: block; }

@@ -191,7 +191,7 @@
                     @endforelse
                 </div>
             </section>
-            <section class="card">
+            <section class="card" id="history">
                 <div class="card-header"><h3>History</h3></div>
                 <div class="card-body">
                     <ul class="timeline small">
