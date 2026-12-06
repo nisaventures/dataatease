@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\Portal\OrderController;
 use App\Models\ApplicantInvitation;
 use App\Models\ClientUser;
 use App\Models\Order;
@@ -230,6 +231,37 @@ class ClientPortalTest extends TestCase
         $processing->saveResult($oig->fresh(), null, ['record_found' => 'no'], true, $staff);
         $html = $this->get("/portal/orders/{$order->uuid}")->getContent();
         $this->assertLessThan(strpos($html, 'search-status', strpos($html, '> PDF</a>')), strpos($html, '> PDF</a>'));
+    }
+
+    public function test_history_names_who_changed_the_order(): void
+    {
+        $order = app(OrderPlacement::class)->place($this->admin->company, $this->admin,
+            ['first_name' => 'Jamie', 'last_name' => 'Rivera', 'email' => 'jamie@example.com'], [$this->product(5)->id, $this->product(3)->id], null, 'applicant');
+
+        $this->put("/portal/orders/{$order->uuid}/email", ['email' => 'jamie.new@example.com']);
+        $order->transitionTo('requested', 'Submitted by the applicant');
+        $this->post("/portal/orders/{$order->uuid}/searches", ['products' => [$this->product(8)->id]]);
+        $ofac = $order->searches()->where('product_id', $this->product(8)->id)->first();
+        $this->delete("/portal/orders/{$order->uuid}/searches/{$ofac->id}");
+
+        $staff = StaffUser::factory()->create(['name' => 'Secret Staffname']);
+        $processing = app(CaseProcessing::class);
+        $processing->moveToOngoing($order->fresh(), $staff);
+        $oig = $order->searches()->where('product_id', $this->product(5)->id)->first();
+        $processing->saveResult($oig, null, ['record_found' => 'no'], true, $staff);
+        $this->get("/portal/orders/{$order->uuid}/searches/{$oig->id}/report")->assertOk();
+
+        $timeline = OrderController::timeline($order->fresh(['statusHistory', 'company']));
+        $lines = $timeline->map(fn ($e) => $e['title'].($e['detail'] ? ' · '.$e['detail'] : ''))->all();
+        $name = $this->admin->name;
+        foreach (["Applicant's email changed · jamie.new@example.com · by {$name}", "Search added · OFAC sanctions list · by {$name}",
+            "Search removed · OFAC sanctions list · by {$name}", 'Search completed · OIG exclusion list (LEIE)',
+            "Search report downloaded · OIG exclusion list (LEIE) · by {$name}", 'Ongoing · Moved to Ongoing', 'Order placed'] as $expected) {
+            $this->assertContains($expected, $lines);
+        }
+        $this->assertStringNotContainsString('Secret Staffname', implode("\n", $lines));
+        $this->assertSame('Search report downloaded', $timeline->first()['title']); // newest first
+        $this->get("/portal/orders/{$order->uuid}")->assertSee('Search added')->assertSee('by '.$name);
     }
 
     public function test_messages_are_switched_off_by_default(): void

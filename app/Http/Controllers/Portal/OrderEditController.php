@@ -207,7 +207,9 @@ class OrderEditController extends Controller
         abort_unless($order->isAwaitingForm(), 403);
         $email = mb_strtolower($request->validate(['email' => ['required', 'email', 'max:255']])['email']);
 
+        $previous = $order->applicant->email;
         $order->applicant->update(['email' => $email]);
+        Audit::event('applicant_email_changed', $order, ['from' => $previous, 'to' => $email]);
         $result = $placement->sendInvitation($order, $request->user('client'));
 
         return redirect()->route('portal.orders.show', $order)->with($result['sent'] ? 'status' : 'warning', 'Email changed. '.$result['message'].' Earlier links no longer work.');

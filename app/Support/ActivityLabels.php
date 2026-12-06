@@ -16,7 +16,7 @@ final class ActivityLabels
         'status' => ['Status changes', ['status_changed', 'invoice_issued', 'form_submitted']],
         'views' => ['Views, downloads and exports', ['report_downloaded', 'document_downloaded', 'authorization_downloaded', 'invoice_downloaded', 'statement_downloaded', 'national_id_viewed', 'orders_exported', 'activity_exported', 'insights_exported', 'client_portal_previewed', 'release_form_printed']],
         'security' => ['Sign-in and security', ['login', 'login_failed', 'login_locked_out', 'logout', 'two_factor_enabled', 'two_factor_failed', 'two_factor_reset', 'recovery_code_used', 'password_reset', 'password_reset_sent', 'invitation_sent']],
-        'messages' => ['Emails and invitations', ['applicant_invited', 'applicant_reminded', 'invitation_opened', 'email_failed', 'test_email_sent', 'invoice_overdue_reminder']],
+        'messages' => ['Emails and invitations', ['applicant_email_changed', 'applicant_invited', 'applicant_reminded', 'invitation_opened', 'email_failed', 'test_email_sent', 'invoice_overdue_reminder']],
         'system' => ['System', ['database_updated', 'legacy_test_run', 'legacy_import', 'legacy_import_rolled_back']],
     ];
 

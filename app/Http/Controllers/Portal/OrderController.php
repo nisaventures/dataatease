@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Portal;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Models\Document;
 use App\Models\Order;
 use App\Models\OrderSearch;
 use App\Models\Product;
@@ -194,54 +195,74 @@ class OrderController extends Controller
     }
 
     /**
-     * What happened on the order, newest first, for the client: status changes,
-     * searches added, removed, completed (and reopened, when the client's
-     * setting allows), invitation emails and form progress. Never staff names,
-     * notes, due dates or turnaround (CP-16).
+     * What happened on the order and its reports, newest first, for the client:
+     * status changes; searches added, removed, completed and (when the client's
+     * reopen setting is on) reopened or corrected; invitation emails, reminders,
+     * email changes and the first time the applicant opened the link; signing,
+     * uploads, information changes and report downloads by the client's team.
+     * Each line says who did it: a team member's name, "the applicant" or
+     * "Data@Ease" (never a staff member's name, notes, due dates or turnaround, CP-16).
      *
      * @return Collection<int, array{at: CarbonInterface, title: string, detail: ?string}>
      */
     public static function timeline(Order $order): Collection
     {
         $events = collect();
-        $statusTitles = ['invited' => 'Order placed', 'requested' => 'Submitted to Data@Ease', 'ongoing' => 'Ongoing', 'completed' => 'Completed', 'cancelled' => 'Cancelled'];
+        $add = function ($at, string $title, ?string $detail = null, ?string $by = null) use ($events) {
+            $detail = trim(implode(' · ', array_filter([$detail, $by ? 'by '.$by : null])));
+            $events->push(['at' => $at, 'title' => $title, 'detail' => $detail !== '' ? $detail : null]);
+        };
         $showReopen = (bool) ($order->company->settings['notify_report_reopened'] ?? false);
+
+        // Status changes.
+        $statusTitles = ['invited' => 'Order placed', 'requested' => 'Submitted to Data@Ease', 'ongoing' => 'Ongoing', 'completed' => 'Completed', 'cancelled' => 'Cancelled'];
         foreach ($order->statusHistory as $h) {
-            // A completed order going back to Ongoing is a reopening: its reason is shown only when the client's reopen setting is on.
-            $hideReason = $h->to === 'invited' || ($h->from === 'completed' && ! $showReopen);
-            $events->push(['at' => $h->created_at, 'title' => $statusTitles[$h->to] ?? ucfirst($h->to), 'detail' => $hideReason ? null : $h->reason]);
+            $reopening = $h->from === 'completed';
+            $add($h->created_at, $reopening && $showReopen ? 'Reopened' : ($statusTitles[$h->to] ?? ucfirst($h->to)),
+                $h->to === 'invited' || ($reopening && ! $showReopen) ? null : $h->reason);
         }
 
-        $searchTitles = ['completed' => 'Search completed', 'added' => 'Search added', 'removed' => 'Search removed', 'reopened' => 'Search reopened'];
+        // Work on each search (always by Data@Ease).
         $names = OrderSearch::withTrashed()->where('order_id', $order->id)->with('product')->get()->mapWithKeys(fn ($s) => [$s->id => $s->product?->name]);
-        SearchActivity::whereIn('order_search_id', $names->keys())->whereIn('action', $showReopen ? array_keys($searchTitles) : ['completed', 'added', 'removed'])
-            ->orderBy('id')->get()
-            ->each(fn ($a) => $events->push(['at' => $a->created_at, 'title' => $searchTitles[$a->action], 'detail' => $names[$a->order_search_id] ?? null]));
+        $searchTitles = ['completed' => 'Search completed', 'added' => 'Search added', 'removed' => 'Search removed', 'uploaded_pdf' => 'Search report file updated']
+            + ($showReopen ? ['reopened' => 'Search reopened', 'edited' => 'Findings updated'] : []);
+        SearchActivity::whereIn('order_search_id', $names->keys())->whereIn('action', array_keys($searchTitles))->orderBy('id')->get()
+            ->reject(fn ($a) => $a->action === 'edited' && ! OrderSearch::withTrashed()->whereKey($a->order_search_id)->value('completed_at')) // drafts before completion are internal
+            ->each(fn ($a) => $add($a->created_at, $searchTitles[$a->action], $names[$a->order_search_id] ?? null, in_array($a->action, ['added', 'removed', 'reopened'], true) ? 'Data@Ease' : null));
 
-        $auditTitles = ['searches_added' => 'Search added', 'search_removed' => 'Search removed', 'applicant_invited' => 'Form link emailed to the applicant',
-            'applicant_reminded' => 'Reminder emailed to the applicant', 'invitation_opened' => 'Applicant opened the form link', 'applicant_information_changed' => 'Applicant information updated'];
-        AuditLog::where('order_id', $order->id)->whereIn('event', array_keys($auditTitles))->orderBy('id')->get()
-            ->each(function (AuditLog $log) use ($events, $auditTitles) {
-                $detail = match ($log->event) {
-                    'searches_added' => implode(', ', (array) ($log->new_values['searches'] ?? [])),
-                    'search_removed' => $log->new_values['search'] ?? null,
-                    'applicant_invited' => $log->new_values['to'] ?? null,
-                    default => null,
-                };
-                $events->push(['at' => $log->created_at, 'title' => $auditTitles[$log->event], 'detail' => $detail ?: null]);
-            });
-
-        // Oldest first to keep only the first "opened the link", then newest first for display.
+        // Everything else recorded against the order.
+        $sections = collect(config('screening.sections'))->map(fn ($s) => $s['label']);
         $seenOpen = false;
+        AuditLog::where('order_id', $order->id)->orderBy('id')->get()->each(function (AuditLog $log) use ($add, $sections, &$seenOpen) {
+            $v = $log->new_values ?? [];
+            $by = match ($log->actor_type) {
+                'client' => $log->actor_name,
+                'applicant' => 'the applicant',
+                'staff' => 'Data@Ease',
+                default => null,
+            };
+            match ($log->event) {
+                'searches_added' => $add($log->created_at, 'Search added', implode(', ', (array) ($v['searches'] ?? [])), $by),
+                'search_removed' => $add($log->created_at, 'Search removed', $v['search'] ?? null, $by),
+                'applicant_invited' => $add($log->created_at, 'Form link emailed to the applicant', $v['to'] ?? null, $log->actor_type === 'client' ? $by : null),
+                'applicant_email_changed' => $add($log->created_at, "Applicant's email changed", ($v['to'] ?? null), $by),
+                'applicant_reminded' => $add($log->created_at, 'Reminder emailed to the applicant'),
+                'invitation_opened' => $seenOpen ? null : ($seenOpen = true) && $add($log->created_at, 'Applicant opened the form link'),
+                'consent_signed' => $add($log->created_at, 'Authorization signed', null, $by),
+                'form_submitted' => null, // shown as "Submitted to Data@Ease"
+                'document_uploaded' => $add($log->created_at, 'Document uploaded', Document::CATEGORIES[$v['category'] ?? ''] ?? null, $by),
+                'applicant_information_changed' => $add($log->created_at, 'Applicant information updated', $sections[$v['section'] ?? ''] ?? null, $by),
+                'report_uploaded' => $add($log->created_at, ($v['type'] ?? null) === 'full' ? 'Full report file updated' : 'Search report file updated', $v['search'] ?? null, 'Data@Ease'),
+                'report_downloaded' => $log->actor_type === 'client' ? $add($log->created_at, ($v['type'] ?? null) === 'full' ? 'Full report downloaded' : 'Search report downloaded', $v['search'] ?? null, $by) : null,
+                'authorization_downloaded' => $log->actor_type === 'client' ? $add($log->created_at, 'Signed authorization downloaded', null, $by) : null,
+                'document_downloaded' => $log->actor_type === 'client' ? $add($log->created_at, 'Document downloaded', null, $by) : null,
+                'updated' => $log->auditable_type === 'order' && ($changed = array_intersect(array_keys($v), ['client_reference', 'instructions']))
+                    ? $add($log->created_at, 'Order details updated', implode(', ', array_map(fn ($f) => $f === 'client_reference' ? 'your reference' : 'notes for Data@Ease', $changed)), $by) : null,
+                default => null,
+            };
+        });
 
-        return $events->sortBy(fn ($e) => $e['at']->getTimestamp())->values()
-            ->reject(function ($e) use (&$seenOpen) {
-                $isOpen = $e['title'] === 'Applicant opened the form link';
-                $skip = $isOpen && $seenOpen;
-                $seenOpen = $seenOpen || $isOpen;
-
-                return $skip;
-            })->reverse()->values();
+        return $events->sortBy(fn ($e) => $e['at']->getTimestamp())->values()->reverse()->values();
     }
 
     public function resendInvitation(Request $request, string $order, OrderPlacement $placement): RedirectResponse
