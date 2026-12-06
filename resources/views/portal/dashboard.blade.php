@@ -19,26 +19,47 @@
         @endforeach
     </div>
 
-    @php $showSpend = ! empty($portalPreview) || $user->can('invoices.view'); @endphp
-    <div class="grid {{ $showSpend ? 'grid-2' : '' }} mb-2">
-        <section class="card chart-card">
-            <div class="card-header"><h3>Orders by month</h3></div>
+    @php
+        $filterLink = fn (string $widget, string $period) => empty($portalPreview) ? route('portal.dashboard', array_merge(request()->only(['orders', 'searches']), [$widget => $period])).'#'.$widget.'-widget' : '#main';
+        $maxSearch = max(1, (int) ($searchesByType['rows']->max('count') ?? 1));
+    @endphp
+    <div class="grid grid-2 mb-2 align-start">
+        <section class="card chart-card" id="orders-widget">
+            <div class="card-header widget-head">
+                <h3>Orders placed</h3>
+                <div class="segmented" role="group" aria-label="Orders period">
+                    @foreach (\App\Http\Controllers\Portal\DashboardController::PERIODS as $key => $label)
+                        <a href="{{ $filterLink('orders', $key) }}" aria-pressed="{{ $periods['orders'] === $key ? 'true' : 'false' }}">{{ $label }}</a>
+                    @endforeach
+                </div>
+            </div>
             <div class="card-body">
-                <x-chart :rows="$pipeline" :bars="['placed' => 'Ordered', 'completed' => 'Reports ready']" summary="Orders placed and reports completed in each of the last six months." />
+                <p class="small muted mt-0">{{ ['week' => 'Last 8 weeks', 'month' => 'Last 12 months', 'ytd' => 'This year, by month', 'year' => 'Last 5 years'][$periods['orders']] }} · {{ number_format($ordersOverTime->sum('placed')) }} {{ str('order')->plural($ordersOverTime->sum('placed')) }}</p>
+                <x-chart :rows="$ordersOverTime" :bars="['placed' => 'Orders placed']" summary="Orders placed per period." />
             </div>
         </section>
-        @if ($showSpend)
-            <section class="card chart-card">
-                <div class="card-header row-between"><h3>Spend</h3>@if (empty($portalPreview))<a href="{{ route('portal.invoices.index') }}" class="small">Invoices</a>@endif</div>
-                <div class="card-body">
-                    <div class="row-between mb-1">
-                        <div><div class="stat-label">Invoiced this year</div><div class="stat-value num">{{ \App\Support\Money::format(\App\Support\Money::decimal($spend['year'])) }}</div></div>
-                        <div class="text-right"><div class="stat-label">Open balance</div><div class="stat-value num {{ $spend['overdue'] ? 'text-danger' : '' }}">{{ \App\Support\Money::format(\App\Support\Money::decimal($spend['outstanding'])) }}</div>@if ($spend['overdue'])<div class="xsmall text-danger">{{ $spend['overdue'] }} overdue</div>@endif</div>
-                    </div>
-                    <x-chart :rows="$spend['months']" :bars="['invoiced' => 'Invoiced']" :money="true" summary="Amount invoiced in each of the last six months." />
+        <section class="card" id="searches-widget">
+            <div class="card-header widget-head">
+                <h3>Searches ordered</h3>
+                <div class="segmented" role="group" aria-label="Searches period">
+                    @foreach (\App\Http\Controllers\Portal\DashboardController::PERIODS as $key => $label)
+                        <a href="{{ $filterLink('searches', $key) }}" aria-pressed="{{ $periods['searches'] === $key ? 'true' : 'false' }}">{{ $label }}</a>
+                    @endforeach
                 </div>
-            </section>
-        @endif
+            </div>
+            <div class="card-body">
+                <p class="small muted mt-0">{{ ['week' => 'This week', 'month' => 'This month', 'ytd' => 'Year to date', 'year' => 'Last 12 months'][$periods['searches']] }} (since {{ $searchesByType['from']->appDate() }}) · {{ number_format($searchesByType['total']) }} {{ str('search')->plural($searchesByType['total']) }}</p>
+                @forelse ($searchesByType['rows'] as $row)
+                    <div class="hbar">
+                        <span class="hbar-name">{{ $row['name'] }}</span>
+                        <span class="hbar-track" aria-hidden="true"><span class="w-{{ (int) (round($row['count'] / $maxSearch * 20) * 5) }}"></span></span>
+                        <span class="hbar-count num">{{ $row['count'] }}</span>
+                    </div>
+                @empty
+                    <div class="empty"><x-icon name="search" /><p>No searches ordered in this period.</p></div>
+                @endforelse
+            </div>
+        </section>
     </div>
 
     <div class="grid grid-3">

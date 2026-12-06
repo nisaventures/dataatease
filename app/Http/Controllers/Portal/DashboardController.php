@@ -5,11 +5,10 @@ namespace App\Http\Controllers\Portal;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Company;
-use App\Models\Invoice;
 use App\Models\Order;
+use App\Models\OrderSearch;
 use App\Models\OrderStatusHistory;
 use App\Support\Features;
-use App\Support\Money;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -22,11 +21,11 @@ class DashboardController extends Controller
     {
         $user = $request->user('client')->load('company');
 
-        return view('portal.dashboard', ['user' => $user] + self::data($user->company));
+        return view('portal.dashboard', ['user' => $user] + self::data($user->company, $request->only(['orders', 'searches'])));
     }
 
     /** Shared with the read-only "View as client" preview. */
-    public static function data(Company $company): array
+    public static function data(Company $company, array $filters = []): array
     {
         return [
             'company' => $company,
@@ -35,8 +34,9 @@ class DashboardController extends Controller
             'recent' => Order::forCompany($company)->with('applicant')->latest('id')->limit(6)->get(),
             'attention' => self::attention($company),
             'activity' => self::activity($company),
-            'pipeline' => self::pipeline($company),
-            'spend' => self::spend($company),
+            'periods' => $periods = ['orders' => self::period($filters['orders'] ?? null), 'searches' => self::period($filters['searches'] ?? null)],
+            'ordersOverTime' => self::ordersOverTime($company, $periods['orders']),
+            'searchesByType' => self::searchesByType($company, $periods['searches']),
         ];
     }
 
@@ -62,37 +62,61 @@ class DashboardController extends Controller
             ->sortByDesc(fn ($g) => sprintf('%012d-%012d', $g['last']->getTimestamp(), $g['order']->id))->take($orders)->values();
     }
 
-    /** Orders placed and completed in each of the last six months (Section 13). Counts only: no turnaround (CP-16). */
-    public static function pipeline(Company $company): Collection
+    private static function period(mixed $value): string
     {
-        $start = now()->subMonthsNoOverflow(5)->startOfMonth();
-        $placed = Order::forCompany($company)->where('created_at', '>=', $start)->where('status', '!=', 'cancelled')->pluck('created_at')->countBy(fn ($d) => $d->format('Y-m'));
-        $completed = Order::forCompany($company)->where('completed_at', '>=', $start)->where('status', 'completed')->pluck('completed_at')->countBy(fn ($d) => $d->format('Y-m'));
+        return array_key_exists((string) $value, self::PERIODS) ? (string) $value : 'month';
+    }
 
-        return collect(range(0, 5))->map(function ($i) use ($start, $placed, $completed) {
-            $m = $start->copy()->addMonthsNoOverflow($i);
+    /** Periods offered by the dashboard filters. */
+    public const PERIODS = ['week' => 'Weekly', 'month' => 'Monthly', 'ytd' => 'Year to date', 'year' => 'Yearly'];
 
-            return ['label' => $m->format('F Y'), 'short' => $m->format('M'), 'placed' => $placed[$m->format('Y-m')] ?? 0, 'completed' => $completed[$m->format('Y-m')] ?? 0];
+    /**
+     * Orders placed, as bars (Section 13; counts only, no turnaround, CP-16):
+     * weekly = last 8 weeks, monthly = last 12 months, year to date = each
+     * month this year, yearly = last 5 years. Cancelled orders are not counted.
+     */
+    public static function ordersOverTime(Company $company, string $period = 'month'): Collection
+    {
+        $now = now();
+        [$start, $step, $count, $key, $short, $label] = match ($period) {
+            'week' => [$now->copy()->startOfWeek()->subWeeks(7), 'addWeeks', 8, 'o-W', 'M j', '\W\e\e\k \o\f M j, Y'],
+            'ytd' => [$now->copy()->startOfYear(), 'addMonthsNoOverflow', $now->month, 'Y-m', 'M', 'F Y'],
+            'year' => [$now->copy()->startOfYear()->subYears(4), 'addYears', 5, 'Y', 'Y', 'Y'],
+            default => [$now->copy()->startOfMonth()->subMonthsNoOverflow(11), 'addMonthsNoOverflow', 12, 'Y-m', 'M', 'F Y'],
+        };
+        $placed = Order::forCompany($company)->where('created_at', '>=', $start)->where('status', '!=', 'cancelled')
+            ->pluck('created_at')->countBy(fn ($d) => $d->format($key));
+
+        return collect(range(0, $count - 1))->map(function ($i) use ($start, $step, $key, $short, $label, $placed) {
+            $d = $start->copy()->{$step}($i);
+
+            return ['label' => $d->format($label), 'short' => $d->format($short), 'placed' => $placed[$d->format($key)] ?? 0];
         });
     }
 
-    /** Spend summary from issued invoices: this year, open balance and the last six months (Section 13). */
-    public static function spend(Company $company): array
+    /**
+     * Searches ordered in the period, by search type, most ordered first:
+     * weekly = this week, monthly = this month, year to date, yearly = last 12 months.
+     *
+     * @return array{rows: Collection<int, array{name: string, count: int}>, total: int, from: CarbonInterface}
+     */
+    public static function searchesByType(Company $company, string $period = 'month'): array
     {
-        $start = now()->subMonthsNoOverflow(5)->startOfMonth();
-        $issued = Invoice::issued()->where('company_id', $company->id)->get(['id', 'type', 'status', 'issue_date', 'due_date', 'total', 'amount_paid']);
-        $byMonth = $issued->filter(fn ($i) => $i->issue_date && $i->issue_date->gte($start))->groupBy(fn ($i) => $i->issue_date->format('Y-m'))->map(fn ($g) => $g->sum(fn ($i) => Money::cents($i->total)));
+        $from = match ($period) {
+            'week' => now()->startOfWeek(),
+            'ytd' => now()->startOfYear(),
+            'year' => now()->subMonthsNoOverflow(12)->startOfDay(),
+            default => now()->startOfMonth(),
+        };
+        $rows = OrderSearch::query()->join('orders', 'orders.id', '=', 'order_searches.order_id')
+            ->join('products', 'products.id', '=', 'order_searches.product_id')
+            ->where('orders.company_id', $company->id)->whereNull('orders.deleted_at')->where('orders.status', '!=', 'cancelled')
+            ->where('order_searches.created_at', '>=', $from)
+            ->groupBy('products.name')->selectRaw('products.name as name, count(*) as total')
+            ->orderByDesc('total')->orderBy('products.name')->get()
+            ->map(fn ($r) => ['name' => $r->name, 'count' => (int) $r->total]);
 
-        return [
-            'year' => $issued->filter(fn ($i) => $i->issue_date?->year === now()->year)->sum(fn ($i) => Money::cents($i->total)),
-            'outstanding' => $issued->where('type', 'invoice')->whereIn('status', ['issued', 'partially_paid'])->sum(fn ($i) => Money::cents($i->balance())),
-            'overdue' => $issued->where('type', 'invoice')->filter(fn ($i) => $i->isOverdue())->count(),
-            'months' => collect(range(0, 5))->map(function ($i) use ($start, $byMonth) {
-                $m = $start->copy()->addMonthsNoOverflow($i);
-
-                return ['label' => $m->format('F Y'), 'short' => $m->format('M'), 'invoiced' => max(0, $byMonth[$m->format('Y-m')] ?? 0)];
-            }),
-        ];
+        return ['rows' => $rows, 'total' => $rows->sum('count'), 'from' => $from];
     }
 
     /**

@@ -230,18 +230,23 @@ class InsightsTest extends TestCase
         $this->get('/ops/result-templates')->assertForbidden();
     }
 
-    public function test_client_dashboard_shows_pipeline_and_spend_without_turnaround(): void
+    public function test_client_dashboard_shows_orders_and_searches_with_period_filters_and_no_turnaround(): void
     {
-        $this->complete($this->placeCase([5]));
-        $billing = app(Billing::class);
-        $billing->issue($billing->createDraft($this->client->company, today()->toImmutable(), today()->toImmutable(), $this->staff), $this->staff);
+        $this->placeCase([5, 18]);
+        $this->placeCase([5], 'Priya');
 
         $this->app['auth']->forgetGuards();
         $page = $this->actingAs($this->client, 'client')->get('/portal')->assertOk();
-        $page->assertSee('Orders by month')->assertSee('Invoiced this year')->assertSee('$10.00')->assertDontSee('business day')->assertDontSee('turnaround');
+        $page->assertSee('Orders placed')->assertSee('Searches ordered')->assertDontSee('Invoiced this year')
+            ->assertDontSee('business day')->assertDontSee('turnaround');
+        $this->assertSame(['name' => 'OIG exclusion list (LEIE)', 'count' => 2], $page->viewData('searchesByType')['rows']->first());
+        $this->assertSame(2, $page->viewData('ordersOverTime')->sum('placed'));
+        $this->assertCount(12, $page->viewData('ordersOverTime'));
 
-        $manager = ClientUser::factory()->for($this->client->company)->create();
-        $manager->assignRole('Client Manager');
-        $this->actingAs($manager, 'client')->get('/portal')->assertOk()->assertSee('Orders by month')->assertDontSee('Invoiced this year');
+        foreach (['week' => 8, 'ytd' => now()->month, 'year' => 5] as $period => $bars) {
+            $this->assertCount($bars, $this->get('/portal?orders='.$period)->assertOk()->viewData('ordersOverTime'));
+        }
+        $this->assertSame(3, $this->get('/portal?searches=week')->viewData('searchesByType')['total']);
+        $this->get('/portal?searches=nonsense')->assertOk()->assertSee('This month');
     }
 }
