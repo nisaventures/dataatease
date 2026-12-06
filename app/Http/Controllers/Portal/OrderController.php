@@ -3,17 +3,21 @@
 namespace App\Http\Controllers\Portal;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\Order;
 use App\Models\OrderSearch;
 use App\Models\Product;
 use App\Models\SavedView;
+use App\Models\SearchActivity;
 use App\Services\Notifier;
 use App\Services\OrderPlacement;
 use App\Support\Audit;
 use App\Support\DateFormat;
 use App\Support\Features;
+use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -185,8 +189,59 @@ class OrderController extends Controller
             'missing' => app(OrderEditController::class)->missingInformation($order, $request),
             'addable' => $canEditSearches ? Product::active()->whereNotIn('id', $onOrder)->ordered()->get()->groupBy('category') : collect(),
             'entriesBySection' => $order->entries()->get()->groupBy('section_key'),
-            'consents' => $order->consents()->with('version.document')->get(),
+            'timeline' => self::timeline($order),
         ]);
+    }
+
+    /**
+     * What happened on the order, newest first, for the client: status changes,
+     * searches added, removed, completed (and reopened, when the client's
+     * setting allows), invitation emails and form progress. Never staff names,
+     * notes, due dates or turnaround (CP-16).
+     *
+     * @return Collection<int, array{at: CarbonInterface, title: string, detail: ?string}>
+     */
+    public static function timeline(Order $order): Collection
+    {
+        $events = collect();
+        $statusTitles = ['invited' => 'Order placed', 'requested' => 'Submitted to Data@Ease', 'ongoing' => 'Ongoing', 'completed' => 'Completed', 'cancelled' => 'Cancelled'];
+        $showReopen = (bool) ($order->company->settings['notify_report_reopened'] ?? false);
+        foreach ($order->statusHistory as $h) {
+            // A completed order going back to Ongoing is a reopening: its reason is shown only when the client's reopen setting is on.
+            $hideReason = $h->to === 'invited' || ($h->from === 'completed' && ! $showReopen);
+            $events->push(['at' => $h->created_at, 'title' => $statusTitles[$h->to] ?? ucfirst($h->to), 'detail' => $hideReason ? null : $h->reason]);
+        }
+
+        $searchTitles = ['completed' => 'Search completed', 'added' => 'Search added', 'removed' => 'Search removed', 'reopened' => 'Search reopened'];
+        $names = OrderSearch::withTrashed()->where('order_id', $order->id)->with('product')->get()->mapWithKeys(fn ($s) => [$s->id => $s->product?->name]);
+        SearchActivity::whereIn('order_search_id', $names->keys())->whereIn('action', $showReopen ? array_keys($searchTitles) : ['completed', 'added', 'removed'])
+            ->orderBy('id')->get()
+            ->each(fn ($a) => $events->push(['at' => $a->created_at, 'title' => $searchTitles[$a->action], 'detail' => $names[$a->order_search_id] ?? null]));
+
+        $auditTitles = ['searches_added' => 'Search added', 'search_removed' => 'Search removed', 'applicant_invited' => 'Form link emailed to the applicant',
+            'applicant_reminded' => 'Reminder emailed to the applicant', 'invitation_opened' => 'Applicant opened the form link', 'applicant_information_changed' => 'Applicant information updated'];
+        AuditLog::where('order_id', $order->id)->whereIn('event', array_keys($auditTitles))->orderBy('id')->get()
+            ->each(function (AuditLog $log) use ($events, $auditTitles) {
+                $detail = match ($log->event) {
+                    'searches_added' => implode(', ', (array) ($log->new_values['searches'] ?? [])),
+                    'search_removed' => $log->new_values['search'] ?? null,
+                    'applicant_invited' => $log->new_values['to'] ?? null,
+                    default => null,
+                };
+                $events->push(['at' => $log->created_at, 'title' => $auditTitles[$log->event], 'detail' => $detail ?: null]);
+            });
+
+        // Oldest first to keep only the first "opened the link", then newest first for display.
+        $seenOpen = false;
+
+        return $events->sortBy(fn ($e) => $e['at']->getTimestamp())->values()
+            ->reject(function ($e) use (&$seenOpen) {
+                $isOpen = $e['title'] === 'Applicant opened the form link';
+                $skip = $isOpen && $seenOpen;
+                $seenOpen = $seenOpen || $isOpen;
+
+                return $skip;
+            })->reverse()->values();
     }
 
     public function resendInvitation(Request $request, string $order, OrderPlacement $placement): RedirectResponse

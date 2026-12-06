@@ -10,12 +10,14 @@ use App\Models\StaffUser;
 use App\Models\SystemSetting;
 use App\Notifications\AccountInvitation;
 use App\Notifications\ApplicantFormInvitation;
+use App\Services\CaseProcessing;
 use App\Services\OrderPlacement;
 use App\Support\Features;
 use Database\Seeders\ConsentDocumentSeeder;
 use Database\Seeders\DefaultFormTemplateSeeder;
 use Database\Seeders\ProductCatalogSeeder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
@@ -201,6 +203,33 @@ class ClientPortalTest extends TestCase
         $this->assertStringContainsString('Other Person', $csv);
         $this->assertStringNotContainsString('6789', $csv);
         $this->assertStringNotContainsString('1990', $csv);
+    }
+
+    public function test_order_page_history_shows_search_events_but_no_consents_or_staff_names(): void
+    {
+        $order = $this->requestedOrder([3, 5]);
+        $order->consents()->create(['page_key' => 'authorization', 'consent_document_version_id' => DB::table('consent_document_versions')->value('id'),
+            'text_sha256' => str_repeat('a', 64), 'typed_name' => 'Jamie Rivera', 'signed_at' => now()]);
+        $staff = StaffUser::factory()->create(['name' => 'Secret Staffname']);
+        $processing = app(CaseProcessing::class);
+        $processing->moveToOngoing($order, $staff);
+        $oig = $order->searches()->whereHas('product', fn ($q) => $q->where('legacy_id', 5))->first();
+        $processing->saveResult($oig, null, ['record_found' => 'no'], true, $staff);
+        $processing->addSearches($order->fresh(), [$this->product(8)->id], $staff, 'Client asked for OFAC');
+        $processing->reopenSearch($oig->fresh(), $staff, 'Re-check the spelling');
+
+        $page = $this->get("/portal/orders/{$order->uuid}")->assertOk();
+        $page->assertDontSee('<h3>Consents</h3>', false)->assertDontSee('Secret Staffname')
+            ->assertSee('Search completed')->assertSee('Search added')->assertSee('OFAC sanctions list')->assertSee('Submitted to Data@Ease')
+            ->assertDontSee('Search reopened')->assertDontSee('Re-check the spelling'); // the client's reopen notice setting is off
+
+        $order->company->update(['settings' => ['notify_report_reopened' => true] + $order->company->settings]);
+        $this->get("/portal/orders/{$order->uuid}")->assertSee('Search reopened');
+
+        // Badge is the last item of each search row, after the PDF button.
+        $processing->saveResult($oig->fresh(), null, ['record_found' => 'no'], true, $staff);
+        $html = $this->get("/portal/orders/{$order->uuid}")->getContent();
+        $this->assertLessThan(strpos($html, 'search-status', strpos($html, '> PDF</a>')), strpos($html, '> PDF</a>'));
     }
 
     public function test_messages_are_switched_off_by_default(): void

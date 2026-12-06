@@ -79,7 +79,6 @@
                                     </details>
                                 @endif
                             </div>
-                            <x-status-badge :status="$search->status" />
                             @if ($search->isCompleted() && auth('client')->user()?->can('reports.download'))
                                 <a href="{{ route('portal.orders.search.report', [$order, $search->id]) }}" class="btn btn-sm" aria-label="Download the {{ $search->product->name }} report"><x-icon name="download" /> PDF</a>
                             @endif
@@ -89,6 +88,7 @@
                                     <button type="submit" class="btn btn-sm btn-ghost btn-icon" aria-label="Remove {{ $search->product->name }}"><x-icon name="trash" /></button>
                                 </form>
                             @endif
+                            <x-status-badge :status="$search->status" class="search-status" />
                         </li>
                     @endforeach
                 </ul>
@@ -182,17 +182,6 @@
             </section>
             @endif
             <section class="card">
-                <div class="card-header"><h3>Consents</h3></div>
-                <div class="card-body small">
-                    @forelse ($consents as $consent)
-                        <p class="mt-0">{{ $consent->version?->document?->title }} (v{{ $consent->version?->version }})<br>
-                            <span class="muted">{{ $consent->typed_name ? 'Signed “'.$consent->typed_name.'”' : 'Accepted' }} {{ $consent->signed_at->appDateTime() }}{{ $consent->on_behalf_by_id ? ' · on behalf' : '' }}</span></p>
-                    @empty
-                        <p class="muted mb-0">None yet.</p>
-                    @endforelse
-                </div>
-            </section>
-            <section class="card">
                 <div class="card-header"><h3>Documents</h3></div>
                 <div class="card-body small">
                     @forelse ($order->documents as $doc)
@@ -206,8 +195,8 @@
                 <div class="card-header"><h3>History</h3></div>
                 <div class="card-body">
                     <ul class="timeline small">
-                        @foreach ($order->statusHistory as $h)
-                            <li><strong>{{ ucfirst($h->to) }}</strong>@if ($h->reason) · {{ $h->reason }}@endif<div class="muted xsmall">{{ $h->created_at->appDateTime() }}</div></li>
+                        @foreach ($timeline as $event)
+                            <li><strong>{{ $event['title'] }}</strong>@if ($event['detail']) · {{ $event['detail'] }}@endif<div class="muted xsmall">{{ $event['at']->appDateTime() }}</div></li>
                         @endforeach
                     </ul>
                 </div>
