@@ -95,6 +95,7 @@ class ApplicantFormTest extends TestCase
 
         $this->post('/apply/form/fcra_disclosure')->assertSessionHasErrors('acknowledge');
         $this->post('/apply/form/fcra_disclosure', ['acknowledge' => 1])->assertRedirect('/apply/form/authorization');
+        $this->get('/apply/form/authorization')->assertOk()->assertDontSee('version 1')->assertDontSee('Version 1');
         $this->post('/apply/form/authorization', ['acknowledge' => 1, 'typed_name' => 'Someone Else'])->assertSessionHasErrors(['typed_name', 'drawn_signature']);
         $this->post('/apply/form/authorization', ['acknowledge' => 1, 'typed_name' => 'Jamie Rivera', 'drawn_signature' => $this->drawnSignature(blank: true)])->assertSessionHasErrors('drawn_signature');
         $this->post('/apply/form/authorization', ['acknowledge' => 1, 'typed_name' => 'Jamie Rivera', 'drawn_signature' => 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4='])->assertSessionHasErrors('drawn_signature');

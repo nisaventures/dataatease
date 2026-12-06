@@ -4,7 +4,7 @@
     <p>The applicant's acceptance of each disclosure and authorization, with the exact wording shown at the time{{ $order->fill_mode !== 'applicant' ? ' (form completed on the applicant\'s behalf with a signed release)' : '' }}.</p>
     @foreach ($consents as $consent)
         <div class="entry">
-            <div class="entry-title">{{ $consent->version?->document?->title }} · version {{ $consent->version?->version }}</div>
+            <div class="entry-title">{{ $consent->version?->document?->title }}</div>
             <div class="pre small">{{ str_replace('{company}', $order->company->name, (string) $consent->version?->body) }}</div>
             <table class="facts">
                 <tr><td class="k">{{ $consent->typed_name ? 'Electronic signature' : 'Accepted' }}</td><td>{{ $consent->typed_name ? '“'.$consent->typed_name.'”' : 'Yes' }}</td></tr>

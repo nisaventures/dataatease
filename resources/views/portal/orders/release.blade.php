@@ -17,7 +17,6 @@
         <section class="print-section">
             <h2>{{ $page['consent']['title'] }}</h2>
             <div class="print-text">{{ str_replace('{company}', $order->company->name, $page['consent']['body']) }}</div>
-            <p class="xsmall">Version {{ $page['consent']['version'] }}</p>
         </section>
     @endforeach
 

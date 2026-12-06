@@ -296,6 +296,19 @@ class ClientPortalTest extends TestCase
         $this->get("/ops/cases/{$second->uuid}?tab=history")->assertOk()->assertSee('Search: OIG exclusion list (LEIE)');
     }
 
+    public function test_clients_and_applicants_never_see_consent_version_numbers(): void
+    {
+        $order = $this->requestedOrder();
+        $order->consents()->create(['page_key' => 'authorization', 'consent_document_version_id' => DB::table('consent_document_versions')->value('id'),
+            'text_sha256' => str_repeat('a', 64), 'typed_name' => 'Jamie Rivera', 'signed_at' => now()]);
+        foreach (["/portal/orders/{$order->uuid}", "/portal/orders/{$order->uuid}/release"] as $url) {
+            $html = $this->get($url)->assertOk()->getContent();
+            $this->assertDoesNotMatchRegularExpression('/version\s*\d|\(v\d+\)/i', strip_tags($html), $url);
+        }
+        $pdf = view('reports.authorization', ['order' => $order, 'consents' => $order->consents()->with('version.document')->get(), 'release' => null, 'title' => 'Signed authorization', 'generatedAt' => now()])->render();
+        $this->assertDoesNotMatchRegularExpression('/version\s*\d/i', strip_tags($pdf));
+    }
+
     public function test_messages_are_switched_off_by_default(): void
     {
         $order = $this->requestedOrder();

@@ -1,5 +1,5 @@
 <div class="consent-text" tabindex="0" aria-label="{{ $page->consent['title'] ?? $page->title }}">{{ $form->text($page->consent['body'] ?? '') }}</div>
-<p class="xsmall muted mt-1">{{ $page->consent['title'] ?? '' }} · version {{ $page->consent['version'] ?? '' }}</p>
+<p class="xsmall muted mt-1">{{ $page->consent['title'] ?? '' }}</p>
 <form method="POST" action="{{ $ctx->route('page.save', ['page' => $page->key]) }}">
     @csrf
     @if ($signed)
