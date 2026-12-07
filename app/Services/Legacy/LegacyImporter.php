@@ -459,8 +459,6 @@ class LegacyImporter
         }
 
         // Order.
-        $productKey = implode(',', collect($productIds)->map(fn ($pid) => $this->productLegacyId($pid))->sort()->values()->all());
-        $bundle = $bundles->first(fn ($b) => $b['company'] === (string) $legacyCompany && $b['key'] === $productKey);
         $createdBy = $this->mapped('users', $reg['user'] ?? $package['user'] ?? null);
 
         $order = new Order([
@@ -469,7 +467,8 @@ class LegacyImporter
             'status' => $cancelled ? 'cancelled' : $status,
             'fill_mode' => 'applicant',
             'form_template_version_id' => $this->formVersionId($company),
-            'bundle_id' => $bundle ? $this->mapped('pro_pack', $bundle['id']) : null,
+            // The old system did not record whether a cluster was chosen, so none is assumed (a match of searches is not a choice).
+            'bundle_id' => null,
             'submitted_at' => $requestedAt,
             'requested_at' => $requestedAt,
             'ongoing_at' => $ongoingAt,

@@ -12,7 +12,7 @@
             <p class="row">
                 <x-status-badge :status="$order->status" />
                 <x-days-badge :order="$order" />
-                <span>{{ $order->reference }} · <a href="{{ route('ops.clients.show', $order->company) }}">{{ $order->company->name }}</a>@if ($order->client_reference) · ref. {{ $order->client_reference }}@endif</span>
+                <span>{{ $order->reference }} · <a href="{{ route('ops.clients.show', $order->company) }}">{{ $order->company->name }}</a>@if ($order->client_reference) · ref. {{ $order->client_reference }}@endif @if ($order->bundle_id && $order->bundle) · cluster {{ $order->bundle->name }}@endif</span>
             </p>
         </div>
         <div class="page-actions">

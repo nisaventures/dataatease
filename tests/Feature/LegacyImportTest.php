@@ -100,7 +100,7 @@ class LegacyImportTest extends TestCase
         $this->assertSame('123-45-6789', $jamie->applicant->national_id);
         $this->assertNotSame('123456789', DB::table('applicants')->where('id', $jamie->applicant_id)->value('national_id'));
         $this->assertSame('1990-04-12', $jamie->applicant->date_of_birth);
-        $this->assertNotNull($jamie->bundle_id);
+        $this->assertNull($jamie->bundle_id, 'A cluster is never assumed from matching searches.');
         $this->assertSame(['migrated'], $jamie->searches->pluck('billing_status')->unique()->values()->all());
         $this->assertSame(['invited', 'requested', 'ongoing', 'completed'], DB::table('order_status_history')->where('order_id', $jamie->id)->orderBy('id')->pluck('to')->all());
 

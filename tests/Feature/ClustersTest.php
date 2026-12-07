@@ -6,6 +6,7 @@ use App\Models\Bundle;
 use App\Models\ClientUser;
 use App\Models\Order;
 use App\Models\Product;
+use App\Services\Reports;
 use Database\Seeders\ConsentDocumentSeeder;
 use Database\Seeders\DefaultFormTemplateSeeder;
 use Database\Seeders\ProductCatalogSeeder;
@@ -96,6 +97,29 @@ class ClustersTest extends TestCase
         $order = Order::latest('id')->firstOrFail();
         $this->assertNull($order->bundle_id);
         $this->assertSame($this->ids([8, 18]), $order->searches()->pluck('product_id')->sort()->values()->all());
+    }
+
+    public function test_cluster_is_shown_on_reports_only_when_it_was_chosen(): void
+    {
+        $cluster = $this->admin->company->bundles()->create(['name' => 'Standard Package 1', 'is_active' => true]);
+        $cluster->products()->sync($this->ids([5, 8]));
+
+        $this->post('/portal/orders', $this->applicant(['search_mode' => 'cluster', 'bundle_id' => $cluster->id]));
+        $byCluster = Order::latest('id')->firstOrFail();
+        $this->post('/portal/orders', $this->applicant(['search_mode' => 'a_la_carte', 'products' => $this->ids([5, 8])]));
+        $alaCarte = Order::latest('id')->firstOrFail();
+        $this->assertSame($byCluster->searches()->pluck('product_id')->sort()->values()->all(), $alaCarte->searches()->pluck('product_id')->sort()->values()->all());
+
+        $render = fn (Order $o) => view('reports.full', ['order' => $o->fresh(), 'searches' => $o->searches()->with(['product.resultFields', 'results.entry'])->get(),
+            'title' => 'Background screening report', 'rightsPages' => [], 'reports' => app(Reports::class), 'generatedAt' => now()])->render();
+        $this->assertStringContainsString('Standard Package 1', $render($byCluster));
+        $this->assertStringNotContainsString('Standard Package 1', $render($alaCarte));
+        $this->get("/portal/orders/{$byCluster->uuid}")->assertSee('cluster Standard Package 1');
+        $this->get("/portal/orders/{$alaCarte->uuid}")->assertDontSee('Standard Package 1');
+
+        // Still shown after the cluster is deleted.
+        $cluster->delete();
+        $this->assertStringContainsString('Standard Package 1', $render($byCluster));
     }
 
     public function test_operations_sees_who_created_each_cluster(): void

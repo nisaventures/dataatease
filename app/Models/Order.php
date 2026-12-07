@@ -149,9 +149,10 @@ class Order extends Model
         return $this->belongsTo(FormTemplateVersion::class, 'form_template_version_id');
     }
 
+    /** The cluster chosen when the order was placed (null when searches were chosen à la carte). */
     public function bundle(): BelongsTo
     {
-        return $this->belongsTo(Bundle::class);
+        return $this->belongsTo(Bundle::class)->withTrashed();
     }
 
     public function searches(): HasMany
