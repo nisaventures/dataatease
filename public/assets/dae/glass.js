@@ -668,3 +668,17 @@ document.querySelectorAll('[data-mode-switch]').forEach(function (group) {
   group.addEventListener('change', apply);
   apply();
 });
+
+/* Verification email templates: insert a placeholder at the cursor. */
+document.addEventListener('click', function (e) {
+  var chip = e.target.closest('[data-insert-placeholder]');
+  if (!chip) { return; }
+  var box = document.getElementById(chip.getAttribute('data-insert-target'));
+  if (!box) { return; }
+  var text = chip.getAttribute('data-insert-placeholder');
+  var start = typeof box.selectionStart === 'number' ? box.selectionStart : box.value.length;
+  var end = typeof box.selectionEnd === 'number' ? box.selectionEnd : box.value.length;
+  box.value = box.value.slice(0, start) + text + box.value.slice(end);
+  box.focus();
+  box.selectionStart = box.selectionEnd = start + text.length;
+});

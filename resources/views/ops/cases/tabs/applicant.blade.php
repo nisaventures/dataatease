@@ -1,4 +1,8 @@
-@php $editable = auth('staff')->user()->can('applicants.edit'); @endphp
+@php
+    $editable = auth('staff')->user()->can('applicants.edit');
+    // Verification email templates offered per kind of entry (employment, education, …).
+    $verificationTemplates = collect(\App\Models\VerificationTemplate::SECTIONS)->keys()->mapWithKeys(fn ($s) => [$s => \App\Models\VerificationTemplate::query()->for($s)->get()]);
+@endphp
 <div class="grid grid-2">
     <section class="card">
         <div class="card-header"><h3>Personal details</h3>@if ($editable)<a href="{{ route('ops.cases.applicant', [$order, 'identity']) }}" class="btn btn-sm"><x-icon name="pencil" /> Edit</a>@endif</div>
@@ -31,6 +35,13 @@
                             <dt>{{ $field['label'] }}</dt><dd>{{ $schema->display($key, $entry->data[$key]) }}@if (isset($entry->original_data[$key]) && $entry->original_data[$key] !== $entry->data[$key]) <span class="xsmall muted">(applicant: {{ $schema->display($key, $entry->original_data[$key]) }})</span>@endif</dd>
                         @endforeach
                     </dl>
+                    @if (($verificationTemplates[$section] ?? collect())->isNotEmpty() && auth('staff')->user()->can('cases.manage'))
+                        <div class="verify-actions">
+                            @foreach ($verificationTemplates[$section] as $vt)
+                                <a href="{{ route('ops.cases.verification-email', [$order, $entry->id, 'template' => $vt->id]) }}" class="btn btn-sm"><x-icon name="mail" /> {{ $vt->name }}</a>
+                            @endforeach
+                        </div>
+                    @endif
                 @empty
                     <p class="muted mb-0">Nothing entered.</p>
                 @endforelse

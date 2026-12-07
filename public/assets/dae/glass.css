@@ -925,3 +925,12 @@ tr.is-kbd-current td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 .hbar-track > .w-0 { width: 0%; } .hbar-track > .w-5 { width: 5%; } .hbar-track > .w-10 { width: 10%; } .hbar-track > .w-15 { width: 15%; } .hbar-track > .w-20 { width: 20%; } .hbar-track > .w-25 { width: 25%; } .hbar-track > .w-30 { width: 30%; } .hbar-track > .w-35 { width: 35%; } .hbar-track > .w-40 { width: 40%; } .hbar-track > .w-45 { width: 45%; } .hbar-track > .w-50 { width: 50%; } .hbar-track > .w-55 { width: 55%; } .hbar-track > .w-60 { width: 60%; } .hbar-track > .w-65 { width: 65%; } .hbar-track > .w-70 { width: 70%; } .hbar-track > .w-75 { width: 75%; } .hbar-track > .w-80 { width: 80%; } .hbar-track > .w-85 { width: 85%; } .hbar-track > .w-90 { width: 90%; } .hbar-track > .w-95 { width: 95%; } .hbar-track > .w-100 { width: 100%; }
 #orders-widget, #searches-widget, #history, #change-searches, [id^="cluster-"], #new-cluster { scroll-margin-top: 96px; }
 @media (max-width: 600px) { .hbar-name { white-space: normal; } .hbar { grid-template-columns: minmax(0, 1.3fr) minmax(50px, 1fr) 3ch; } }
+
+/* Verification emails */
+.placeholder-picker { display: grid; gap: 8px; }
+.placeholder-group { display: grid; gap: 4px; }
+.placeholder-chip { cursor: pointer; background: transparent; font-family: var(--font-mono); font-size: 12px; }
+.placeholder-chip:hover { border-color: var(--accent); color: var(--ink); }
+.compose-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 900px) { .compose-grid { grid-template-columns: 1fr; } }
+.verify-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }

@@ -85,6 +85,8 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
                     Route::post('notes', [Cases\CaseController::class, 'note'])->name('notes');
                     Route::post('messages', [Cases\CaseController::class, 'message'])->name('messages');
                     Route::post('searches', [Cases\CaseController::class, 'addSearches'])->name('searches.add');
+                    Route::get('entries/{entry}/verification-email', [Cases\VerificationEmailController::class, 'compose'])->whereNumber('entry')->name('verification-email');
+                    Route::post('entries/{entry}/verification-email', [Cases\VerificationEmailController::class, 'send'])->whereNumber('entry')->middleware('throttle:20,1')->name('verification-email.send');
                     Route::delete('searches/{search}', [Cases\CaseController::class, 'removeSearch'])->whereNumber('search')->name('searches.remove');
                     Route::put('searches/{search}/assign', [Cases\SearchController::class, 'assign'])->whereNumber('search')->name('search.assign');
                     Route::put('searches/{search}/fee', [Cases\SearchController::class, 'fee'])->whereNumber('search')->name('search.fee');
@@ -153,6 +155,10 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
             Route::post('result-templates', [Catalogue\ResultTemplateController::class, 'store'])->name('result-templates.store');
             Route::put('result-templates/{template}', [Catalogue\ResultTemplateController::class, 'update'])->whereNumber('template')->name('result-templates.update');
             Route::delete('result-templates/{template}', [Catalogue\ResultTemplateController::class, 'destroy'])->whereNumber('template')->name('result-templates.destroy');
+            Route::get('verification-templates', [Catalogue\VerificationTemplateController::class, 'index'])->name('verification-templates.index');
+            Route::post('verification-templates', [Catalogue\VerificationTemplateController::class, 'store'])->name('verification-templates.store');
+            Route::put('verification-templates/{template}', [Catalogue\VerificationTemplateController::class, 'update'])->whereNumber('template')->name('verification-templates.update');
+            Route::delete('verification-templates/{template}', [Catalogue\VerificationTemplateController::class, 'destroy'])->whereNumber('template')->name('verification-templates.destroy');
         });
         Route::post('views', [SavedViewController::class, 'store'])->name('views.store');
         Route::put('views/{view}/default', [SavedViewController::class, 'makeDefault'])->whereNumber('view')->name('views.default');

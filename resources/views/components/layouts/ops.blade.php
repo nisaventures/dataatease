@@ -15,6 +15,7 @@
             ['Clients', 'building', 'ops.clients.index', null, 'clients.view'],
             ['Products', 'box', 'ops.products.index', null, 'products.manage'],
             ['Result wording', 'quote', 'ops.result-templates.index', null, 'products.manage'],
+            ['Verification emails', 'mail', 'ops.verification-templates.index', null, 'products.manage'],
             ['Form builder', 'form', 'ops.forms.index', null, 'forms.manage'],
             ['Consent texts', 'shield', 'ops.consents.index', null, 'forms.manage'],
         ],

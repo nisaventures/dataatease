@@ -35,6 +35,7 @@ use App\Models\SearchAttempt;
 use App\Models\SearchResult;
 use App\Models\StaffUser;
 use App\Models\SystemSetting;
+use App\Models\VerificationTemplate;
 use App\Services\Notifier;
 use App\Subscribers\RecordAuthenticationEvents;
 use App\Support\DateFormat;
@@ -97,6 +98,7 @@ class AppServiceProvider extends ServiceProvider
             'case_note' => CaseNote::class,
             'saved_view' => SavedView::class,
             'result_template' => ResultTemplate::class,
+            'verification_template' => VerificationTemplate::class,
         ]);
 
         // Catch lazy-loading and silently discarded attributes during development.
