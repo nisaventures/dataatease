@@ -31,7 +31,7 @@
         @break
     @case('checkbox')
         <div class="field">
-            <span class="label" aria-hidden="true">&nbsp;</span>
+            @if ($field['half'] ?? false)<span class="label" aria-hidden="true">&nbsp;</span>@endif
             <input type="hidden" name="{{ $key }}" value="0">
             <label class="check"><input type="checkbox" name="{{ $key }}" value="1" @checked($value === '1')> {{ $field['label'] }}</label>
         </div>

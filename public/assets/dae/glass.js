@@ -685,3 +685,32 @@ document.addEventListener('click', function (e) {
 
 /* Reopen a dialog after its form came back with errors. */
 document.querySelectorAll('dialog[data-open-on-load]').forEach(function (d) { if (d.showModal) { d.showModal(); } });
+
+/* Two-column forms: when a label wraps onto two lines, give the label beside it
+   the same height so both boxes in the row stay level. */
+(function () {
+  var grids = document.querySelectorAll('.form-grid');
+  if (!grids.length) { return; }
+  function level() {
+    grids.forEach(function (grid) {
+      var rows = {};
+      Array.prototype.forEach.call(grid.children, function (cell) {
+        var label = cell.querySelector('.label');
+        if (!label) { return; }
+        label.style.minHeight = '';
+        if (cell.hidden || !cell.offsetParent) { return; }
+        (rows[cell.offsetTop] = rows[cell.offsetTop] || []).push(label);
+      });
+      Object.keys(rows).forEach(function (top) {
+        var labels = rows[top];
+        if (labels.length < 2) { return; }
+        var tallest = Math.max.apply(null, labels.map(function (l) { return l.getBoundingClientRect().height; }));
+        labels.forEach(function (l) { if (l.getBoundingClientRect().height < tallest) { l.style.minHeight = tallest + 'px'; } });
+      });
+    });
+  }
+  var timer;
+  window.addEventListener('resize', function () { clearTimeout(timer); timer = setTimeout(level, 100); });
+  document.addEventListener('change', function () { setTimeout(level, 0); });
+  level();
+})();
