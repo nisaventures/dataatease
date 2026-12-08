@@ -384,6 +384,7 @@ Route::prefix('ops/cases/{order}')->name('ops.cases.form.')->whereUuid('order')
 Route::prefix('lookup')->name('lookup.')->middleware(['lookup.access', 'throttle:120,1'])->group(function () {
     Route::get('postal-code', [LookupController::class, 'postalCode'])->name('postal-code');
     Route::get('address', [LookupController::class, 'address'])->name('address');
+    Route::get('school', [LookupController::class, 'school'])->name('school');
 });
 
 // Every route tells the shared controllers which area it belongs to.

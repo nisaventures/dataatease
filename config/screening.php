@@ -117,7 +117,7 @@ return [
             'leaving_reason' => ['label' => 'Reason for leaving', 'type' => 'textarea', 'max' => 1000, 'show_when' => ['is_current', '!=', '1']],
         ],
         'education' => [
-            'institution' => ['label' => 'School, college or university', 'type' => 'text', 'required' => true, 'max' => 255],
+            'institution' => ['label' => 'School, college or university', 'type' => 'school', 'hint' => 'Start typing and choose your school, or enter it manually.', 'required' => true, 'max' => 255],
             'degree' => ['label' => 'Degree or qualification', 'type' => 'text', 'required' => true, 'max' => 255, 'half' => true],
             'major' => ['label' => 'Major / field of study', 'type' => 'text', 'max' => 255, 'half' => true],
             'start' => ['label' => 'Attended from', 'type' => 'month', 'past' => true, 'half' => true],

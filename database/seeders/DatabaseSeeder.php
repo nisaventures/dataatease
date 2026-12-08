@@ -13,7 +13,7 @@ class DatabaseSeeder extends Seeder
             $this->call([
                 CountrySeeder::class, RoleSeeder::class, ConsentDocumentSeeder::class,
                 ProductCatalogSeeder::class, DefaultFormTemplateSeeder::class, HolidaySeeder::class,
-                PostalCodeSeeder::class,
+                PostalCodeSeeder::class, SchoolSeeder::class,
             ]);
 
             if (app()->environment(['local', 'testing', 'demo'])) {

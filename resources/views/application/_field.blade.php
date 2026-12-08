@@ -51,6 +51,14 @@
             <ul class="autocomplete-list glass glass-strong" id="{{ $id }}-list" role="listbox" hidden></ul>
         </div>
         @break
+    @case('school')
+        <div class="autocomplete" data-autocomplete>
+            <x-field :name="$key" :label="$field['label']" :value="$value" :id="$id" :required="$required" :hint="$field['hint'] ?? null"
+                     autocomplete="off" data-school-search="{{ route('lookup.school') }}"
+                     role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="{{ $id }}-list" />
+            <ul class="autocomplete-list glass glass-strong" id="{{ $id }}-list" role="listbox" hidden></ul>
+        </div>
+        @break
     @case('postal_code')
         <x-field :name="$key" :label="$field['label']" :value="$value" :id="$id" :required="$required" :hint="$field['hint'] ?? 'City and state are filled in automatically.'"
                  autocomplete="{{ $field['autocomplete'] ?? 'postal-code' }}" data-address-part="postal_code" data-postal-lookup="{{ route('lookup.postal-code') }}" />

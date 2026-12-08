@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\PostalCode;
+use App\Models\School;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -54,6 +55,26 @@ class LookupController extends Controller
         }
 
         return response()->json(['enabled' => (bool) config('services.geoapify.key'), 'results' => $this->geoapify('/v1/geocode/autocomplete', $params)]);
+    }
+
+    /** School, college or university names from the built-in list (nothing leaves the server). */
+    public function school(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'q' => ['required', 'string', 'min:3', 'max:120'],
+            'country' => ['nullable', 'string', 'size:2'],
+        ]);
+
+        $results = School::suggest($data['q'], $data['country'] ?? null)->map(fn (School $s) => [
+            'label' => $s->label(),
+            'name' => $s->name,
+            'city' => $s->city,
+            'state' => $s->state,
+            'country_code' => $s->country_code,
+            'kind' => $s->kind === 'high_school' ? 'High school' : 'College or university',
+        ])->values();
+
+        return response()->json(['results' => $results]);
     }
 
     /** @return array<int, array<string, ?string>> */

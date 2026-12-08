@@ -302,9 +302,9 @@
     input.addEventListener('change', lookup);
   });
 
-  // ---- Address autocomplete (accessible combobox; the server proxies Geoapify).
-  document.querySelectorAll('[data-address-search]').forEach(function (input) {
-    var group = input.closest('[data-address-group]');
+  // ---- Accessible combobox: suggestions from a lookup URL, chosen with mouse or keyboard.
+  // opts: url(q) → request URL, choose(result), note (last line of the list), minLength.
+  function combobox(input, opts) {
     var list = document.getElementById(input.getAttribute('aria-controls'));
     var results = [];
     var active = -1;
@@ -319,16 +319,9 @@
       input.setAttribute('aria-activedescendant', el ? el.id : '');
     }
     function choose(i) {
-      var r = results[i];
-      if (!r) { return; }
-      setPart(group, 'country_code', r.country_code, false);
-      input.value = r.line1 || input.value;
-      setPart(group, 'city', r.city, false);
-      setPart(group, 'state', (r.country_code === 'US' ? r.state_code : r.state) || r.state, false);
-      setPart(group, 'postal_code', r.postal_code, false);
+      if (!results[i]) { return; }
+      opts.choose(results[i]);
       close();
-      var next = part(group, 'line2');
-      if (next) { next.focus(); }
     }
     function render() {
       list.innerHTML = '';
@@ -337,13 +330,19 @@
         li.id = input.id + '-opt-' + i;
         li.setAttribute('role', 'option');
         li.textContent = r.label;
+        if (r.kind) {
+          var kind = document.createElement('span');
+          kind.className = 'ac-kind';
+          kind.textContent = r.kind;
+          li.appendChild(kind);
+        }
         li.addEventListener('mousedown', function (e) { e.preventDefault(); choose(i); });
         list.appendChild(li);
       });
       if (results.length) {
         var note = document.createElement('li');
         note.className = 'ac-note';
-        note.textContent = 'Not listed? Keep typing or enter the address manually.';
+        note.textContent = opts.note;
         list.appendChild(note);
       }
       list.hidden = results.length === 0;
@@ -354,16 +353,16 @@
       if (disabled) { return; }
       clearTimeout(timer);
       var q = input.value.trim();
-      if (q.length < 4) { close(); return; }
+      if (q.length < opts.minLength) { close(); return; }
       timer = setTimeout(function () {
-        var country = part(group, 'country_code');
-        getJson(input.getAttribute('data-address-search') + '?q=' + encodeURIComponent(q) + (country && country.value ? '&country=' + country.value : '')).then(function (res) {
+        getJson(opts.url(q)).then(function (res) {
           if (!res) { return; }
           if (res.enabled === false) { disabled = true; return; }
+          if (input.value.trim() !== q) { return; } // a newer search is on its way
           results = res.results || [];
           render();
         });
-      }, 300);
+      }, 250);
     });
     input.addEventListener('keydown', function (e) {
       if (list.hidden) { return; }
@@ -373,6 +372,52 @@
       else if (e.key === 'Escape') { close(); }
     });
     input.addEventListener('blur', function () { setTimeout(close, 150); });
+  }
+
+  // ---- Address autocomplete (the server proxies Geoapify).
+  document.querySelectorAll('[data-address-search]').forEach(function (input) {
+    var group = input.closest('[data-address-group]');
+    combobox(input, {
+      minLength: 4,
+      note: 'Not listed? Keep typing or enter the address manually.',
+      url: function (q) {
+        var country = part(group, 'country_code');
+        return input.getAttribute('data-address-search') + '?q=' + encodeURIComponent(q) + (country && country.value ? '&country=' + country.value : '');
+      },
+      choose: function (r) {
+        setPart(group, 'country_code', r.country_code, false);
+        input.value = r.line1 || input.value;
+        setPart(group, 'city', r.city, false);
+        setPart(group, 'state', (r.country_code === 'US' ? r.state_code : r.state) || r.state, false);
+        setPart(group, 'postal_code', r.postal_code, false);
+        var next = part(group, 'line2');
+        if (next) { next.focus(); }
+      }
+    });
+  });
+
+  // ---- School, college or university names (built-in list on the server).
+  document.querySelectorAll('[data-school-search]').forEach(function (input) {
+    var group = input.closest('[data-address-group]');
+    combobox(input, {
+      minLength: 3,
+      note: 'Not listed? Enter the full name of your school.',
+      url: function (q) {
+        var country = part(group, 'country_code');
+        return input.getAttribute('data-school-search') + '?q=' + encodeURIComponent(q) + (country && country.value ? '&country=' + country.value : '');
+      },
+      choose: function (r) {
+        input.value = r.name;
+        setPart(group, 'country_code', r.country_code, false);
+        ['city', 'state'].forEach(function (name) {
+          var el = part(group, name);
+          if (r[name]) { setPart(group, name, r[name], false); }
+          else if (el && el.getAttribute('data-auto') === '1') { el.value = ''; } // left over from an earlier choice
+        });
+        var next = group ? group.querySelector('[name="degree"]') : null;
+        if (next) { next.focus(); }
+      }
+    });
   });
 })();
 
