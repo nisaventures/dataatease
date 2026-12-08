@@ -6,7 +6,7 @@
             <span>New password for <strong>{{ $set['user'] }}</strong> ({{ $set['email'] }}):
                 <code class="password-once" id="new-password">{{ $set['password'] }}</code>
                 <button type="button" class="btn btn-sm" data-copy="new-password"><x-icon name="copy" /> Copy</button>
-                <span class="xsmall">Shown only now. Give it to the user securely (phone or a separate message), not in the same email as their sign-in address.</span></span>
+                <span class="xsmall">Shown only now. Share it with the user securely (by phone or in a separate message), not in the same email as their sign-in address.</span></span>
         </div>
     @endif
     <div class="table-wrap">
@@ -57,7 +57,7 @@
                         @endforeach
                     </x-field>
                 </div>
-                <p class="small muted mb-0">The user receives an email with a link to choose their own password. Data@Ease staff never see or set client passwords.</p>
+                <p class="small muted mb-0">The user receives an email with a link to choose their own password. Data At Ease staff never see client passwords.</p>
             </div>
             <div class="card-footer text-right"><button type="submit" class="btn btn-primary"><x-icon name="mail" /> Send invitation</button></div>
         </form>
@@ -90,10 +90,10 @@
                         <summary class="small">Set a new password</summary>
                         <form method="POST" action="{{ route('ops.clients.users.password', [$company, $user]) }}" class="stack mt-1">
                             @csrf @method('PUT')
-                            <p class="xsmall muted mt-0">Passwords are stored encrypted one way, so the current password can't be shown. Set a new one here and give it to {{ $user->name }}; they can change it later.</p>
+                            <p class="xsmall muted mt-0">Passwords are stored with one-way encryption, so the current password cannot be displayed. Set a new password here and share it with {{ $user->name }}; they can change it later.</p>
                             @if ($pwErrors->any())<div class="alert alert-danger" role="alert"><x-icon name="alert" /><span>{{ implode(' ', $pwErrors->all()) }}</span></div>@endif
-                            <x-field name="new_password" label="New password" type="password" :id="'pw-'.$user->id" autocomplete="new-password" hint="Leave empty to generate a strong password. At least 12 characters with upper and lower case, a number and a symbol." />
-                            <x-field name="reason" label="Reason" :id="'pw-reason-'.$user->id" required hint="Recorded in the audit history (the password is not)." />
+                            <x-field name="new_password" label="New password" type="password" :id="'pw-'.$user->id" autocomplete="new-password" hint="Leave empty to generate a strong password. At least 12 characters, including uppercase and lowercase letters, a number, and a symbol." />
+                            <x-field name="reason" label="Reason" :id="'pw-reason-'.$user->id" required hint="The reason is recorded in the audit history; the password is not." />
                             <div><button type="submit" class="btn btn-sm btn-primary"><x-icon name="key" /> Set password</button></div>
                         </form>
                     </details>

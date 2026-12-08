@@ -101,13 +101,13 @@ class OrderPlacement
             report($e);
             Audit::event('email_failed', $order, ['type' => 'applicant invitation', 'error' => mb_substr($e->getMessage(), 0, 250)]);
 
-            return ['sent' => false, 'message' => "The invitation to {$email} could not be sent. Please try “Resend invitation” later or contact Data@Ease."];
+            return ['sent' => false, 'message' => "The invitation to {$email} could not be sent. Please try “Resend invitation” later or contact Data At Ease."];
         }
 
         Audit::event('applicant_invited', $order, ['to' => $email, 'expires_at' => $invitation->expires_at->toDateTimeString()]);
 
         if (AccountInvitations::deliveryProblem()) {
-            return ['sent' => false, 'message' => "The invitation for {$email} was not emailed because email sending is switched off on this server. Please contact Data@Ease."];
+            return ['sent' => false, 'message' => "The invitation for {$email} was not emailed because email sending is switched off on this server. Please contact Data At Ease."];
         }
 
         return ['sent' => true, 'message' => "Invitation sent to {$email}."];

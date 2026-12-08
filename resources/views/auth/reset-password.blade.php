@@ -1,6 +1,6 @@
-<x-layouts.auth :area="$area" :title="$invite ? 'Welcome to Data@Ease' : 'Choose a new password'">
-    <h2>{{ $invite ? 'Welcome – choose your password' : 'Choose a new password' }}</h2>
-    <p class="lede">Use at least 12 characters with upper and lower case letters, a number and a symbol.</p>
+<x-layouts.auth :area="$area" :title="$invite ? 'Welcome to Data At Ease' : 'Choose a new password'">
+    <h2>{{ $invite ? 'Welcome! Please choose your password.' : 'Choose a new password' }}</h2>
+    <p class="lede">Use at least 12 characters, including uppercase and lowercase letters, a number, and a symbol.</p>
 
     <form method="POST" action="{{ $area->route('password.update') }}">
         @csrf

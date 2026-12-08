@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 /**
- * A message on an order. Clients see staff messages as "Data@Ease" only:
+ * A message on an order. Clients see staff messages as "Data At Ease" only:
  * staff names are never shown in the Client Portal.
  */
 class OrderMessage extends Model
@@ -40,7 +40,7 @@ class OrderMessage extends Model
     /** Name shown to clients. */
     public function clientFacingAuthor(): string
     {
-        return $this->isFromStaff() ? 'Data@Ease' : ($this->author?->name ?? 'Your team');
+        return $this->isFromStaff() ? 'Data At Ease' : ($this->author?->name ?? 'Your team');
     }
 
     public function auditCompanyId(): ?int

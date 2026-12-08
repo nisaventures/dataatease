@@ -19,7 +19,7 @@ use RuntimeException;
 
 /**
  * The status rules of case work (Part 5):
- *  - only Data@Ease staff move REQUESTED → ONGOING (searches follow);
+ *  - only Data At Ease staff move REQUESTED → ONGOING (searches follow);
  *  - "Save & Complete" finalises findings; when every finding a search needs is
  *    final, the search is COMPLETED; when every search is completed, so is the case;
  *  - "Save & Keep Ongoing", editing or deleting findings of a completed search

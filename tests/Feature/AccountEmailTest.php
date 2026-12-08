@@ -28,7 +28,7 @@ class AccountEmailTest extends TestCase
             $to = collect($e->message->getTo())->map->getAddress()->all();
 
             return $to === ['ann.lee@example.com']
-                && $e->message->getSubject() === 'Your Data@Ease Client Portal account'
+                && $e->message->getSubject() === 'Your Data At Ease Client Portal account'
                 && str_contains($e->message->getHtmlBody(), 'Choose your password')
                 && str_contains($e->message->getHtmlBody(), 'Acme');
         });

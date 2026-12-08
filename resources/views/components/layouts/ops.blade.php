@@ -11,7 +11,7 @@
         'Screening' => [
             ['Work queues', 'inbox', 'ops.cases.index', null, 'cases.view'],
         ],
-        'Clients & catalogue' => [
+        'Clients & catalog' => [
             ['Clients', 'building', 'ops.clients.index', null, 'clients.view'],
             ['Products', 'box', 'ops.products.index', null, 'products.manage'],
             ['Result wording', 'quote', 'ops.result-templates.index', null, 'products.manage'],

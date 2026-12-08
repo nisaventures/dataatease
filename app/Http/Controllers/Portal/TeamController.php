@@ -14,7 +14,7 @@ use Illuminate\View\View;
 
 /**
  * Client Administrators manage their own company's users, within the user
- * limit set by Data@Ease. Every query is scoped to the signed-in company.
+ * limit set by Data At Ease. Every query is scoped to the signed-in company.
  */
 class TeamController extends Controller
 {
@@ -47,10 +47,10 @@ class TeamController extends Controller
             'email' => ['required', 'email', 'max:255', Rule::unique('client_users', 'email')],
             'phone' => ['nullable', 'string', 'max:40'],
             'role' => ['required', Rule::in($this->roles())],
-        ], ['email.unique' => 'This email address already has a Data@Ease account.']);
+        ], ['email.unique' => 'This email address already has a Data At Ease account.']);
 
         if (! $company->hasRoomForUser()) {
-            return back()->withInput()->withErrors(['email' => "Your company can have up to {$company->max_users} active users. Deactivate someone or ask Data@Ease to raise the limit."]);
+            return back()->withInput()->withErrors(['email' => "Your company can have up to {$company->max_users} active users. Deactivate a user or ask Data At Ease to raise the limit."]);
         }
 
         $user = $company->users()->create([

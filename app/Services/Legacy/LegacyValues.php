@@ -255,7 +255,7 @@ final class LegacyValues
             default => [ // pro_licence_ref
                 'outcome' => self::yes($r['verified']) ? 'Verified' : 'Unable to verify', 'discrepancy' => 'no',
                 'verified_by' => self::text($r['profession']),
-                'details' => $lines(['Licence number' => $r['number'], 'Licence type' => $r['licence_type'], 'State' => $r['state'], 'Agency' => $r['agency'],
+                'details' => $lines(['License number' => $r['number'], 'License type' => $r['licence_type'], 'State' => $r['state'], 'Agency' => $r['agency'],
                     'Owner' => $r['owner'], 'Owner address' => $r['owner_address'], 'Issued' => $r['issued'], 'Expires' => $r['expires'], 'Status' => $r['licence_status']]),
                 'comment' => self::text($r['comment'], 5000),
             ],

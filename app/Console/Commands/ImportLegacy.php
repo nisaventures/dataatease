@@ -18,7 +18,7 @@ class ImportLegacy extends Command
         {--skip-clients= : Legacy client ids to leave out, comma separated (for example 1,11)}
         {--rollback= : Roll back the import with this run number}';
 
-    protected $description = 'Import clients, users, orders, applicants, findings and documents from the old Data@Ease database';
+    protected $description = 'Import clients, users, orders, applicants, findings and documents from the old Data At Ease database';
 
     public function handle(): int
     {

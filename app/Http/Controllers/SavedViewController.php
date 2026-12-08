@@ -45,7 +45,7 @@ class SavedViewController extends Controller
         SavedView::query()->for($this->user($request), $view->page)->update(['is_default' => false]);
         $view->update(['is_default' => $makeDefault]);
 
-        return back()->with('status', $makeDefault ? '"'.$view->name.'" opens by default on this page.' : 'No default view on this page any more.');
+        return back()->with('status', $makeDefault ? '"'.$view->name.'" opens by default on this page.' : 'This page no longer has a default view.');
     }
 
     public function destroy(Request $request, int $view): RedirectResponse

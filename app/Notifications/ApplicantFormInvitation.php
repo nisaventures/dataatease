@@ -28,11 +28,11 @@ class ApplicantFormInvitation extends Notification
         return (new MailMessage)
             ->subject("{$company}: please complete your background check form")
             ->greeting('Hello '.$this->order->applicant->first_name.',')
-            ->line("{$company} has asked Data@Ease to carry out a background check as part of your application. Please complete the secure form below.")
+            ->line("{$company} has asked Data At Ease to conduct a background check as part of your application. Please complete the secure form below.")
             ->action('Open my secure form', route('apply.open', ['token' => $this->token]))
-            ->line('It takes about 10 minutes. Your answers are saved as you go, so you can stop and come back using this same link.')
-            ->line('This link is personal to you and works until '.$this->expiresAt->appDate().'. Please do not forward it.')
+            ->line('The form takes about 10 minutes to complete. Your answers are saved as you go, so you can stop and return later using the same link.')
+            ->line('This link is personal to you and is valid until '.$this->expiresAt->appDate().'. Please do not forward it.')
             ->line('Order ID: '.$this->order->reference)
-            ->salutation("Thank you,\nData@Ease");
+            ->salutation("Thank you,\nData At Ease");
     }
 }

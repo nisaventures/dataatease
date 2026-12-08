@@ -63,6 +63,14 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // The company name is written "Data At Ease". Servers set up earlier may
+        // still have APP_NAME="Data@Ease" in .env; show the new name anyway.
+        foreach (['app.name', 'mail.from.name'] as $key) {
+            if (config($key) === 'Data@Ease') {
+                config([$key => 'Data At Ease']);
+            }
+        }
+
         // Stable names stored in polymorphic columns (audit log, roles).
         Relation::enforceMorphMap([
             'staff_user' => StaffUser::class,

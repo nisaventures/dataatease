@@ -3,7 +3,7 @@
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="light dark">
-<title>{{ $title ? $title.' · ' : '' }}Data@Ease</title>
+<title>{{ $title ? $title.' · ' : '' }}Data At Ease</title>
 <link rel="icon" href="{{ asset('assets/dae/favicon.svg') }}" type="image/svg+xml">
 @php
     // The signed-in user of the area being viewed decides the theme (stored per user in the database).

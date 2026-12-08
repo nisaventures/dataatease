@@ -2,7 +2,7 @@
     <div class="page-header">
         <div>
             <h1>Staff &amp; roles</h1>
-            <p>Data@Ease team members who use the Operations Console. Two-step login is mandatory for everyone.</p>
+            <p>Data At Ease team members who use the Operations Console. Two-step login is mandatory for everyone.</p>
         </div>
     </div>
     @include('ops.staff._tabs')

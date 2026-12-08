@@ -18,7 +18,7 @@
             @endif
         </div>
         @if ($area->key === 'ops')
-            <p>The Data@Ease Operations Console for processing, verifying and reporting every background check.</p>
+            <p>The Data At Ease Operations Console for processing, verifying, and reporting on every background check.</p>
         @endif
     </section>
 

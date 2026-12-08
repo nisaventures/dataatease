@@ -39,7 +39,7 @@ class SystemSettingsController extends Controller
             'ops_mailbox' => ['nullable', 'email', 'max:255'],
             'client_messages' => ['nullable', 'boolean'],
             'reason' => ['required', 'string', 'min:5', 'max:500'],
-        ], ['reminder_days.regex' => 'List days as numbers separated by commas, for example 2, 5, 9. Leave empty to switch reminders off.']);
+        ], ['reminder_days.regex' => 'List days as numbers separated by commas, for example, 2, 5, 9. Leave empty to switch reminders off.']);
 
         $days = collect(explode(',', (string) ($data['reminder_days'] ?? '')))->map(fn ($d) => (int) trim($d))->filter(fn ($d) => $d > 0 && $d < 60)->unique()->sort()->values()->all();
 

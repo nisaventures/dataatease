@@ -32,7 +32,7 @@
             <div class="modal-body">
                 <p class="small mt-0">{{ $target === 'retired'
                     ? 'Clients can no longer order it and it is removed from their clusters at ordering time. Past orders, reports and invoices still show it. You can reactivate it later.'
-                    : 'Clients can order it straight away, and it can be added to clusters.' }}</p>
+                    : 'Clients can order it immediately, and it can be added to clusters.' }}</p>
                 <x-field name="reason" label="Reason" type="textarea" rows="2" id="status-reason" required />
             </div>
             <div class="modal-footer"><button type="button" class="btn" data-modal-close>Cancel</button><button type="submit" class="btn btn-primary">{{ $target === 'retired' ? 'Retire product' : 'Activate product' }}</button></div>

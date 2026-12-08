@@ -6,6 +6,7 @@
         'requested' => ['badge-requested', 'Requested'],
         'ongoing' => ['badge-ongoing', 'Ongoing'],
         'completed' => ['badge-completed', 'Completed'],
+        'cancelled' => ['', 'Canceled'],
     ];
     [$class, $label] = $map[strtolower($status)] ?? ['', ucfirst($status)];
 @endphp

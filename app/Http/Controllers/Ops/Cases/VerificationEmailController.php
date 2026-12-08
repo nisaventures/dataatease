@@ -20,7 +20,7 @@ use Throwable;
 /**
  * Compose and send a verification email for one applicant entry (employer,
  * school, reference, licence) from a template, filled with the case's
- * information. Sent from Data@Ease's email; replies go to the operations
+ * information. Sent from Data At Ease's email; replies go to the operations
  * mailbox. The send is logged as a contact attempt and in the audit history
  * (recipient and template only: the text can contain the SSN).
  */

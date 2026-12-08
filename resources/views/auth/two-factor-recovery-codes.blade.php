@@ -1,7 +1,7 @@
 <x-layouts.auth :area="$area" title="Save your recovery codes">
     <div class="alert alert-success"><x-icon name="shield" /> <span>Two-step verification is now on.</span></div>
     <h2>Save your recovery codes</h2>
-    <p class="lede">If you lose your phone, each of these codes lets you sign in once. Store them somewhere safe, such as a password manager. They will not be shown again.</p>
+    <p class="lede">If you lose your phone, you can use each of these codes to sign in once. Store them somewhere safe, such as a password manager. They will not be shown again.</p>
 
     <div class="code-grid" id="recovery-codes">
         @foreach ($codes as $code)

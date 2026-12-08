@@ -2,7 +2,7 @@
     <div class="page-header">
         <div>
             <h1>Data migration</h1>
-            <p>Bring clients, users, orders, applicants, findings and documents across from the previous Data@Ease system. Do test runs first; they show exactly what would be imported and keep nothing.</p>
+            <p>Import clients, users, orders, applicants, findings, and documents from the previous Data At Ease system. Start with a test run, which shows exactly what would be imported without saving anything.</p>
         </div>
     </div>
 
@@ -13,7 +13,7 @@
                 @if ($problem)
                     <div class="alert alert-warning"><x-icon name="alert" /><span>{{ $problem }}</span></div>
                     <ol class="small stack">
-                        <li>In cPanel &gt; MySQL Databases, create an empty database (for example <code>dataatease_old</code>) and give your database user access to it.</li>
+                        <li>In cPanel &gt; MySQL Databases, create an empty database (for example, <code>dataatease_old</code>) and give your database user access to it.</li>
                         <li>In phpMyAdmin, import a recent backup of the old database into it.</li>
                         <li>Add to the <code>.env</code> file: <code>LEGACY_DB_DATABASE</code>, <code>LEGACY_DB_USERNAME</code>, <code>LEGACY_DB_PASSWORD</code>.</li>
                         <li>Copy the old <code>admin/upload</code> folder onto the server, outside <code>public_html</code>, and set <code>LEGACY_UPLOAD_PATH</code> to it.</li>
@@ -34,8 +34,8 @@
             <div class="card-body stack">
                 <x-field name="files" label="Upload folder of the previous system" :value="old('files', $defaultFiles)" placeholder="/home/USER/legacy-upload" hint="Full path on this server. Leave empty to import without documents (you can run again later)." />
                 <div class="form-grid">
-                    <x-field name="stale_days" label="Unstarted requests older than (days)" type="number" min="0" max="3650" :value="old('stale_days', 90)" hint="Imported as cancelled." />
-                    <x-field name="skip_clients" label="Leave out clients (old numbers)" :value="old('skip_clients')" placeholder="1, 11" hint="For example the Test Company." />
+                    <x-field name="stale_days" label="Unstarted requests older than (days)" type="number" min="0" max="3650" :value="old('stale_days', 90)" hint="Imported as canceled." />
+                    <x-field name="skip_clients" label="Leave out clients (old numbers)" :value="old('skip_clients')" placeholder="1, 11" hint="For example, the Test Company." />
                 </div>
                 <x-field name="confirm" label="To import for real, type IMPORT" :value="old('confirm')" autocomplete="off" hint="Not needed for a test run." />
             </div>

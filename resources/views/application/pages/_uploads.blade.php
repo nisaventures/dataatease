@@ -24,7 +24,7 @@
             @else
                 <input type="hidden" name="category" value="{{ array_key_first($categories) }}">
             @endif
-            <x-field name="file" label="File" type="file" required accept=".jpg,.jpeg,.png,.pdf,.heic,.webp,image/*,application/pdf" hint="Photo or PDF, up to 10 MB." />
+            <x-field name="file" label="File" type="file" required accept=".jpg,.jpeg,.png,.pdf,.heic,.webp,image/*,application/pdf" hint="Photo or PDF, up to 10 MB" />
         </div>
     </div>
     <div class="card-footer text-right"><button type="submit" class="btn"><x-icon name="upload" /> Upload</button></div>

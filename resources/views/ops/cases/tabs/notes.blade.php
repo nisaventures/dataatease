@@ -20,11 +20,11 @@
     @php $messagesOn = \App\Support\Features::clientMessages(); @endphp
     @if ($messagesOn || $order->messages->isNotEmpty())
     <section class="card">
-        <div class="card-header"><h3>Messages with the client</h3><span class="small muted">The client sees you as “Data@Ease”</span></div>
+        <div class="card-header"><h3>Messages with the client</h3><span class="small muted">The client sees you as “Data At Ease”</span></div>
         <div class="card-body">
             <ul class="messages">
                 @forelse ($order->messages as $message)
-                    <li class="message {{ $message->isFromStaff() ? 'from-us' : 'from-them' }}"><div class="message-meta"><strong>{{ $message->author?->name ?? 'Unknown' }}</strong>{{ $message->isFromStaff() ? ' (Data@Ease)' : ' ('.$order->company->name.')' }} · {{ $message->created_at->appDateTime() }}</div><div class="message-body">{{ $message->body }}</div></li>
+                    <li class="message {{ $message->isFromStaff() ? 'from-us' : 'from-them' }}"><div class="message-meta"><strong>{{ $message->author?->name ?? 'Unknown' }}</strong>{{ $message->isFromStaff() ? ' (Data At Ease)' : ' ('.$order->company->name.')' }} · {{ $message->created_at->appDateTime() }}</div><div class="message-body">{{ $message->body }}</div></li>
                 @empty
                     <li class="small muted">No messages.</li>
                 @endforelse

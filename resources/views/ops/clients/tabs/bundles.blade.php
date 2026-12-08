@@ -11,7 +11,7 @@
         <details class="card details-card">
             <summary>
                 <span>{{ $bundle->name }} <span class="badge {{ $bundle->is_active ? 'badge-completed' : '' }}">{{ $bundle->is_active ? 'Active' : 'Inactive' }}</span></span>
-                <span class="small muted">{{ $bundle->products->count() }} {{ str('search')->plural($bundle->products->count()) }}@if ($bundle->bundle_price) · ${{ number_format($bundle->bundle_price, 2) }}@endif · {{ $bundle->isClientMade() ? 'Created by the client ('.($bundle->createdBy?->name ?? 'client user').')' : 'Set up by Data@Ease' }}</span>
+                <span class="small muted">{{ $bundle->products->count() }} {{ str('search')->plural($bundle->products->count()) }}@if ($bundle->bundle_price) · ${{ number_format($bundle->bundle_price, 2) }}@endif · {{ $bundle->isClientMade() ? 'Created by the client ('.($bundle->createdBy?->name ?? 'client user').')' : 'Set up by Data At Ease' }}</span>
             </summary>
             <div class="card-body">
                 <p class="small">{{ $bundle->products->pluck('name')->implode(' · ') }}</p>

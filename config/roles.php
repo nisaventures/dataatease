@@ -22,7 +22,7 @@ return [
         'results.enter' => 'Enter findings', 'results.edit' => 'Edit findings', 'results.delete' => 'Delete findings',
         'applicants.edit' => 'Edit applicant information', 'reports.upload' => 'Upload report PDFs',
         'clients.view' => 'View clients', 'clients.manage' => 'Manage clients and their users', 'clients.impersonate-view' => 'View as client',
-        'products.manage' => 'Manage product catalogue', 'forms.manage' => 'Manage forms and consent texts',
+        'products.manage' => 'Manage product catalog', 'forms.manage' => 'Manage forms and consent texts',
         'billing.view' => 'View billing', 'billing.manage' => 'Manage invoices', 'pricing.manage' => 'Change prices and fees',
         'audit.view' => 'View audit history and Activity Explorer', 'insights.view' => 'View management insights and staff quality', 'staff.manage' => 'Manage staff and roles', 'settings.manage' => 'System settings and holidays',
         'orders.view' => 'View orders', 'orders.create' => 'Place orders', 'orders.edit-requested' => 'Edit orders while Requested',

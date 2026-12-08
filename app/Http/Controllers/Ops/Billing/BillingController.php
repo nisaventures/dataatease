@@ -143,7 +143,7 @@ class BillingController extends Controller
 
     public function removeLine(Request $request, Invoice $invoice, InvoiceLine $line): RedirectResponse
     {
-        return $this->attempt(fn () => $this->billing->removeLine($line, $request->user('staff'), $request->input('reason')), 'Line removed. Its work is back in Unbilled.');
+        return $this->attempt(fn () => $this->billing->removeLine($line, $request->user('staff'), $request->input('reason')), 'Line removed. The work is back in Ready to bill.');
     }
 
     public function addAdjustment(Request $request, Invoice $invoice): RedirectResponse
@@ -165,7 +165,7 @@ class BillingController extends Controller
 
     public function issue(Request $request, Invoice $invoice): RedirectResponse
     {
-        return $this->attempt(fn () => $this->billing->issue($invoice, $request->user('staff')), fn () => ($invoice->fresh()->isCredit() ? 'Credit note ' : 'Invoice ').$invoice->fresh()->number.' issued'.($invoice->fresh()->isCredit() ? '.' : ' and the client notified.'));
+        return $this->attempt(fn () => $this->billing->issue($invoice, $request->user('staff')), fn () => ($invoice->fresh()->isCredit() ? 'Credit memo ' : 'Invoice ').$invoice->fresh()->number.' issued'.($invoice->fresh()->isCredit() ? '.' : ' and the client notified.'));
     }
 
     public function discard(Request $request, Invoice $invoice): RedirectResponse
@@ -176,7 +176,7 @@ class BillingController extends Controller
             return back()->with('warning', $e->getMessage());
         }
 
-        return to_route('ops.billing.invoices')->with('status', 'Draft discarded. Its work is back in Unbilled.');
+        return to_route('ops.billing.invoices')->with('status', 'Draft discarded. The work is back in Ready to bill.');
     }
 
     public function credit(Request $request, Invoice $invoice): RedirectResponse
@@ -191,7 +191,7 @@ class BillingController extends Controller
             return back()->with('warning', $e->getMessage());
         }
 
-        return to_route('ops.billing.invoice', $credit)->with('status', 'Draft credit note created. Review it, then issue.');
+        return to_route('ops.billing.invoice', $credit)->with('status', 'Draft credit memo created. Review it, then issue.');
     }
 
     public function payment(Request $request, Invoice $invoice): RedirectResponse

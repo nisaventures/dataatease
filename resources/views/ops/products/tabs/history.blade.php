@@ -12,7 +12,7 @@
                     <td class="small">{{ $log->reason ?? '—' }}</td>
                 </tr>
             @empty
-                <tr><td colspan="5"><div class="empty"><x-icon name="activity" /><p>No changes recorded since the catalogue was set up.</p></div></td></tr>
+                <tr><td colspan="5"><div class="empty"><x-icon name="activity" /><p>No changes recorded since the catalog was set up.</p></div></td></tr>
             @endforelse
             </tbody>
         </table>

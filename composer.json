@@ -2,7 +2,7 @@
     "$schema": "https://getcomposer.org/schema.json",
     "name": "nisaventures/dataatease",
     "type": "project",
-    "description": "Data@Ease employment screening and background verification platform",
+    "description": "Data At Ease employment screening and background verification platform",
     "keywords": [
         "background-check",
         "employment-screening"

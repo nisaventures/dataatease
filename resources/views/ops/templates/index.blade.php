@@ -14,7 +14,7 @@
                     @php $custom = $overrides->get($key, collect()); @endphp
                     <tr>
                         <td class="cell-primary">{{ $event['label'] }}<span class="cell-sub">{{ $event['description'] }}</span></td>
-                        <td>{{ ['client' => 'Client users', 'staff' => 'Data@Ease staff', 'applicant' => 'Applicant'][$event['audience']] }}</td>
+                        <td>{{ ['client' => 'Client users', 'staff' => 'Data At Ease staff', 'applicant' => 'Applicant'][$event['audience']] }}</td>
                         <td class="small">
                             {{ $custom->whereNull('company_id')->isNotEmpty() ? 'Customised' : 'Standard' }}
                             @if ($custom->whereNotNull('company_id')->isNotEmpty())<span class="cell-sub">Own wording for {{ $custom->whereNotNull('company_id')->map(fn ($t) => $t->company?->name)->implode(', ') }}</span>@endif

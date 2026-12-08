@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * Data@Ease staff add, edit or delete applicant entries at any time (OP-14).
+ * Data At Ease staff add, edit or delete applicant entries at any time (OP-14).
  * The applicant's original answers stay in original_data; a reason is required.
  */
 class ApplicantController extends Controller

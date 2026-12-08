@@ -50,8 +50,8 @@
                     <p><strong>Hello Alex,</strong></p>
                     @foreach (preg_split("/\n{2,}/", trim(strtr($body, $sample))) as $p)<p class="pre-wrap">{{ $p }}</p>@endforeach
                     <p><span class="btn btn-primary btn-sm">{{ $event['action'] ?? 'Open' }}</span></p>
-                    <p class="small">For your security this email contains no personal details or attachments. Sign in to see everything.</p>
-                    <p>Thank you,<br>Data@Ease</p>
+                    <p class="small">For your security, this email contains no personal details or attachments. Please sign in to view the full details.</p>
+                    <p>Thank you,<br>Data At Ease</p>
                 </div>
             </div>
         </section>

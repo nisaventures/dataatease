@@ -77,7 +77,7 @@ class SearchController extends Controller
         $message = match (true) {
             $item->isCompleted() && $item->order->fresh()->status === 'completed' => 'Search completed. Every search is done, so the case is Completed and the full report is available.',
             $item->isCompleted() => 'Search completed. Its PDF report is available.',
-            $complete => 'Saved as final. The search completes when every entry is done.',
+            $complete => 'Saved as final. The search will be completed when every entry is finished.',
             default => 'Saved. The search stays Ongoing.',
         };
 

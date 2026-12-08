@@ -23,7 +23,7 @@ Route::get('/', fn () => to_route('portal.dashboard'))->name('home');
 
 /*
 | Sign-in routes, identical for both areas:
-|   /ops/...     Operations Console (Data@Ease staff, guard "staff")
+|   /ops/...     Operations Console (Data At Ease staff, guard "staff")
 |   /portal/...  Client Portal      (client users,    guard "client")
 */
 $authRoutes = function (string $area) {

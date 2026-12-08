@@ -76,7 +76,7 @@ class CaseProcessingTest extends TestCase
 
         // Mistakes are explained inside the open panel instead of disappearing.
         $this->from($url)->post("{$url}/searches", ['reason' => 'ok']);
-        $this->get($url)->assertSee('Tick at least one search to add.')->assertSee('A case needs at least one search.');
+        $this->get($url)->assertSee('Select at least one search to add.')->assertSee('A case needs at least one search.');
 
         $this->from($url)->post("{$url}/searches", ['products' => [$this->product(8)->id], 'reason' => 'Client asked for OFAC'])->assertSessionHas('status');
         $this->assertSame(['requested'], $order->searches()->pluck('status')->unique()->all());
@@ -330,7 +330,7 @@ class CaseProcessingTest extends TestCase
         $base = "/ops/cases/{$order->uuid}/form";
 
         $this->get($base)->assertRedirect("{$base}/welcome");
-        $this->get("{$base}/welcome")->assertOk()->assertSee('Data@Ease staff');
+        $this->get("{$base}/welcome")->assertOk()->assertSee('Data At Ease staff');
         $this->post("{$base}/welcome");
         $this->post("{$base}/personal_details", ['first_name' => 'Pat', 'last_name' => 'Lee', 'date_of_birth' => '01/02/1985', 'phone' => '404-555-0101', 'email' => 'p@example.com', 'id_country' => 'US', 'national_id' => '987654321']);
         $this->post("{$base}/current_address", ['line1' => '1 Main St', 'postal_code' => '30303', 'country_code' => 'US', 'city' => 'Atlanta', 'state' => 'GA']);

@@ -20,7 +20,7 @@ use Illuminate\View\View;
 /**
  * Changes a client may make to their own order (CP-04, CP-06):
  *  - applicant information and searches, only while the order is REQUESTED
- *    (searches also while INVITED); read-only once Data@Ease starts (ONGOING);
+ *    (searches also while INVITED); read-only once Data At Ease starts (ONGOING);
  *  - the applicant's email while the form is still awaited.
  * The applicant's original answers are kept; only the current values change.
  */
@@ -50,7 +50,7 @@ class OrderEditController extends Controller
         return $order->status === 'requested' ? null
             : redirect()->route('portal.orders.show', $order)->with('warning', $order->status === 'invited'
                 ? 'The applicant has not submitted the form yet. Their answers can be changed in the form itself.'
-                : 'This order is being processed by Data@Ease and can no longer be changed. Send Data@Ease a message instead.');
+                : 'This order is being processed by Data At Ease and can no longer be changed. Please contact Data At Ease to request a change.');
     }
 
     // ------------------------------------------------------------------ applicant information

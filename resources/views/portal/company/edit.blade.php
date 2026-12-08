@@ -12,7 +12,7 @@
             <div class="card-header"><h3>Details</h3></div>
             <div class="card-body">
                 <div class="grid grid-2">
-                    <div class="field"><span class="label">Company name</span><div class="input is-static">{{ $company->name }}</div><span class="hint">Contact Data@Ease to change the company name.</span></div>
+                    <div class="field"><span class="label">Company name</span><div class="input is-static">{{ $company->name }}</div><span class="hint">Contact Data At Ease to change the company name.</span></div>
                     <x-field name="legal_name" label="Legal name" :value="$company->legal_name" />
                     <x-field name="email" label="Main email" type="email" :value="$company->email" />
                     <x-field name="phone" label="Phone" type="tel" :value="$company->phone" />

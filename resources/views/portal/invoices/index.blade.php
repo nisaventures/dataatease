@@ -1,7 +1,7 @@
 @php use App\Support\Money; @endphp
 <x-layouts.portal title="Invoices">
     <div class="page-header">
-        <div><h1>Invoices</h1><p>Your invoices and credit notes from Data@Ease.</p></div>
+        <div><h1>Invoices</h1><p>Your invoices and credit memos from Data At Ease.</p></div>
         <div class="page-actions"><a href="{{ route('portal.invoices.statement') }}" class="btn"><x-icon name="download" /> Statement (PDF)</a></div>
     </div>
     <div class="grid grid-3 mb-2">
@@ -15,7 +15,7 @@
                 <tbody>
                 @forelse ($invoices as $inv)
                     <tr>
-                        <td class="cell-primary"><a href="{{ route('portal.invoices.show', $inv->id) }}">{{ $inv->number }}</a>@if ($inv->isCredit())<span class="cell-sub">Credit note</span>@endif</td>
+                        <td class="cell-primary"><a href="{{ route('portal.invoices.show', $inv->id) }}">{{ $inv->number }}</a>@if ($inv->isCredit())<span class="cell-sub">Credit memo</span>@endif</td>
                         <td class="nowrap">{{ $inv->issue_date?->appDate() }}</td>
                         <td class="nowrap {{ $inv->isOverdue() ? 'text-danger' : '' }}">{{ $inv->isCredit() ? '—' : $inv->due_date?->appDate() }}</td>
                         <td class="text-right num">{{ Money::format($inv->total) }}</td>

@@ -30,7 +30,7 @@
                 </div>
                 <x-field name="subject" label="Subject" required maxlength="255" :value="old('subject', $draft['subject'])" />
                 <x-field name="body" label="Email text" type="textarea" rows="16" required :value="old('body', $draft['body'])" hint="Check and edit before sending. Empty placeholders mean the applicant did not give that detail." />
-                <p class="small muted mb-0">Sent from Data@Ease's email address. Replies go to <strong>{{ $replyTo }}</strong>. The send is logged as a contact attempt on this entry and in the case history.</p>
+                <p class="small muted mb-0">Sent from Data At Ease's email address. Replies go to <strong>{{ $replyTo }}</strong>. The send is logged as a contact attempt on this entry and in the case history.</p>
             </div>
             <div class="card-footer row-between">
                 <a href="{{ route('ops.cases.show', [$order, 'tab' => 'applicant']) }}" class="btn btn-ghost">Cancel</a>

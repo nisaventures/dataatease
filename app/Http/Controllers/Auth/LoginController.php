@@ -48,13 +48,13 @@ class LoginController extends Controller
         if (! $user || ! $provider->validateCredentials($user, $credentials)) {
             event(new Failed($area->guard, $user, ['email' => $credentials['email']]));
 
-            throw ValidationException::withMessages(['email' => 'These sign-in details are not correct.']);
+            throw ValidationException::withMessages(['email' => 'The email address or password is incorrect.']);
         }
 
         if (! $area->accountIsUsable($user)) {
             event(new Failed($area->guard, $user, ['email' => $credentials['email']]));
 
-            throw ValidationException::withMessages(['email' => 'This account is not active. Please contact Data@Ease.']);
+            throw ValidationException::withMessages(['email' => 'This account is not active. Please contact Data At Ease.']);
         }
 
         $provider->rehashPasswordIfRequired($user, $credentials);

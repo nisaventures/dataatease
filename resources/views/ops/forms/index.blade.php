@@ -33,7 +33,7 @@
             @csrf
             <div class="modal-header"><h3 id="new-form-title">New form</h3><button type="button" class="btn btn-ghost btn-icon" data-modal-close aria-label="Close"><x-icon name="x" /></button></div>
             <div class="modal-body">
-                <x-field name="name" label="Name" required placeholder="e.g. California applicants" />
+                <x-field name="name" label="Name" required placeholder="e.g., California applicants" />
                 @include('ops.forms._scope-fields', ['template' => new \App\Models\FormTemplate(['country_code' => 'US'])])
                 <x-field name="copy_from" label="Start from" type="select">
                     <option value="">Blank form</option>

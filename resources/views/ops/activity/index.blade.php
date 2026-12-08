@@ -8,7 +8,7 @@
     <div class="page-header">
         <div>
             <h1>Activity Explorer</h1>
-            <p>Every addition, edit, deletion, status change, view and download across the system: who, when, old and new values and the reason. Entries can never be changed or removed.</p>
+            <p>Every addition, edit, deletion, status change, view, and download across the system, showing who made the change, when, the old and new values, and the reason. Entries can never be changed or removed.</p>
         </div>
         <div class="page-actions">
             <a href="{{ route('ops.activity.export', request()->query()) }}" class="btn"><x-icon name="download" /> Export CSV</a>
@@ -36,7 +36,7 @@
                 <select id="actor" name="actor" class="select" data-autosubmit-select>
                     <option value="">Anyone</option>
                     <optgroup label="Kind of user">
-                        <option value="staff" @selected(($filters['actor'] ?? '') === 'staff')>Any Data@Ease staff</option>
+                        <option value="staff" @selected(($filters['actor'] ?? '') === 'staff')>Any Data At Ease staff</option>
                         <option value="client" @selected(($filters['actor'] ?? '') === 'client')>Any client user</option>
                         <option value="applicant" @selected(($filters['actor'] ?? '') === 'applicant')>Applicants</option>
                         <option value="system" @selected(($filters['actor'] ?? '') === 'system')>System (scheduled tasks)</option>

@@ -65,7 +65,7 @@ class ClustersTest extends TestCase
         $priced = $this->admin->company->bundles()->create(['name' => 'Agreed pack', 'bundle_price' => '30.00', 'is_active' => true]);
         $priced->products()->sync($this->ids([5]));
         $this->put("/portal/clusters/{$priced->id}", ['name' => 'Cheaper', 'products' => $this->ids([5])])->assertForbidden();
-        $this->get('/portal/clusters')->assertSee('price agreed with Data@Ease');
+        $this->get('/portal/clusters')->assertSee('price agreed upon with Data At Ease');
 
         $other = ClientUser::factory()->create();
         $theirs = $other->company->bundles()->create(['name' => 'Theirs', 'is_active' => true]);
@@ -129,6 +129,6 @@ class ClustersTest extends TestCase
         $this->signInStaff();
         $this->post("/ops/clients/{$this->admin->company_id}/bundles", ['name' => 'Staff made', 'products' => $this->ids([8])]);
         $this->get("/ops/clients/{$this->admin->company_id}?tab=bundles")->assertOk()
-            ->assertSee('Clusters')->assertSee('Created by the client ('.$this->admin->name.')')->assertSee('Set up by Data@Ease');
+            ->assertSee('Clusters')->assertSee('Created by the client ('.$this->admin->name.')')->assertSee('Set up by Data At Ease');
     }
 }

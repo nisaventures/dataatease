@@ -11,7 +11,7 @@
     </div>
 
     <div class="table-wrap">
-        <div class="table-toolbar"><strong>Ageing by client</strong><span class="small muted">Balance of issued invoices by days past due</span></div>
+        <div class="table-toolbar"><strong>Aging by client</strong><span class="small muted">Balance of issued invoices by days past due</span></div>
         <div class="table-scroll">
             <table class="table">
                 <thead><tr><th>Client</th><th class="text-right">Current</th><th class="text-right">1–30</th><th class="text-right">31–60</th><th class="text-right">61–90</th><th class="text-right">90+</th><th class="text-right">Total</th></tr></thead>

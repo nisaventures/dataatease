@@ -13,7 +13,7 @@
             <x-field name="address" label="Address (as printed)" type="textarea" rows="3" :value="$profile['address']" />
             <div class="grid grid-4">
                 <x-field name="invoice_prefix" label="Invoice prefix" :value="$profile['invoice_prefix']" required hint="INV-2027-0001" />
-                <x-field name="credit_prefix" label="Credit note prefix" :value="$profile['credit_prefix']" required />
+                <x-field name="credit_prefix" label="Credit memo prefix" :value="$profile['credit_prefix']" required />
                 <x-field name="payment_terms_days" label="Payment terms (days)" type="number" min="0" :value="$profile['payment_terms_days']" required />
                 <x-field name="tax_rate" label="Default tax rate (%)" type="number" step="0.01" min="0" :value="$profile['tax_rate']" required hint="Usually 0 for screening services; check with your accountant." />
             </div>

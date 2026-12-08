@@ -16,7 +16,7 @@
     <p class="muted">Start typing your address and choose it from the list. You can also enter it manually.</p>
 
     <form class="mt-2" action="#" data-preview-only>
-        <x-field name="line1" label="Address line 1" required hint="Address suggestions appear while you type (Part 3)." autocomplete="address-line1" />
+        <x-field name="line1" label="Address line 1" required hint="Address suggestions appear as you type." autocomplete="address-line1" />
         <x-field name="line2" label="Address line 2" autocomplete="address-line2" />
         <div class="grid grid-2">
             <x-field name="zip" label="ZIP code" required inputmode="numeric" autocomplete="postal-code" />

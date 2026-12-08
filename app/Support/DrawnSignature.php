@@ -21,7 +21,7 @@ final class DrawnSignature
     public static function decode(?string $dataUrl): array
     {
         if (! is_string($dataUrl) || ! str_starts_with($dataUrl, 'data:image/png;base64,')) {
-            return [null, 'Please sign in the box with your finger, stylus or mouse.'];
+            return [null, 'Please sign in the box using your finger, a stylus, or a mouse.'];
         }
         $png = base64_decode(substr($dataUrl, 22), true);
         if ($png === false || strlen($png) > self::MAX_BYTES) {

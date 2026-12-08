@@ -19,7 +19,7 @@
     </x-field>
 </div>
 <x-field name="body" label="Introduction text (optional)" type="textarea" rows="3" :value="$page->body" :id="$prefix.'-body'" hint="Use {company} for the client's name." />
-<x-field name="show_for_states" label="Only show for applicants in these states (optional)" :value="implode(', ', $page->settings['show_for_states'] ?? [])" :id="$prefix.'-states'" hint="Comma-separated codes, e.g. CA, NY. Leave empty to show to everyone." />
+<x-field name="show_for_states" label="Only show for applicants in these states (optional)" :value="implode(', ', $page->settings['show_for_states'] ?? [])" :id="$prefix.'-states'" hint="Comma-separated codes, e.g., CA, NY. Leave empty to show to everyone." />
 <div class="row">
     <label class="check"><input type="checkbox" name="is_required" value="1" @checked($page->is_required)> Required</label>
     <label class="check"><input type="checkbox" name="applicant_only" value="1" @checked($page->applicant_only)> Applicant only (hidden when filled on behalf)</label>

@@ -25,7 +25,7 @@
                         @if ($mailer === 'smtp')
                             <tr><td class="cell-primary">Server</td><td>{{ $smtp['host'] }}:{{ $smtp['port'] }}</td></tr>
                             <tr><td class="cell-primary">Encryption</td><td>{{ $smtp['scheme'] ?: ((int) $smtp['port'] === 465 ? 'smtps (SSL)' : 'STARTTLS if offered') }}</td></tr>
-                            <tr><td class="cell-primary">User name</td><td>{{ $smtp['username'] ?: '—' }}</td></tr>
+                            <tr><td class="cell-primary">Username</td><td>{{ $smtp['username'] ?: '—' }}</td></tr>
                             <tr><td class="cell-primary">Password</td><td>{{ $smtp['password'] ? 'Set (hidden)' : 'Not set' }}</td></tr>
                         @endif
                         <tr><td class="cell-primary">From</td><td>{{ $from['name'] }} &lt;{{ $from['address'] }}&gt;</td></tr>
@@ -37,7 +37,7 @@
             <div class="card-header"><h3>Set up with a cPanel mailbox</h3></div>
             <div class="card-body small">
                 <ol class="mt-0">
-                    <li>cPanel → Email Accounts: create a mailbox, for example <code>noreply@</code> your domain.</li>
+                    <li>cPanel → Email Accounts: create a mailbox, for example, <code>noreply@</code> on your domain.</li>
                     <li>Open <code>dataatease-app/.env</code> and set:
 <pre class="consent-text mt-1">MAIL_MAILER=smtp
 MAIL_SCHEME=smtps
@@ -46,7 +46,7 @@ MAIL_PORT=465
 MAIL_USERNAME=noreply@yourdomain.com
 MAIL_PASSWORD="the mailbox password"
 MAIL_FROM_ADDRESS=noreply@yourdomain.com
-MAIL_FROM_NAME="Data@Ease"</pre></li>
+MAIL_FROM_NAME="Data At Ease"</pre></li>
                     <li>The From address must be on the same domain as the mailbox, or emails land in spam.</li>
                     <li>Save the file, reload this page and send a test email.</li>
                 </ol>

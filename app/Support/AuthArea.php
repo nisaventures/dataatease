@@ -11,7 +11,7 @@ use InvalidArgumentException;
 /**
  * Describes one sign-in area of the platform.
  *
- *  - ops:    Operations Console for Data@Ease staff   (/ops,    guard "staff")
+ *  - ops:    Operations Console for Data At Ease staff   (/ops,    guard "staff")
  *  - portal: Client Portal for client company users   (/portal, guard "client")
  *
  * Both areas share the same controllers and screens but never share a guard.
@@ -29,7 +29,7 @@ final class AuthArea
     public static function make(string $key): self
     {
         return match ($key) {
-            'ops' => new self('ops', 'staff', 'staff_users', 'Operations Console', 'Data@Ease staff sign in'),
+            'ops' => new self('ops', 'staff', 'staff_users', 'Operations Console', 'Data At Ease staff sign in'),
             'portal' => new self('portal', 'client', 'client_users', 'Client Portal', ''),
             default => throw new InvalidArgumentException("Unknown auth area [{$key}]."),
         };

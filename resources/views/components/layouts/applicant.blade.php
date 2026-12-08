@@ -8,7 +8,7 @@
 @if ($ctx && ! $ctx->isApplicant())
     <div class="preview-banner" role="status">
         <x-icon name="user" class="icon" />
-        <span>{{ $ctx->role === 'staff' ? 'Data@Ease staff: completing' : 'You are completing' }} this form on behalf of <strong>{{ $ctx->order->applicant->fullName() }}</strong> · order {{ $ctx->order->reference }}</span>
+        <span>{{ $ctx->role === 'staff' ? 'Data At Ease staff: completing' : 'You are completing' }} this form on behalf of <strong>{{ $ctx->order->applicant->fullName() }}</strong> · order {{ $ctx->order->reference }}</span>
         <a href="{{ $ctx->orderUrl() }}">Back to the {{ $ctx->role === 'staff' ? 'case' : 'order' }}</a>
     </div>
 @endif
@@ -29,7 +29,7 @@
     </main>
     <footer class="applicant-footer">
         Your information is encrypted and used only for this background check.<br>
-        Need help? Contact assistance@dataatease.com
+        Need help? Contact us at assistance@dataatease.com.
     </footer>
 </div>
 @include('partials.flash')

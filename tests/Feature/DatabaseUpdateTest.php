@@ -41,7 +41,7 @@ class DatabaseUpdateTest extends TestCase
         $this->simulateOldDatabase(dropTable: false);
 
         $this->get('/ops/login')->assertOk(); // sign-in keeps working
-        $this->actingAs(ClientUser::factory()->create(), 'client')->get('/portal')->assertStatus(503)->assertSee('We are updating Data@Ease')->assertDontSee('Update database now');
+        $this->actingAs(ClientUser::factory()->create(), 'client')->get('/portal')->assertStatus(503)->assertSee('We are updating Data At Ease')->assertDontSee('Update database now');
 
         $this->app['auth']->forgetGuards();
         $this->signInStaff('Operations');

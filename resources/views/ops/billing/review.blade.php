@@ -1,5 +1,5 @@
 <x-layouts.ops title="Reopened after invoice">
-    <div class="page-header"><div><h1>Billing</h1><p>Searches reopened after they were invoiced. Decide whether the extra work is billed again or not (BL-10).</p></div></div>
+    <div class="page-header"><div><h1>Billing</h1><p>Searches reopened after they were invoiced. Decide whether the additional work should be billed.</p></div></div>
     @include('ops.billing._tabs')
     <div class="table-wrap">
         <div class="table-scroll">
@@ -18,7 +18,7 @@
                                 <form method="POST" action="{{ route('ops.billing.review.decide', $s) }}" class="row">
                                     @csrf
                                     <input type="text" name="reason" class="input" placeholder="Reason" required minlength="5" aria-label="Reason">
-                                    <button type="submit" name="decision" value="rebill" class="btn btn-sm btn-primary" @disabled(! $s->isCompleted()) title="{{ $s->isCompleted() ? '' : 'Bill once completed again' }}">Bill again</button>
+                                    <button type="submit" name="decision" value="rebill" class="btn btn-sm btn-primary" @disabled(! $s->isCompleted()) title="{{ $s->isCompleted() ? '' : 'Available once the search is completed again' }}">Bill again</button>
                                     <button type="submit" name="decision" value="no_charge" class="btn btn-sm">No further charge</button>
                                 </form>
                             @endcan

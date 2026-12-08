@@ -2,7 +2,7 @@
     <div class="page-header">
         <div>
             <h1>Verification emails</h1>
-            <p>Ready-made emails to employers, schools, references and licence boards. On a case's Applicant tab, each entry offers the templates for its kind; the email opens filled with the applicant's information, ready to check and send.</p>
+            <p>Ready-made emails to employers, schools, references, and licensing boards. On a case's Applicant tab, each entry offers the templates for its kind; the email opens filled with the applicant's information, ready to check and send.</p>
         </div>
     </div>
 

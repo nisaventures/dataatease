@@ -1,5 +1,5 @@
 <div class="stack">
-    <p class="muted mt-0">The form Data@Ease staff complete for this search. A yes/no field marked as the record flag shows the red “record found” marker to the client and on reports.</p>
+    <p class="muted mt-0">The form Data At Ease staff complete for this search. A yes/no field marked as the record flag shows the red “record found” marker to the client and on reports.</p>
     <div class="card">
         <ul class="page-list">
             @foreach ($product->resultFields as $field)

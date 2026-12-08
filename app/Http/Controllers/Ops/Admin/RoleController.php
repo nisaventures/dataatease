@@ -31,7 +31,7 @@ class RoleController extends Controller
         $role = Role::create(['name' => $data['name'], 'guard_name' => 'staff']);
         Audit::event('role_created', null, ['role' => $role->name, 'guard' => 'staff']);
 
-        return to_route('ops.roles.index')->with('status', "Role “{$role->name}” created. Tick its permissions below.");
+        return to_route('ops.roles.index')->with('status', "Role “{$role->name}” created. Select its permissions below.");
     }
 
     public function update(Request $request): RedirectResponse

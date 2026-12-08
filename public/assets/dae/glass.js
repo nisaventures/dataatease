@@ -1,5 +1,5 @@
 /*!
- * Data@Ease "Liquid Glass" interactions. Framework-free and progressive:
+ * Data At Ease "Liquid Glass" interactions. Framework-free and progressive:
  * every page works without JavaScript; this file only adds polish.
  */
 (function () {

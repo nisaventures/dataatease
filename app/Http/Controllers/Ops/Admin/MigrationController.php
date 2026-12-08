@@ -53,7 +53,7 @@ class MigrationController extends Controller
             'stale_days' => ['required', 'integer', 'min:0', 'max:3650'],
             'skip_clients' => ['nullable', 'string', 'max:200', 'regex:/^[\d,\s]*$/'],
             'confirm' => ['required_if:mode,import', 'nullable', 'in:IMPORT'],
-        ], ['confirm.*' => 'Type IMPORT to confirm the real import.', 'skip_clients.regex' => 'Use client numbers separated by commas, for example 1, 11.']);
+        ], ['confirm.*' => 'Type IMPORT to confirm the real import.', 'skip_clients.regex' => 'Use client numbers separated by commas, for example, 1, 11.']);
 
         if ($data['files'] && ! is_dir($data['files'])) {
             return back()->withInput()->withErrors(['files' => 'This folder does not exist on the server.']);

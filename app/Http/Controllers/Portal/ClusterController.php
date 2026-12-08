@@ -13,7 +13,7 @@ use Illuminate\View\View;
 /**
  * Clusters: named groups of searches the client's administrators set up, so
  * a new order needs one click instead of ticking each search. Clusters with a
- * fixed price are set up by Data@Ease and can only be changed by Data@Ease.
+ * fixed price are set up by Data At Ease and can only be changed by Data At Ease.
  */
 class ClusterController extends Controller
 {
@@ -59,11 +59,11 @@ class ClusterController extends Controller
         return to_route('portal.clusters.index')->with('status', "Cluster “{$bundle->name}” deleted.");
     }
 
-    /** Only the company's own clusters, and only those without a Data@Ease fixed price. */
+    /** Only the company's own clusters, and only those without a Data At Ease fixed price. */
     private function editable(Request $request, int $id): Bundle
     {
         $bundle = $request->user('client')->company->bundles()->findOrFail($id);
-        abort_if($bundle->bundle_price !== null, 403, 'This cluster has a fixed price agreed with Data@Ease; ask Data@Ease to change it.');
+        abort_if($bundle->bundle_price !== null, 403, 'This cluster has a fixed price agreed upon with Data At Ease. Please contact Data At Ease to change it.');
 
         return $bundle;
     }
@@ -77,7 +77,7 @@ class ClusterController extends Controller
             'products.*' => ['integer', Rule::exists('products', 'id')->where('status', 'active')],
         ], [
             'name.unique' => 'You already have a cluster with this name.',
-            'products.required' => 'Tick at least one search for the cluster.',
+            'products.required' => 'Select at least one search for the cluster.',
         ]);
     }
 }

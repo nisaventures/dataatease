@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
  * "Value" is the billable value of completed work at the prices fixed on each
  * order (quantity × unit price + third-party fees; fixed-price packages count
  * once, when the order completes; "no charge" searches count as zero).
- * "Invoiced" is the total of issued invoices less credit notes, by issue date.
+ * "Invoiced" is the total of issued invoices less credit memos, by issue date.
  * All money is in cents.
  */
 class Insights
@@ -89,7 +89,7 @@ class Insights
             });
     }
 
-    /** Net invoiced (issued invoices less credit notes) per company and month. */
+    /** Net invoiced (issued invoices less credit memos) per company and month. */
     public function invoiced(CarbonImmutable $from, CarbonImmutable $until, ?int $companyId = null): Collection
     {
         return DB::table('invoices')->whereNull('deleted_at')->whereIn('status', ['issued', 'partially_paid', 'paid'])

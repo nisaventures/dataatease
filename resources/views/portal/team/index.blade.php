@@ -36,7 +36,7 @@
             <div class="card-header"><h3>Add a team member</h3></div>
             <div class="card-body">
                 @if ($active >= $company->max_users)
-                    <div class="alert alert-warning"><x-icon name="alert" /><span>You are at your limit of {{ $company->max_users }} active users. Deactivate someone, or ask Data@Ease to raise the limit.</span></div>
+                    <div class="alert alert-warning"><x-icon name="alert" /><span>You are at your limit of {{ $company->max_users }} active users. Deactivate a user or ask Data At Ease to raise the limit.</span></div>
                 @endif
                 <div class="grid grid-2">
                     <x-field name="name" label="Full name" required autocomplete="off" />
@@ -48,7 +48,7 @@
                         @endforeach
                     </x-field>
                 </div>
-                <p class="small muted mb-0"><strong>Client Administrator</strong>: everything, including the team and company profile. <strong>Client Manager</strong>: places and follows orders and downloads reports.</p>
+                <p class="small muted mb-0"><strong>Client Administrator</strong>: full access, including team management and the company profile. <strong>Client Manager</strong>: places and tracks orders and downloads reports.</p>
             </div>
             <div class="card-footer text-right"><button type="submit" class="btn btn-primary" @disabled($active >= $company->max_users)><x-icon name="mail" /> Send invitation</button></div>
         </form>

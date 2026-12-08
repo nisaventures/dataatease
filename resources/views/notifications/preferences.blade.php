@@ -22,7 +22,7 @@
                             $defaultScope = $area === 'ops' && $key !== 'due_digest' ? 'all' : 'mine';
                         @endphp
                         <tr>
-                            <td class="cell-primary">{{ $event['label'] }}<span class="cell-sub">{{ $event['description'] }}@if ($offForCompany) <strong>Switched off for your company{{ $switch === 'notify_report_reopened' ? ' by Data@Ease' : ' (Company profile)' }}.</strong>@endif</span></td>
+                            <td class="cell-primary">{{ $event['label'] }}<span class="cell-sub">{{ $event['description'] }}@if ($offForCompany) <strong>Switched off for your company{{ $switch === 'notify_report_reopened' ? ' by Data At Ease' : ' (Company profile)' }}.</strong>@endif</span></td>
                             <td>
                                 @if ($scopeChoice)
                                     <label class="sr-only" for="scope-{{ $key }}">Which for {{ $event['label'] }}</label>
@@ -42,7 +42,7 @@
                 </table>
             </div>
         </div>
-        <p class="small muted mt-0">Emails never contain personal details, results or attachments. They only link to the secure {{ $area === 'ops' ? 'Operations Console' : 'Client Portal' }}.</p>
+        <p class="small muted mt-0">Emails never contain personal details, results, or attachments. They only link to the secure {{ $area === 'ops' ? 'Operations Console' : 'Client Portal' }}.</p>
         <div class="text-right"><button type="submit" class="btn btn-primary"><x-icon name="check" /> Save</button></div>
     </form>
 </x-dynamic-component>

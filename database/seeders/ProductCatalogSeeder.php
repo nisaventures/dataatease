@@ -32,7 +32,7 @@ class ProductCatalogSeeder extends Seeder
         14 => ['FBI most wanted list', 'registry'],
         15 => ['Global terrorist watch list', 'registry'],
         16 => ['Terrorist exclusion list', 'registry'],
-        17 => ['Professional licence verification', 'verification'],
+        17 => ['Professional license verification', 'verification'],
         18 => ['County criminal, 7 years', 'criminal'],
         19 => ['State criminal, 7 years', 'criminal'],
         20 => ['Federal criminal, 7 years', 'criminal'],

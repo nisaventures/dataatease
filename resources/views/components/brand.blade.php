@@ -1,6 +1,6 @@
 @props(['sub' => null, 'href' => null])
 @php $gid = 'dae-g-'.\Illuminate\Support\Str::random(6); @endphp
-{{-- Data@Ease logo: padlock with fingerprint, as on dataatease.com --}}
+{{-- Data At Ease logo: padlock with fingerprint, as on dataatease.com --}}
 <{{ $href ? 'a' : 'span' }} @if ($href) href="{{ $href }}" @endif {{ $attributes->merge(['class' => 'brand']) }}>
     <svg class="brand-logo" viewBox="0 0 64 64" fill="none" aria-hidden="true" focusable="false">
         <defs>

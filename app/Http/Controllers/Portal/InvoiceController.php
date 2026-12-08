@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Client invoices (BL-05): issued invoices and credit notes of the signed-in company only. Drafts are never shown. */
+/** Client invoices (BL-05): issued invoices and credit memos of the signed-in company only. Drafts are never shown. */
 class InvoiceController extends Controller
 {
     private function find(Request $request, int $id): Invoice
@@ -44,7 +44,7 @@ class InvoiceController extends Controller
         return BillingController::renderPdf($invoice)->download(BillingController::fileName($invoice));
     }
 
-    /** Statement of account: invoices, credit notes and payments for the last 12 months (BL-06). */
+    /** Statement of account: invoices, credit memos and payments for the last 12 months (BL-06). */
     public function statement(Request $request): Response
     {
         $company = $request->user('client')->company;

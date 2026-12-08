@@ -3,7 +3,7 @@
     <div class="page-header">
         <div>
             <div class="breadcrumbs"><a href="{{ route('portal.invoices.index') }}">Invoices</a> <span>/</span> <span>{{ $invoice->number }}</span></div>
-            <h1>{{ $invoice->isCredit() ? 'Credit note' : 'Invoice' }} {{ $invoice->number }}</h1>
+            <h1>{{ $invoice->isCredit() ? 'Credit memo' : 'Invoice' }} {{ $invoice->number }}</h1>
             <p class="row"><x-invoice-status :invoice="$invoice" /> Issued {{ $invoice->issue_date?->appDate() }}@unless ($invoice->isCredit()) · due {{ $invoice->due_date?->appDate() }}@endunless</p>
         </div>
         <div class="page-actions"><a href="{{ route('portal.invoices.pdf', $invoice->id) }}" class="btn btn-primary"><x-icon name="download" /> Download PDF</a></div>
@@ -32,7 +32,7 @@
                     <div class="card-header"><h3>Payments</h3></div>
                     <div class="card-body small">
                         @forelse ($invoice->payments as $p)<p class="mt-0">{{ Money::format($p->amount) }} received {{ $p->paid_on->appDate() }}@if ($p->reference) · ref. {{ $p->reference }}@endif</p>@empty<p class="muted mt-0">No payments recorded yet.</p>@endforelse
-                        @foreach ($invoice->creditNotes as $cn)<p class="mt-0">Credit note <a href="{{ route('portal.invoices.show', $cn->id) }}">{{ $cn->number }}</a>: {{ Money::format($cn->total) }}</p>@endforeach
+                        @foreach ($invoice->creditNotes as $cn)<p class="mt-0">Credit memo <a href="{{ route('portal.invoices.show', $cn->id) }}">{{ $cn->number }}</a>: {{ Money::format($cn->total) }}</p>@endforeach
                     </div>
                 </section>
                 @if ($profile['payment_instructions'])

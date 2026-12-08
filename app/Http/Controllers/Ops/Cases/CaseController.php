@@ -104,7 +104,7 @@ class CaseController extends Controller
             'orders.*' => ['uuid'],
             'action' => ['required', Rule::in(['ongoing', 'assign'])],
             'assignee' => ['nullable', 'integer', Rule::exists('staff_users', 'id')->where('is_active', true)],
-        ], ['orders.required' => 'Tick at least one case.']);
+        ], ['orders.required' => 'Select at least one case.']);
         $staff = $request->user('staff');
         $orders = Order::whereIn('uuid', $data['orders'])->get();
 
@@ -212,7 +212,7 @@ class CaseController extends Controller
             'products.*' => ['integer', Rule::exists('products', 'id')->where('status', 'active')],
             'reason' => ['required', 'string', 'min:5', 'max:500'],
         ], [
-            'products.required' => 'Tick at least one search to add.',
+            'products.required' => 'Select at least one search to add.',
             'products.*.exists' => 'One of the chosen searches is no longer offered.',
             'reason.required' => 'Give a reason for adding (at least 5 characters).',
             'reason.min' => 'The reason must be at least 5 characters.',

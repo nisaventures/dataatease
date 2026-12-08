@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Part 10 – Data migration from the legacy Data@Ease system.
+ * Part 10 – Data migration from the legacy Data At Ease system.
  *
  *  - legacy_imports: one row per test run, import or rollback, with the
  *    reconciliation report (counts, problems, spot checks).
@@ -60,7 +60,7 @@ return new class extends Migration
         DB::table('consent_document_versions')->insert([
             'consent_document_id' => $id, 'version' => 1, 'created_at' => $now,
             'change_note' => 'Created by the data migration',
-            'body' => 'The applicant completed the disclosure, background investigation authorization and related notices in the previous Data@Ease system, which showed fixed wording that was not stored per applicant. The date, IP address, typed name and signature image recorded by that system are kept with this consent.',
+            'body' => 'The applicant completed the disclosure, background investigation authorization and related notices in the previous Data At Ease system, which showed fixed wording that was not stored per applicant. The date, IP address, typed name and signature image recorded by that system are kept with this consent.',
         ]);
     }
 

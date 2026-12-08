@@ -1,6 +1,6 @@
 # Build roadmap
 
-Each part is built on its own branch (`part-N-name`), reviewed and approved by Data@Ease, then merged to `main` before the next part starts. Requirement IDs refer to the *Business & Functional Requirements* document (v1.9).
+Each part is built on its own branch (`part-N-name`), reviewed and approved by Data At Ease, then merged to `main` before the next part starts. Requirement IDs refer to the *Business & Functional Requirements* document (v1.9).
 
 | Part | Scope | Key requirements |
 |---|---|---|
@@ -48,16 +48,16 @@ Not yet used by the rest of the system (arrives later): the applicant form rende
 - **Release form (CP-05b):** printable blank authorization from the order's consent texts, linked from the order and the on-behalf release page.
 - **Invitations (CP-06):** change the applicant's email and resend (earlier links stop working); sent and opened dates shown. Automatic reminders come with notifications (Part 7).
 - **Orders list (CP-09):** status, text, date range, search and requester filters; CSV export without SSN, date of birth or any turnaround information.
-- **Messages (CP-10):** secure messages with Data@Ease on each order; staff appear as “Data@Ease”, never by name. Staff reply from the case workspace (Part 5); email alerts in Part 7.
-- **Team (CP-12):** Client Administrators invite users (within the limit set by Data@Ease), change roles, deactivate and resend invitations; they cannot lock themselves out.
-- **Company profile (CP-13):** contact details, address and the client-controlled email preferences; "report reopened" emails stay a Data@Ease setting.
+- **Messages (CP-10):** secure messages with Data At Ease on each order; staff appear as “Data At Ease”, never by name. Staff reply from the case workspace (Part 5); email alerts in Part 7.
+- **Team (CP-12):** Client Administrators invite users (within the limit set by Data At Ease), change roles, deactivate and resend invitations; they cannot lock themselves out.
+- **Company profile (CP-13):** contact details, address and the client-controlled email preferences; "report reopened" emails stay a Data At Ease setting.
 - **Date format:** System settings → MM/DD/YYYY (default), DD/MM/YYYY or YYYY-MM-DD for every date field and displayed date.
 
 ## Part 5 – what was delivered
 
 - **Work queues (OP-02):** Requested, Ongoing, My work, Due soon, Overdue, Waiting on applicant, Completed, All; filters by client, assignee and text; bulk **Move to Ongoing** (OP-03, staff only) and bulk assignment (OP-04).
 - **Business-day counter (OP-07/07a):** from REQUESTED to COMPLETED in Atlanta time, excluding weekends and the holiday calendar, continuing after a reopen; colour-coded against the longest product target (`turnaround_days`). Super Admin only.
-- **Case workspace (OP-05/06):** searches with status, outcome and attribution; applicant information with originals; full SSN shown only on request and logged; consents, documents, signed release; internal notes; client messages (staff appear as “Data@Ease” to clients); history.
+- **Case workspace (OP-05/06):** searches with status, outcome and attribution; applicant information with originals; full SSN shown only on request and logged; consents, documents, signed release; internal notes; client messages (staff appear as “Data At Ease” to clients); history.
 - **Findings (OP-10/11/12):** result forms from the product configuration; **Save & Complete** / **Save & Keep Ongoing**; per-entry verification for employment, education, references and licences; edit or delete with a reason (a completed search returns to Ongoing); findings encrypted at rest and never copied into the audit log.
 - **Reopen (OP-13):** a single search or the whole case, with a reason; the case follows its searches.
 - **Applicant information and searches (OP-14/14a):** staff add, edit or delete entries and add or remove searches at any status, with a reason; originals kept.
@@ -70,7 +70,7 @@ Not in this part (proposed items to schedule): saved queue views, request-more-i
 ## Part 6 – what was delivered
 
 - **Automatic PDFs:** per search as soon as it is completed (RP-01); the full report when the case is completed (RP-02); rebuilt from the latest data on each download and unavailable while reopened (RP-04).
-- **Layout (RP-05):** Data@Ease header, applicant identifiers masked (SSN last 4, year of birth only), summary page with result pills and a review banner, per-search details with sources and completion dates, confidentiality footer with Atlanta time, page numbers, and the official CFPB *Summary of Your Rights Under the FCRA* appended unchanged (`resources/reports/`). No staff names, turnaround or day counts.
+- **Layout (RP-05):** Data At Ease header, applicant identifiers masked (SSN last 4, year of birth only), summary page with result pills and a review banner, per-search details with sources and completion dates, confidentiality footer with Atlanta time, page numbers, and the official CFPB *Summary of Your Rights Under the FCRA* appended unchanged (`resources/reports/`). No staff names, turnaround or day counts.
 - **Manual upload backup (RP-03/03a):** for the full report and each search, only once completed; replace or remove; Super Admin sees both versions; the client gets the upload when present.
 - **Signed authorization PDF (RP-07):** each consent with its exact wording, version, typed signature, date, IP and text fingerprint, plus the signed release when completed on behalf.
 - **Secure delivery (RP-06):** downloads only for signed-in users of the right client (or staff), every download logged.
@@ -78,7 +78,7 @@ Not in this part (proposed items to schedule): saved queue views, request-more-i
 
 ## Part 7 – what was delivered
 
-- **Events (Section 12):** applicant reminders; form submitted (client and Data@Ease); search completed and order completed (client, per Client Settings); report reopened (client, only when the client's setting is ON; one email when a whole case is reopened); messages in both directions; morning summary of due-soon and overdue cases for staff. Invoice emails come with Part 8.
+- **Events (Section 12):** applicant reminders; form submitted (client and Data At Ease); search completed and order completed (client, per Client Settings); report reopened (client, only when the client's setting is ON; one email when a whole case is reopened); messages in both directions; morning summary of due-soon and overdue cases for staff. Invoice emails come with Part 8.
 - **Channels:** email and an in-app notification centre (bell with unread count) in both the Client Portal and the Operations Console.
 - **Preferences:** per client (Client Settings / Company profile) and per user (*My notifications*): email and/or in-app for each event, and "orders I placed" or "all orders" (staff: "assigned to me" or "all cases").
 - **Templates (OP-24):** Super Admin edits subject and message per event, for everyone or one client, with placeholders and a live preview.
@@ -91,14 +91,14 @@ Not in this part (proposed items to schedule): saved queue views, request-more-i
 
 - **Ready to bill (BL-01–BL-04):** completed searches, third-party fees and fixed-price packages that are not invoiced yet, per client, for a billing period. Prices are fixed when the order is placed; later price-list changes never change what is billed.
 - **Draft invoices (BL-05–BL-11):** one draft per client from the selected work. Staff can change quantity and unit price (with a reason), remove a line (the work goes back to *Ready to bill*), add an adjustment or discount, and add a note. Drafts show a DRAFT watermark on the PDF and are never visible to clients.
-- **Issuing (BL-13):** sequential numbers (`INV-2026-0001`, credit notes `CN-2026-0001`; prefixes set under Billing details), due date from the payment terms, and the invoice is locked. Mistakes on an issued invoice are corrected with a credit note.
+- **Issuing (BL-13):** sequential numbers (`INV-2026-0001`, credit memos `CN-2026-0001`; prefixes set under Billing details), due date from the payment terms, and the invoice is locked. Mistakes on an issued invoice are corrected with a credit memo.
 - **Reopened after invoice (BL-12):** when invoiced work is reopened it appears on its own list; once it is completed again, staff choose *Bill again* (a "Re-check" line on the next draft) or *No further charge*, with a reason.
 - **Search billing card:** on each search, staff with pricing rights set quantity (for example several counties), price or no charge, with a reason, until the search is on a draft or invoice.
-- **Payments:** ACH, check, wire, card or other, with reference; part payments; overpayment is refused; status moves Issued → Partly paid → Paid.
+- **Payments:** ACH, check, wire, card or other, with reference; part payments; overpayment is refused; status moves Issued → Partially paid → Paid.
 - **Overview:** outstanding balance, overdue amount, unbilled value and an ageing table (current, 1–30, 31–60, 61–90, 90+ days) per client.
-- **Client Portal:** *Invoices* (for users with the "view invoices" right): issued invoices and credit notes only, PDF download and an account statement PDF.
+- **Client Portal:** *Invoices* (for users with the "view invoices" right): issued invoices and credit memos only, PDF download and an account statement PDF.
 - **Emails:** "invoice issued" and one "invoice overdue" reminder to client billing users and the company email (daily scheduled check).
-- **Billing details:** business name, address, tax ID, payment instructions, prefixes, payment terms and tax rate, entered by Data@Ease under *Billing → Billing details*.
+- **Billing details:** business name, address, tax ID, payment instructions, prefixes, payment terms and tax rate, entered by Data At Ease under *Billing → Billing details*.
 
 ## Part 9 – what was delivered
 

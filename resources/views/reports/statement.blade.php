@@ -19,7 +19,7 @@
     <thead><tr><th>Date</th><th>Document</th><th>Due</th><th class="r">Amount</th><th class="r">Paid</th><th class="r">Balance</th></tr></thead>
     <tbody>
     @foreach ($invoices as $inv)
-        <tr><td>{{ $inv->issue_date?->appDate() }}</td><td>{{ $inv->isCredit() ? 'Credit note' : 'Invoice' }} {{ $inv->number }}</td><td>{{ $inv->isCredit() ? '' : $inv->due_date?->appDate() }}</td>
+        <tr><td>{{ $inv->issue_date?->appDate() }}</td><td>{{ $inv->isCredit() ? 'Credit memo' : 'Invoice' }} {{ $inv->number }}</td><td>{{ $inv->isCredit() ? '' : $inv->due_date?->appDate() }}</td>
             <td class="r">{{ Money::format($inv->total) }}</td><td class="r">{{ (float) $inv->amount_paid ? Money::format($inv->amount_paid) : '' }}</td><td class="r">{{ $inv->isCredit() ? '' : Money::format($inv->balance()) }}</td></tr>
     @endforeach
     </tbody>

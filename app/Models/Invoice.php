@@ -12,14 +12,14 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use LogicException;
 
 /**
- * An invoice or credit note. Drafts are editable; once issued the lines and
- * amounts are locked (BL-13): corrections go on a credit note or the next invoice.
+ * An invoice or credit memo. Drafts are editable; once issued the lines and
+ * amounts are locked (BL-13): corrections go on a credit memo or the next invoice.
  */
 class Invoice extends Model
 {
     use Auditable, SoftDeletes;
 
-    public const STATUSES = ['draft' => 'Draft', 'issued' => 'Issued', 'partially_paid' => 'Partly paid', 'paid' => 'Paid', 'void' => 'Void'];
+    public const STATUSES = ['draft' => 'Draft', 'issued' => 'Issued', 'partially_paid' => 'Partially paid', 'paid' => 'Paid', 'void' => 'Void'];
 
     protected $fillable = ['number', 'type', 'company_id', 'credit_for_invoice_id', 'status', 'period_start', 'period_end', 'issue_date', 'due_date',
         'currency', 'subtotal', 'tax_rate', 'tax', 'total', 'amount_paid', 'notes', 'created_by', 'issued_by', 'issued_at', 'overdue_notified_at'];
@@ -72,10 +72,10 @@ class Invoice extends Model
 
     public function label(): string
     {
-        return $this->number ?? ($this->isCredit() ? 'Draft credit note' : 'Draft invoice').' #'.$this->id;
+        return $this->number ?? ($this->isCredit() ? 'Draft credit memo' : 'Draft invoice').' #'.$this->id;
     }
 
-    /** Amount still owed (credit notes applied against this invoice reduce it). */
+    /** Amount still owed (credit memos applied against this invoice reduce it). */
     public function balance(): string
     {
         if ($this->isCredit() || $this->isDraft()) {

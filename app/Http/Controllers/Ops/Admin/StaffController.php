@@ -14,7 +14,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Spatie\Permission\Models\Role;
 
-/** Data@Ease staff accounts. Every staff account must use two-step login. */
+/** Data At Ease staff accounts. Every staff account must use two-step login. */
 class StaffController extends Controller
 {
     public function index(): View
@@ -118,7 +118,7 @@ class StaffController extends Controller
             Audit::event('two_factor_reset', $staff);
         });
 
-        return back()->with('status', "Two-step login reset for {$staff->name}. They must set it up again at next sign-in.");
+        return back()->with('status', "Two-step login reset for {$staff->name}. They must set it up again the next time they sign in.");
     }
 
     /** @return list<string> */

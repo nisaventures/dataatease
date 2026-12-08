@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-/** Secure messages between the client and Data@Ease on an order (CP-10). */
+/** Secure messages between the client and Data At Ease on an order (CP-10). */
 return new class extends Migration
 {
     public function up(): void

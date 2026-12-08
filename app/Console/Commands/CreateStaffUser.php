@@ -9,14 +9,14 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
 
 /**
- * Creates a Data@Ease staff account from the command line, used to set up the
+ * Creates a Data At Ease staff account from the command line, used to set up the
  * first Owner on a new server. Two-step login is set up at first sign-in.
  */
 class CreateStaffUser extends Command
 {
     protected $signature = 'dae:create-staff {email} {--name=} {--role=Owner}';
 
-    protected $description = 'Create a Data@Ease staff (Super Admin) account';
+    protected $description = 'Create a Data At Ease staff (Super Admin) account';
 
     public function handle(): int
     {

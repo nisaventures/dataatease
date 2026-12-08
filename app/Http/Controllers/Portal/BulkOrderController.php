@@ -52,7 +52,7 @@ class BulkOrderController extends Controller
             'bundle_id' => ['nullable', 'integer', Rule::exists('bundles', 'id')->where('company_id', $company->id)->where('is_active', true)->whereNull('deleted_at')],
             'products' => ['array'],
             'products.*' => ['integer', Rule::exists('products', 'id')->where('status', 'active')],
-        ], ['file.mimes' => 'Upload a CSV file. In Excel use File > Save As > CSV.']);
+        ], ['file.mimes' => 'Upload a CSV file. In Excel, use File > Save As > CSV.']);
 
         $bundle = ($data['bundle_id'] ?? null) ? $company->bundles()->find($data['bundle_id']) : null;
         $productIds = array_values(array_unique(array_merge($bundle ? $bundle->products()->where('status', 'active')->pluck('products.id')->all() : [], $data['products'] ?? [])));
@@ -76,7 +76,7 @@ class BulkOrderController extends Controller
             }
             $email = mb_strtolower(trim((string) ($row['email'] ?? '')));
             if ($email !== '' && ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
-                $errors[] = 'Email is not valid';
+                $errors[] = 'The email address is not valid';
             }
             if ($email !== '' && isset($seen[$email])) {
                 $errors[] = 'Same email as row '.$seen[$email];

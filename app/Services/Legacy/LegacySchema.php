@@ -3,7 +3,7 @@
 namespace App\Services\Legacy;
 
 /**
- * Column layout of the legacy Data@Ease tables.
+ * Column layout of the legacy Data At Ease tables.
  *
  * The old code inserts rows without naming columns ("insert into t values
  * (...)"), so the order of the values in those statements is the order of

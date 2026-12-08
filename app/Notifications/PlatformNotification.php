@@ -39,8 +39,8 @@ class PlatformNotification extends Notification
         }
 
         return $mail->action($this->action, $this->url)
-            ->line('For your security this email contains no personal details or attachments. Sign in to see everything.')
-            ->salutation("Thank you,\nData@Ease");
+            ->line('For your security, this email contains no personal details or attachments. Please sign in to view the full details.')
+            ->salutation("Thank you,\nData At Ease");
     }
 
     public function toArray(object $notifiable): array

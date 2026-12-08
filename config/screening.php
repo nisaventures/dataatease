@@ -30,14 +30,14 @@ return [
     | "repeatable" sections collect several entries (e.g. one per employer).
     */
     'sections' => [
-        'identity' => ['label' => 'Personal details', 'repeatable' => false, 'description' => 'Legal name, date of birth, phone, email and national ID (SSN in the US).'],
+        'identity' => ['label' => 'Personal details', 'repeatable' => false, 'description' => 'Legal name, date of birth, phone, email, and national ID (SSN in the US).'],
         'address' => ['label' => 'Current address', 'repeatable' => false, 'description' => 'Current residential address with autocomplete and ZIP lookup.'],
         'address_history' => ['entry' => 'previous address', 'label' => 'Address history', 'repeatable' => true, 'description' => 'Previous addresses covering a number of years.'],
-        'employment' => ['entry' => 'employer', 'label' => 'Employment history', 'repeatable' => true, 'description' => 'Employers, dates, position, contact permission.'],
-        'education' => ['entry' => 'school', 'label' => 'Education', 'repeatable' => true, 'description' => 'Institutions, degrees and graduation dates.'],
-        'reference' => ['entry' => 'reference', 'label' => 'Professional references', 'repeatable' => true, 'description' => 'Name, relationship, phone, email and company.'],
-        'licence' => ['entry' => 'licence', 'label' => 'Professional licences', 'repeatable' => true, 'description' => 'Licence number, type, issuing state and agency.'],
-        'driver_licence' => ['label' => "Driver's licence (MVR)", 'repeatable' => false, 'description' => 'Licence number and issuing state.'],
+        'employment' => ['entry' => 'employer', 'label' => 'Employment history', 'repeatable' => true, 'description' => 'Employers, dates, positions, and permission to contact.'],
+        'education' => ['entry' => 'school', 'label' => 'Education', 'repeatable' => true, 'description' => 'Institutions, degrees, and graduation dates.'],
+        'reference' => ['entry' => 'reference', 'label' => 'Professional references', 'repeatable' => true, 'description' => 'Name, relationship, phone, email, and company.'],
+        'licence' => ['entry' => 'license', 'label' => 'Professional licenses', 'repeatable' => true, 'description' => 'License number, type, issuing state, and agency.'],
+        'driver_licence' => ['label' => "Driver's license (MVR)", 'repeatable' => false, 'description' => 'License number and issuing state.'],
         'documents' => ['entry' => 'document', 'label' => 'Identity documents', 'repeatable' => true, 'description' => 'Photo ID and supporting documents.'],
     ],
 
@@ -146,15 +146,15 @@ return [
             'email' => ['label' => 'Email', 'type' => 'email', 'max' => 255, 'half' => true],
         ],
         'licence' => [
-            'licence_type' => ['label' => 'Licence type', 'type' => 'text', 'required' => true, 'max' => 255, 'hint' => 'For example: Registered Nurse.', 'half' => true],
-            'number' => ['label' => 'Licence number', 'type' => 'text', 'required' => true, 'max' => 100, 'half' => true],
+            'licence_type' => ['label' => 'License type', 'type' => 'text', 'required' => true, 'max' => 255, 'hint' => 'For example: Registered Nurse.', 'half' => true],
+            'number' => ['label' => 'License number', 'type' => 'text', 'required' => true, 'max' => 100, 'half' => true],
             'country_code' => ['label' => 'Issuing country', 'type' => 'country', 'required' => true, 'default' => 'US', 'half' => true],
             'state' => ['label' => 'Issuing state / region', 'type' => 'state', 'required_when' => ['country_code', '=', 'US'], 'max' => 120, 'half' => true],
             'agency' => ['label' => 'Issuing agency or board', 'type' => 'text', 'max' => 255, 'half' => true],
-            'expires' => ['label' => 'Expiry date', 'type' => 'date', 'half' => true],
+            'expires' => ['label' => 'Expiration date', 'type' => 'date', 'half' => true],
         ],
         'driver_licence' => [
-            'number' => ['label' => "Driver's licence number", 'type' => 'text', 'required' => true, 'max' => 60, 'half' => true],
+            'number' => ['label' => "Driver's license number", 'type' => 'text', 'required' => true, 'max' => 60, 'half' => true],
             'country_code' => ['label' => 'Issuing country', 'type' => 'country', 'required' => true, 'default' => 'US', 'half' => true],
             'state' => ['label' => 'Issuing state', 'type' => 'state', 'required_when' => ['country_code', '=', 'US'], 'max' => 120, 'half' => true],
         ],

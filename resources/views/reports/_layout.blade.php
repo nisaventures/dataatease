@@ -73,7 +73,7 @@
                 @if ($order->bundle_id && $order->bundle)<tr><td class="k">Cluster</td><td>{{ $order->bundle->name }}</td></tr>@endif
                 @if ($order->client_reference)<tr><td class="k">Client reference</td><td>{{ $order->client_reference }}</td></tr>@endif
                 <tr><td class="k">Ordered</td><td>{{ $order->created_at->appDate() }}</td></tr>
-                <tr><td class="k">{{ $order->completed_at ? 'Completed' : 'Status' }}</td><td>{{ $order->completed_at ? $order->completed_at->appDate() : ucfirst($order->status) }}</td></tr>
+                <tr><td class="k">{{ $order->completed_at ? 'Completed' : 'Status' }}</td><td>{{ $order->completed_at ? $order->completed_at->appDate() : ($order->status === 'cancelled' ? 'Canceled' : ucfirst($order->status)) }}</td></tr>
             </table>
         </td>
     </tr>
@@ -82,9 +82,9 @@
 @yield('content')
 
 <div class="legal">
-    Data@Ease, a consumer reporting agency, prepared this report at the request of {{ $order->company->name }} for employment purposes, with the applicant's written authorization.
+    Data At Ease, a consumer reporting agency, prepared this report at the request of {{ $order->company->name }} for employment purposes, with the applicant's written authorization.
     Information comes from public records and from the sources listed, as available on the dates shown. Users of this report must comply with the Fair Credit Reporting Act,
-    including the pre-adverse and adverse action requirements, and with applicable state and local laws. Questions about this report: assistance@dataatease.com.
+    including the pre-adverse and adverse action requirements, and with applicable state and local laws. For questions about this report, contact assistance@dataatease.com.
 </div>
 
 @yield('appendix')

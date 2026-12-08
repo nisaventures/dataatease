@@ -45,7 +45,7 @@ return [
         ],
 
         /*
-         * The old Data@Ease database, read only, for the data migration
+         * The old Data At Ease database, read only, for the data migration
          * (Part 10). Import a copy of it into its own database on the same
          * server and set the LEGACY_DB_* values in .env.
          */

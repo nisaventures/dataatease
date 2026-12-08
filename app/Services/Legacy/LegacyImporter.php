@@ -30,7 +30,7 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Data migration from the legacy Data@Ease system (Section 17).
+ * Data migration from the legacy Data At Ease system (Section 17).
  *
  * Reads the old database (connection "legacy") and creates clients, client
  * users, packages, orders with their applicants, applicant information,
@@ -519,7 +519,7 @@ class LegacyImporter
         }
         $this->count('orders', 'imported');
         if ($cancelled) {
-            $this->problem('orders', $table, $id, "Applicant never submitted the form (link sent {$created->appDate()}): imported as cancelled.");
+            $this->problem('orders', $table, $id, "Applicant never submitted the form (link sent {$created->appDate()}): imported as canceled.");
         }
     }
 

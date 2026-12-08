@@ -27,18 +27,18 @@ class AccountInvitation extends Notification
     {
         $isStaff = $notifiable instanceof StaffUser;
         $area = $isStaff ? 'ops' : 'portal';
-        $place = $isStaff ? 'the Data@Ease Operations Console' : 'the Data@Ease Client Portal for '.$notifiable->company?->name;
+        $place = $isStaff ? 'the Data At Ease Operations Console' : 'the Data At Ease Client Portal for '.$notifiable->company?->name;
         $hours = (int) config("auth.passwords.{$notifiable->getTable()}_invites.expire") / 60;
 
         return (new MailMessage)
-            ->subject($isStaff ? 'Your Data@Ease staff account' : 'Your Data@Ease Client Portal account')
+            ->subject($isStaff ? 'Your Data At Ease staff account' : 'Your Data At Ease Client Portal account')
             ->greeting('Hello '.strtok($notifiable->name, ' ').',')
-            ->line(($this->invitedBy ? "{$this->invitedBy} has" : 'An account has been').' created an account for you on '.$place.'.')
+            ->line(($this->invitedBy ? "{$this->invitedBy} has created an account for you on " : 'An account has been created for you on ').$place.'.')
             ->line('Your sign-in email is: '.$notifiable->email)
             ->action('Choose your password', route("{$area}.password.reset", ['token' => $this->token, 'email' => $notifiable->email, 'invite' => 1]))
             ->line("This link works for {$hours} hours. ".($isStaff || $notifiable->requiresTwoFactor()
-                ? 'After choosing a password you will set up two-step login with an authenticator app.'
-                : 'After choosing your password you can sign in straight away.'))
-            ->line('If you were not expecting this email, you can ignore it.');
+                ? 'After choosing a password, you will set up two-step login with an authenticator app.'
+                : 'After choosing your password, you can sign in right away.'))
+            ->line('If you were not expecting this email, you can safely ignore it.');
     }
 }

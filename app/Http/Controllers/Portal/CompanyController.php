@@ -9,13 +9,13 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
-/** The client's own company profile and email preferences (within what Data@Ease allows). */
+/** The client's own company profile and email preferences (within what Data At Ease allows). */
 class CompanyController extends Controller
 {
-    /** Notification settings clients may change themselves. "Report reopened" stays with Data@Ease. */
+    /** Notification settings clients may change themselves. "Report reopened" stays with Data At Ease. */
     public const CLIENT_NOTIFICATIONS = [
-        'notify_search_completed' => ['Each search completed', 'Email us when a search on one of our orders is completed.'],
-        'notify_order_completed' => ['Order completed', 'Email us when the full report is ready.'],
+        'notify_search_completed' => ['Each search completed', 'Notify us by email each time a search on one of our orders is completed.'],
+        'notify_order_completed' => ['Order completed', 'Notify us by email when the complete background report is available.'],
     ];
 
     public function edit(Request $request): View

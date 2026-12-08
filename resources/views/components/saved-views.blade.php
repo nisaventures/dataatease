@@ -23,7 +23,7 @@
                 <input type="hidden" name="page" value="{{ $page }}">
                 <input type="hidden" name="query" value="{{ $current }}">
                 <label class="label" for="view-name-{{ $page }}">Save the current filters as</label>
-                <input id="view-name-{{ $page }}" name="name" class="input" maxlength="60" required placeholder="e.g. My overdue cases">
+                <input id="view-name-{{ $page }}" name="name" class="input" maxlength="60" required placeholder="e.g., My overdue cases">
                 <label class="check"><input type="checkbox" name="is_default" value="1"> Open this view by default</label>
                 <button class="btn btn-primary btn-sm">Save view</button>
             </form>

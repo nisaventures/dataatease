@@ -1,6 +1,6 @@
-# Data@Ease Screening Platform: development guide
+# Data At Ease Screening Platform: development guide
 
-Laravel 13 application replacing the legacy Data@Ease `admin/` and `superadmin/` PHP panels. Read `docs/ARCHITECTURE.md` and `docs/DATABASE-DESIGN.md` before changing the data model or security code.
+Laravel 13 application replacing the legacy Data At Ease `admin/` and `superadmin/` PHP panels. Read `docs/ARCHITECTURE.md` and `docs/DATABASE-DESIGN.md` before changing the data model or security code.
 
 ## Commands
 - Tests: `php artisan test` (SQLite in memory; every test seeds countries and roles)
@@ -15,6 +15,7 @@ Laravel 13 application replacing the legacy Data@Ease `admin/` and `superadmin/`
 - **Time zone.** The system runs on Atlanta time (`America/New_York`); do not hard-code UTC.
 - **Clients never see ETAs**, turnaround times, days-pending counters or staff names.
 - **Front end.** Plain CSS/JS in `public/assets/dae/` (no build step, deploys to cPanel). The Content Security Policy forbids inline `<script>`, inline event handlers (`onclick`) and inline `style` attributes: add behaviour in `glass.js` with `data-*` hooks and styles as classes in `glass.css`. Use the Blade components (`x-field`, `x-icon`, `x-status-badge`, `x-layouts.*`).
+- **Name and language.** Write the company name as "Data At Ease" in all text (the logo artwork keeps its own lettering). Use American English spelling, grammar and punctuation (license, catalog, canceled, credit memo).
 - **Brand parity.** The look matches dataatease.com (gradient `#FF5757 → #D4418E → #9B27B0`, Inter, dark-first, `<x-brand>` logo, `dae-theme` storage key). Keep text colours at WCAG AA contrast; never use the website's dim `#4A5468` for readable text.
 - **United States first** in every country list (`Country::forSelect()`).
 

@@ -1,8 +1,8 @@
 <x-layouts.ops title="Products">
     <div class="page-header">
         <div>
-            <h1>Product catalogue</h1>
-            <p>Every search Data@Ease offers. Changes apply to new orders; past orders keep what they were placed with.</p>
+            <h1>Product catalog</h1>
+            <p>Every search Data At Ease offers. Changes apply to new orders; past orders keep what they were placed with.</p>
         </div>
         <div class="page-actions">
             <a href="{{ route('ops.products.create') }}" class="btn btn-primary"><x-icon name="plus" /> New product</a>

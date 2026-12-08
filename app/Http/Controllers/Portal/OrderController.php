@@ -99,7 +99,7 @@ class OrderController extends Controller
         }, 'orders-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
-    /** Post a message to Data@Ease on this order (CP-10). */
+    /** Post a message to Data At Ease on this order (CP-10). */
     public function message(Request $request, string $order): RedirectResponse
     {
         abort_unless(Features::clientMessages(), 404);
@@ -110,7 +110,7 @@ class OrderController extends Controller
         $order->messages()->create(['author_type' => $user->getMorphClass(), 'author_id' => $user->id, 'body' => $body, 'read_by_client_at' => now()]);
         app(Notifier::class)->messageToStaff($order);
 
-        return redirect(route('portal.orders.show', $order).'#messages')->with('status', 'Message sent to Data@Ease.');
+        return redirect(route('portal.orders.show', $order).'#messages')->with('status', 'Message sent to Data At Ease.');
     }
 
     public function create(Request $request): View
@@ -155,7 +155,7 @@ class OrderController extends Controller
             $productIds = array_values(array_unique($data['products'] ?? []));
         }
         if (! $productIds) {
-            return back()->withInput()->withErrors(['products' => $mode === 'cluster' ? 'This cluster has no searches that can be ordered.' : 'Tick at least one search.']);
+            return back()->withInput()->withErrors(['products' => $mode === 'cluster' ? 'This cluster has no searches that can be ordered.' : 'Select at least one search.']);
         }
 
         try {
@@ -201,7 +201,7 @@ class OrderController extends Controller
      * email changes and the first time the applicant opened the link; signing,
      * uploads, information changes and report downloads by the client's team.
      * Each line says who did it: a team member's name, "the applicant" or
-     * "Data@Ease" (never a staff member's name, notes, due dates or turnaround, CP-16).
+     * "Data At Ease" (never a staff member's name, notes, due dates or turnaround, CP-16).
      *
      * @return Collection<int, array{at: CarbonInterface, title: string, detail: ?string}>
      */
@@ -215,20 +215,20 @@ class OrderController extends Controller
         $showReopen = (bool) ($order->company->settings['notify_report_reopened'] ?? false);
 
         // Status changes.
-        $statusTitles = ['invited' => 'Order placed', 'requested' => 'Submitted to Data@Ease', 'ongoing' => 'Ongoing', 'completed' => 'Completed', 'cancelled' => 'Cancelled'];
+        $statusTitles = ['invited' => 'Order placed', 'requested' => 'Submitted to Data At Ease', 'ongoing' => 'Ongoing', 'completed' => 'Completed', 'cancelled' => 'Canceled'];
         foreach ($order->statusHistory->sortBy('id') as $h) {
             $reopening = $h->from === 'completed';
             $add($h->created_at, $reopening && $showReopen ? 'Reopened' : ($statusTitles[$h->to] ?? ucfirst($h->to)),
                 $h->to === 'invited' || ($reopening && ! $showReopen) ? null : $h->reason);
         }
 
-        // Work on each search (always by Data@Ease).
+        // Work on each search (always by Data At Ease).
         $names = OrderSearch::withTrashed()->where('order_id', $order->id)->with('product')->get()->mapWithKeys(fn ($s) => [$s->id => $s->product?->name]);
         $searchTitles = ['completed' => 'Search completed', 'added' => 'Search added', 'removed' => 'Search removed', 'uploaded_pdf' => 'Search report file updated']
             + ($showReopen ? ['reopened' => 'Search reopened', 'edited' => 'Findings updated'] : []);
         SearchActivity::whereIn('order_search_id', $names->keys())->whereIn('action', array_keys($searchTitles))->orderBy('id')->get()
             ->reject(fn ($a) => $a->action === 'edited' && ! OrderSearch::withTrashed()->whereKey($a->order_search_id)->value('completed_at')) // drafts before completion are internal
-            ->each(fn ($a) => $add($a->created_at, $searchTitles[$a->action], $names[$a->order_search_id] ?? null, in_array($a->action, ['added', 'removed', 'reopened'], true) ? 'Data@Ease' : null));
+            ->each(fn ($a) => $add($a->created_at, $searchTitles[$a->action], $names[$a->order_search_id] ?? null, in_array($a->action, ['added', 'removed', 'reopened'], true) ? 'Data At Ease' : null));
 
         // Everything else recorded against the order.
         $sections = collect(config('screening.sections'))->map(fn ($s) => $s['label']);
@@ -238,7 +238,7 @@ class OrderController extends Controller
             $by = match ($log->actor_type) {
                 'client' => $log->actor_name,
                 'applicant' => 'the applicant',
-                'staff' => 'Data@Ease',
+                'staff' => 'Data At Ease',
                 default => null,
             };
             match ($log->event) {
@@ -249,21 +249,21 @@ class OrderController extends Controller
                 'applicant_reminded' => $add($log->created_at, 'Reminder emailed to the applicant'),
                 'invitation_opened' => $seenOpen ? null : ($seenOpen = true) && $add($log->created_at, 'Applicant opened the form link'),
                 'consent_signed' => $add($log->created_at, 'Authorization signed', null, $by),
-                'form_submitted' => null, // shown as "Submitted to Data@Ease"
+                'form_submitted' => null, // shown as "Submitted to Data At Ease"
                 'document_uploaded' => $add($log->created_at, 'Document uploaded', Document::CATEGORIES[$v['category'] ?? ''] ?? null, $by),
                 'applicant_information_changed' => $add($log->created_at, 'Applicant information updated', $sections[$v['section'] ?? ''] ?? null, $by),
-                'report_uploaded' => $add($log->created_at, ($v['type'] ?? null) === 'full' ? 'Full report file updated' : 'Search report file updated', $v['search'] ?? null, 'Data@Ease'),
+                'report_uploaded' => $add($log->created_at, ($v['type'] ?? null) === 'full' ? 'Full report file updated' : 'Search report file updated', $v['search'] ?? null, 'Data At Ease'),
                 'report_downloaded' => $log->actor_type === 'client' ? $add($log->created_at, ($v['type'] ?? null) === 'full' ? 'Full report downloaded' : 'Search report downloaded', $v['search'] ?? null, $by) : null,
                 'authorization_downloaded' => $log->actor_type === 'client' ? $add($log->created_at, 'Signed authorization downloaded', null, $by) : null,
                 'document_downloaded' => $log->actor_type === 'client' ? $add($log->created_at, 'Document downloaded', null, $by) : null,
                 'updated' => $log->auditable_type === 'order' && ($changed = array_intersect(array_keys($v), ['client_reference', 'instructions']))
-                    ? $add($log->created_at, 'Order details updated', implode(', ', array_map(fn ($f) => $f === 'client_reference' ? 'your reference' : 'notes for Data@Ease', $changed)), $by) : null,
+                    ? $add($log->created_at, 'Order details updated', implode(', ', array_map(fn ($f) => $f === 'client_reference' ? 'your reference' : 'notes for Data At Ease', $changed)), $by) : null,
                 default => null,
             };
         });
 
         // Same second: keep the natural order (placed, submitted, ongoing, searches, completed, downloads).
-        $rank = ['Order placed' => 0, 'Submitted to Data@Ease' => 1, 'Ongoing' => 3, 'Search completed' => 5, 'Completed' => 6];
+        $rank = ['Order placed' => 0, 'Submitted to Data At Ease' => 1, 'Ongoing' => 3, 'Search completed' => 5, 'Completed' => 6];
 
         return $events->values()->map(fn ($e, $i) => $e + ['_key' => sprintf('%012d-%d-%06d', $e['at']->getTimestamp(), $rank[$e['title']] ?? (str_ends_with($e['title'], 'downloaded') ? 7 : 4), $i)])
             ->sortByDesc('_key')->map(fn ($e) => array_diff_key($e, ['_key' => 1]))->values();

@@ -35,8 +35,8 @@ class EmailController extends Controller
         }
 
         try {
-            Mail::raw('This is a test email from Data@Ease ('.config('app.url').").\n\nIf you can read this, invitations and notifications will be delivered.", function ($message) use ($to) {
-                $message->to($to)->subject('Data@Ease test email');
+            Mail::raw('This is a test email from Data At Ease ('.config('app.url').").\n\nIf you can read this, invitations and notifications will be delivered.", function ($message) use ($to) {
+                $message->to($to)->subject('Data At Ease test email');
             });
         } catch (Throwable $e) {
             report($e);

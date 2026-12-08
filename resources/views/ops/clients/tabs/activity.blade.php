@@ -1,5 +1,5 @@
 <div class="table-wrap">
-    <div class="table-toolbar"><strong>Change history</strong><span class="small muted">Every change to this client, its users, bundles and prices</span></div>
+    <div class="table-toolbar"><strong>Change history</strong><span class="small muted">Every change to this client, its users, clusters, and prices</span></div>
     <div class="table-scroll">
         <table class="table">
             <thead><tr><th>When</th><th>Who</th><th>What</th><th>Changes</th><th>Reason</th></tr></thead>

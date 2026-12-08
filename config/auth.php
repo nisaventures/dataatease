@@ -45,7 +45,7 @@ return [
             'provider' => 'client_users',
         ],
 
-        // Data@Ease staff (Operations Console / Super Admin).
+        // Data At Ease staff (Operations Console / Super Admin).
         'staff' => [
             'driver' => 'session',
             'provider' => 'staff_users',

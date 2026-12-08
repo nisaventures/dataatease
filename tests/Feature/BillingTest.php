@@ -188,7 +188,7 @@ class BillingTest extends TestCase
         $this->assertCount(1, Notification::sent($this->client, PlatformNotification::class, fn ($n) => $n->event === 'invoice_overdue'));
         $this->assertCount(1, Notification::sent($this->client, PlatformNotification::class, fn ($n) => $n->event === 'invoice_issued'));
 
-        // A credit note for the rest settles it.
+        // A credit memo for the rest settles it.
         $this->post("/ops/billing/invoices/{$invoice->id}/credit", ['amount' => '15', 'reason' => 'Goodwill credit'])->assertRedirect();
         $credit = Invoice::where('type', 'credit_note')->firstOrFail();
         $this->post("/ops/billing/invoices/{$credit->id}/issue");
@@ -231,7 +231,7 @@ class BillingTest extends TestCase
         $this->signInStaff('Billing');
         $this->get('/ops/billing')->assertOk();
         $this->get('/ops/billing/settings')->assertOk();
-        $this->put('/ops/billing/settings', ['business_name' => 'Data@Ease LLC', 'invoice_prefix' => 'DAE', 'credit_prefix' => 'DCN', 'payment_terms_days' => 15, 'tax_rate' => 0, 'reason' => 'Set up billing'])->assertRedirect();
+        $this->put('/ops/billing/settings', ['business_name' => 'Data At Ease LLC', 'invoice_prefix' => 'DAE', 'credit_prefix' => 'DCN', 'payment_terms_days' => 15, 'tax_rate' => 0, 'reason' => 'Set up billing'])->assertRedirect();
         $this->assertSame('DAE', Billing::profile()['invoice_prefix']);
 
         $this->signInStaff('Read-only');

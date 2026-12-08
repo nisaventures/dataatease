@@ -5,7 +5,7 @@
 | Notification events (Part 7)
 |--------------------------------------------------------------------------
 |
-| audience:   client (client users), staff (Data@Ease users) or applicant.
+| audience:   client (client users), staff (Data At Ease users) or applicant.
 | company:    the Client Settings switch that must be ON for the client to get it
 |             (null = always on for clients).
 | scope:      for client events, users choose "orders I placed" or "all orders".
@@ -28,9 +28,9 @@ return [
         ],
         'form_submitted' => [
             'label' => 'Applicant form submitted', 'audience' => 'client', 'company' => null,
-            'description' => 'The applicant (or someone on their behalf) submitted the form; Data@Ease will start the searches.',
+            'description' => 'The applicant (or someone on their behalf) submitted the form; Data At Ease will start the searches.',
             'subject' => '{applicant} submitted the background check form',
-            'body' => '{applicant} has submitted the background check form for Order ID {reference}. Data@Ease will now start the searches.',
+            'body' => '{applicant} has submitted the background check form for Order ID {reference}. Data At Ease will now start the searches.',
             'action' => 'View the order',
         ],
         'form_submitted_staff' => [
@@ -42,35 +42,35 @@ return [
         ],
         'search_completed' => [
             'label' => 'Search completed', 'audience' => 'client', 'company' => 'notify_search_completed',
-            'description' => 'One search on an order is completed and its report is available.',
+            'description' => 'A search on an order has been completed, and its report is available.',
             'subject' => '{search} completed for {applicant}',
-            'body' => 'The {search} for {applicant} (Order ID {reference}) is completed. Its report is available in the Client Portal.',
+            'body' => 'The {search} for {applicant} (Order ID {reference}) has been completed. Its report is available in the Client Portal.',
             'action' => 'View the results',
         ],
         'order_completed' => [
             'label' => 'Order completed', 'audience' => 'client', 'company' => 'notify_order_completed',
-            'description' => 'Every search is completed and the full background report is available.',
+            'description' => 'All searches have been completed, and the full background report is available.',
             'subject' => 'Background report ready: {applicant}',
-            'body' => 'All searches for {applicant} (Order ID {reference}) are completed. The full background report is ready in the Client Portal.',
+            'body' => 'All searches for {applicant} (Order ID {reference}) have been completed. The full background report is available in the Client Portal.',
             'action' => 'View the report',
         ],
         'report_reopened' => [
             'label' => 'Report reopened', 'audience' => 'client', 'company' => 'notify_report_reopened',
-            'description' => 'Data@Ease reopened a completed search or order; an updated report will follow.',
+            'description' => 'Data At Ease has reopened a completed search or order; an updated report will follow.',
             'subject' => 'Report reopened: {applicant}',
-            'body' => 'Data@Ease reopened {search} for {applicant} (Order ID {reference}). An updated report will be available when the work is completed.',
+            'body' => 'Data At Ease has reopened {search} for {applicant} (Order ID {reference}). An updated report will be available when the work is completed.',
             'action' => 'View the order',
         ],
         'message_to_client' => [
-            'label' => 'Message from Data@Ease', 'audience' => 'client', 'company' => null,
-            'description' => 'Data@Ease wrote a message on an order (for example to request information).',
+            'label' => 'Message from Data At Ease', 'audience' => 'client', 'company' => null,
+            'description' => 'Data At Ease sent a message about an order (for example, to request information).',
             'subject' => 'New message about {applicant} ({reference})',
-            'body' => 'Data@Ease sent you a message about {applicant} (Order ID {reference}). Please read it in the Client Portal.',
+            'body' => 'Data At Ease sent you a message about {applicant} (Order ID {reference}). Please read it in the Client Portal.',
             'action' => 'Read the message',
         ],
         'message_to_staff' => [
             'label' => 'Message from a client', 'audience' => 'staff',
-            'description' => 'A client wrote a message on an order.',
+            'description' => 'A client sent a message about an order.',
             'subject' => 'Client message: {applicant} ({client})',
             'body' => '{client} sent a message about {applicant} (Order ID {reference}).',
             'action' => 'Open the case',
@@ -78,7 +78,7 @@ return [
         'invoice_issued' => [
             'label' => 'Invoice issued', 'audience' => 'client', 'company' => null, 'permission' => 'invoices.view',
             'description' => 'A new invoice is available in the Client Portal.',
-            'subject' => 'Invoice {number} from Data@Ease',
+            'subject' => 'Invoice {number} from Data At Ease',
             'body' => 'Invoice {number} for {amount} is available in the Client Portal. It is due on {due}.',
             'action' => 'View the invoice',
         ],

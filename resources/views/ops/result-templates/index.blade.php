@@ -11,7 +11,7 @@
             @csrf
             <div class="card-header"><h2>Add wording</h2></div>
             <div class="card-body stack">
-                <x-field name="title" label="Name" required maxlength="80" placeholder="e.g. No record found" />
+                <x-field name="title" label="Name" required maxlength="80" placeholder="e.g., No record found" />
                 <x-field name="product_id" label="Search type" type="select">
                     <option value="">All search types</option>
                     @foreach ($products as $p)<option value="{{ $p->id }}" @selected((int) old('product_id', $product) === $p->id)>{{ $p->name }}</option>@endforeach

@@ -21,7 +21,7 @@
                     <div class="sign-pad" data-sign-pad>
                         <canvas class="sign-canvas" aria-labelledby="sign-pad-label" aria-describedby="sign-pad-hint" role="img"></canvas>
                         <span class="sign-line" aria-hidden="true"></span>
-                        <span class="sign-placeholder" aria-hidden="true">Sign with your finger, stylus or mouse</span>
+                        <span class="sign-placeholder" aria-hidden="true">Sign with your finger, a stylus, or a mouse</span>
                     </div>
                     <input type="hidden" name="drawn_signature" value="" data-sign-output>
                     <div class="row-between mt-1">
@@ -31,7 +31,7 @@
                     @error('drawn_signature')<span class="field-error">{{ $message }}</span>@enderror
                 </div>
             @else
-                <p class="small muted">You are completing this form on the applicant's behalf: the applicant's handwritten signature is on the signed release you upload.</p>
+                <p class="small muted">You are completing this form on the applicant's behalf. The applicant's handwritten signature must appear on the signed release that you upload.</p>
             @endif
             <label class="check"><input type="checkbox" name="acknowledge" value="1" required> I agree that my typed name and the signature I drew above are my electronic signature and have the same effect as signing by hand.</label>
             <p class="xsmall muted mb-0">Signed {{ now()->appDate() }} · your IP address and browser are recorded with your signature.</p>

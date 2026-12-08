@@ -12,7 +12,7 @@ class VerificationTemplate extends Model
     use Auditable;
 
     /** Kinds of applicant entry a template can be used for. */
-    public const SECTIONS = ['employment' => 'Employment', 'education' => 'Education', 'reference' => 'Professional reference', 'licence' => 'Professional licence'];
+    public const SECTIONS = ['employment' => 'Employment', 'education' => 'Education', 'reference' => 'Professional reference', 'licence' => 'Professional license'];
 
     protected $fillable = ['name', 'section', 'subject', 'body', 'is_active', 'sort', 'created_by'];
 

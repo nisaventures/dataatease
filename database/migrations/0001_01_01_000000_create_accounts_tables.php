@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 /**
  * Core account tables.
  *
- * Data@Ease staff (Operations Console / "Super Admin") and client users
+ * Data At Ease staff (Operations Console / "Super Admin") and client users
  * (Client Portal) are deliberately stored in separate tables and signed in
  * through separate guards, so a client session can never be accepted by the
  * Operations Console (a defect in the legacy system).

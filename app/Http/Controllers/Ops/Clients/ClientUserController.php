@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 
-/** Client users managed by Data@Ease staff from the Client Settings workspace. */
+/** Client users managed by Data At Ease staff from the Client Settings workspace. */
 class ClientUserController extends Controller
 {
     public function store(Request $request, Company $company): RedirectResponse
@@ -130,6 +130,6 @@ class ClientUserController extends Controller
             Audit::event('two_factor_reset', $user);
         });
 
-        return to_route('ops.clients.show', [$company, 'tab' => 'users'])->with('status', "Two-step login reset for {$user->name}. They set it up again at next sign-in.");
+        return to_route('ops.clients.show', [$company, 'tab' => 'users'])->with('status', "Two-step login reset for {$user->name}. They will set it up again the next time they sign in.");
     }
 }

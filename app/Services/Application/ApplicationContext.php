@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
  * Who is filling the form and where its routes live:
  *  - applicant: via the emailed link (/apply/...)
  *  - client:    client staff on the applicant's behalf (/portal/orders/{uuid}/form/...), signed release required
- *  - staff:     Data@Ease staff in an emergency (Part 5)
+ *  - staff:     Data At Ease staff in an emergency (Part 5)
  */
 final class ApplicationContext
 {

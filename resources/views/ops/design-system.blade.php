@@ -20,7 +20,7 @@
     {{-- Foundations --}}
     <div class="tab-panel stack" id="ds-foundations" role="tabpanel" aria-labelledby="t1">
         <section class="card">
-            <div class="card-header"><h3>Colour</h3></div>
+            <div class="card-header"><h3>Color</h3></div>
             <div class="card-body grid grid-4">
                 @foreach (['grad' => 'Brand gradient (#FF5757 → #D4418E → #9B27B0)', 'accent' => 'Accent magenta #D4418E', 'success' => 'Completed', 'warning' => 'Ongoing', 'danger' => 'Requested / record found', 'info' => 'Information (violet)', 'surface' => 'Solid surface (tables, data)', 'glass' => 'Glass surface (cards, chrome)'] as $key => $label)
                     <div><div class="swatch swatch-bg-{{ $key }}"></div><div class="small mt-1">{{ $label }}</div></div>
@@ -34,7 +34,7 @@
                 <div class="eyebrow mb-0">Eyebrow label · 12 / Semibold / uppercase</div>
                 <h2>Section title · 22 / Bold</h2>
                 <h3>Card title · 17 / Semibold</h3>
-                <p class="mb-0">Body text · 15 / Regular. Background checks are processed by Data@Ease staff and reported securely.</p>
+                <p class="mb-0">Body text · 15 / Regular. Background checks are processed by Data At Ease staff and reported securely.</p>
                 <p class="small muted mb-0">Secondary text · 13 / Regular</p>
                 <p class="mb-0"><code>Monospace · reference numbers, codes</code></p>
             </div>
@@ -80,8 +80,8 @@
                     <x-field name="ds_password" label="Password" type="password" />
                 </div>
                 <div>
-                    <x-field name="ds_zip" label="ZIP code" inputmode="numeric" hint="City and State fill in automatically (Part 3)." />
-                    <x-field name="ds_notes" label="Instructions for Data@Ease" type="textarea" />
+                    <x-field name="ds_zip" label="ZIP code" inputmode="numeric" hint="City and state are filled in automatically." />
+                    <x-field name="ds_notes" label="Instructions for Data At Ease" type="textarea" />
                     <label class="check"><input type="checkbox" checked> Currently working here</label>
                 </div>
             </div>
@@ -126,9 +126,9 @@
                 <table class="table">
                     <thead><tr><th>Search</th><th>Status</th><th>Result</th><th>Completed by</th><th class="text-right">Business days</th></tr></thead>
                     <tbody>
-                        <tr><td class="cell-primary">Education verification<span class="cell-sub">State University · BSc</span></td><td><x-status-badge status="completed" /></td><td>Verified</td><td>Staff A · 3 Dec</td><td class="text-right">2</td></tr>
+                        <tr><td class="cell-primary">Education verification<span class="cell-sub">State University · B.S.</span></td><td><x-status-badge status="completed" /></td><td>Verified</td><td>Staff A · Dec 3</td><td class="text-right">2</td></tr>
                         <tr><td class="cell-primary">Employment verification<span class="cell-sub">2 employers</span></td><td><x-status-badge status="ongoing" /></td><td class="muted">In progress</td><td class="muted">Staff B</td><td class="text-right">3</td></tr>
-                        <tr><td class="cell-primary">County criminal, 7 years<span class="cell-sub">Fulton County, GA</span></td><td><x-status-badge status="completed" /></td><td><span class="flag"><x-icon name="flag" class="icon" /> Record found</span></td><td>Staff C · 4 Dec</td><td class="text-right">3</td></tr>
+                        <tr><td class="cell-primary">County criminal, 7 years<span class="cell-sub">Fulton County, GA</span></td><td><x-status-badge status="completed" /></td><td><span class="flag"><x-icon name="flag" class="icon" /> Record found</span></td><td>Staff C · Dec 4</td><td class="text-right">3</td></tr>
                         <tr><td class="cell-primary">OIG exclusion list</td><td><x-status-badge status="requested" /></td><td class="muted">Not started</td><td class="muted">Unassigned</td><td class="text-right">1</td></tr>
                     </tbody>
                 </table>
@@ -140,9 +140,9 @@
                 <div class="card-header"><h3>Timeline</h3></div>
                 <div class="card-body">
                     <ul class="timeline small">
-                        <li><strong>Order placed</strong> by Client Manager<div class="muted xsmall">1 Dec · 9:14 AM</div></li>
-                        <li><strong>Applicant submitted the form</strong><div class="muted xsmall">1 Dec · 4:02 PM</div></li>
-                        <li><strong>Moved to Ongoing</strong> by Staff A<div class="muted xsmall">2 Dec · 8:30 AM</div></li>
+                        <li><strong>Order placed</strong> by Client Manager<div class="muted xsmall">Dec 1 · 9:14 AM</div></li>
+                        <li><strong>Applicant submitted the form</strong><div class="muted xsmall">Dec 1 · 4:02 PM</div></li>
+                        <li><strong>Moved to Ongoing</strong> by Staff A<div class="muted xsmall">Dec 2 · 8:30 AM</div></li>
                     </ul>
                 </div>
             </section>

@@ -1,6 +1,6 @@
 # Data migration from the previous system (Part 10)
 
-This is the runbook for moving data from the old Data@Ease system (`admin/` and `superadmin/`, database `djvxhzkz_dq`) into the new platform. It covers Section 17 of the requirements: test runs, reconciliation reports, a rollback plan, and new passwords at first sign-in.
+This is the runbook for moving data from the old Data At Ease system (`admin/` and `superadmin/`, database `djvxhzkz_dq`) into the new platform. It covers Section 17 of the requirements: test runs, reconciliation reports, a rollback plan, and new passwords at first sign-in.
 
 ## What is imported
 

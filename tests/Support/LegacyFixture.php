@@ -33,7 +33,7 @@ class LegacyFixture
         $recent = now()->subDays(3)->format('Y-m-d H:i:s');
         $rows = [
             'company' => [
-                [1, 'Data@Ease', '0', 'info@dataatease.com', 'USA', '33880', 'samar.jpg', 'TAX', '1', '0', '2022-01-01 10:00:00', '2022-01-01 10:00:00'],
+                [1, 'Data At Ease', '0', 'info@dataatease.com', 'USA', '33880', 'samar.jpg', 'TAX', '1', '0', '2022-01-01 10:00:00', '2022-01-01 10:00:00'],
                 [2, 'Integrated Resources', '7325550100', 'hr@integrated.test', '4 Main St, Edison NJ', '08837', 'samar.jpg', '12-345', '1', '0', '2022-02-01 10:00:00', '2022-02-01 10:00:00'],
                 [11, 'Test Company', '0', 'test@test.test', 'USA', '0', 'samar.jpg', '0', '1', '0', '2022-03-01 10:00:00', '2022-03-01 10:00:00'],
             ],

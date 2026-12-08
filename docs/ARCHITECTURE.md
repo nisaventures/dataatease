@@ -6,7 +6,7 @@ One Laravel application serves three experiences:
 
 ```
                  ┌──────────────────────────── Laravel 13 ────────────────────────────┐
- Data@Ease staff │  /ops      Operations Console   guard "staff"  → staff_users        │
+ Data At Ease staff │  /ops      Operations Console   guard "staff"  → staff_users        │
  Client users    │  /portal   Client Portal        guard "client" → client_users       │
  Applicants      │  /apply    Applicant form       signed, expiring token (Part 3)      │
                  │                                                                      │

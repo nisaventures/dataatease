@@ -17,7 +17,7 @@
         </x-field>
         @break
     @case('state')
-        <x-field :name="$key" :label="$field['label']" :value="$value" :id="$id" :required="$required" :hint="$field['hint'] ?? 'For the US, the 2-letter code, e.g. GA.'" list="us-states" autocomplete="{{ $field['autocomplete'] ?? 'off' }}" :data-address-part="$addressPart" />
+        <x-field :name="$key" :label="$field['label']" :value="$value" :id="$id" :required="$required" :hint="$field['hint'] ?? 'For the US, the 2-letter code, e.g., GA.'" list="us-states" autocomplete="{{ $field['autocomplete'] ?? 'off' }}" :data-address-part="$addressPart" />
         @break
     @case('yes_no')
         <fieldset class="field {{ $error ? 'has-error' : '' }}">
@@ -52,7 +52,7 @@
         </div>
         @break
     @case('postal_code')
-        <x-field :name="$key" :label="$field['label']" :value="$value" :id="$id" :required="$required" :hint="$field['hint'] ?? 'City and state fill in automatically.'"
+        <x-field :name="$key" :label="$field['label']" :value="$value" :id="$id" :required="$required" :hint="$field['hint'] ?? 'City and state are filled in automatically.'"
                  autocomplete="{{ $field['autocomplete'] ?? 'postal-code' }}" data-address-part="postal_code" data-postal-lookup="{{ route('lookup.postal-code') }}" />
         @break
     @default

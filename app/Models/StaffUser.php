@@ -13,7 +13,7 @@ use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
 
 /**
- * Data@Ease internal staff ("Super Admin") using the Operations Console.
+ * Data At Ease internal staff ("Super Admin") using the Operations Console.
  * Two-step login is mandatory for every staff account.
  */
 class StaffUser extends Authenticatable

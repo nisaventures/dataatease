@@ -2,7 +2,7 @@
 @php $err = $errors->getBag($bag); $old = fn ($k, $d) => $err->any() ? old($k, $d) : $d; @endphp
 @if ($err->any())<div class="alert alert-danger" role="alert"><x-icon name="alert" /><span>{{ implode(' ', $err->all()) }}</span></div>@endif
 <div class="grid grid-2">
-    <x-field name="name" :id="$prefix.'-name'" label="Template name" required maxlength="120" :value="$old('name', $t->name)" placeholder="e.g. Employment verification request" />
+    <x-field name="name" :id="$prefix.'-name'" label="Template name" required maxlength="120" :value="$old('name', $t->name)" placeholder="e.g., Employment verification request" />
     <x-field name="section" :id="$prefix.'-section'" label="Used for" type="select">
         <option value="">Any entry</option>
         @foreach (\App\Models\VerificationTemplate::SECTIONS as $key => $label)<option value="{{ $key }}" @selected($old('section', $t->section) === $key)>{{ $label }}</option>@endforeach

@@ -3,7 +3,7 @@
         <div>
             <div class="breadcrumbs"><a href="{{ route('portal.orders.index') }}">Orders</a> <span>/</span> <span>New order</span></div>
             <h1>New order</h1>
-            <p>Tell us who to screen and which searches to run.</p>
+            <p>Enter the applicant's details and choose the searches to run.</p>
         </div>
     </div>
 
@@ -17,7 +17,7 @@
                     <x-field name="last_name" label="Last name" required autocomplete="off" />
                     <x-field name="email" label="Applicant's email" type="email" required autocomplete="off" hint="The secure form link is sent here." />
                     <x-field name="phone" label="Phone (optional)" type="tel" autocomplete="off" />
-                    <x-field name="client_reference" label="Your reference (optional)" hint="For example a requisition or employee number." />
+                    <x-field name="client_reference" label="Your reference (optional)" hint="For example, a requisition or employee number." />
                 </div>
             </div>
         </section>
@@ -50,7 +50,7 @@
                         </label>
                     @empty
                         <div class="empty"><x-icon name="layers" /><h3>No clusters yet</h3>
-                            <p>@can('clusters.manage')<a href="{{ route('portal.clusters.index') }}">Create a cluster</a> for the searches you order most, or choose à la carte.@else Your administrator can create clusters. Choose à la carte for now.@endcan</p></div>
+                            <p>@can('clusters.manage')<a href="{{ route('portal.clusters.index') }}">Create a cluster</a> for the searches you order most, or choose à la carte.@else Your administrator can create clusters. In the meantime, choose à la carte.@endcan</p></div>
                     @endforelse
                 </div>
 
@@ -64,10 +64,10 @@
             <div class="card-header"><h3>3. Who completes the form?</h3></div>
             <div class="card-body stack">
                 <label class="choice"><input type="radio" name="fill_mode" value="applicant" @checked(old('fill_mode', 'applicant') === 'applicant')>
-                    <span><strong>Email the applicant a secure link</strong><span class="small muted">Recommended. The applicant fills in their details and signs the authorization electronically.</span></span></label>
+                    <span><strong>Email the applicant a secure link</strong><span class="small muted">Recommended. The applicant enters their details and signs the authorization electronically.</span></span></label>
                 <label class="choice"><input type="radio" name="fill_mode" value="client" @checked(old('fill_mode') === 'client')>
-                    <span><strong>I will fill it in on the applicant's behalf</strong><span class="small muted">You will need to upload the authorization signed by the applicant.</span></span></label>
-                <x-field name="instructions" label="Notes for Data@Ease (optional)" type="textarea" rows="2" />
+                    <span><strong>I will complete it on the applicant's behalf</strong><span class="small muted">You will need to upload the authorization signed by the applicant.</span></span></label>
+                <x-field name="instructions" label="Notes for Data At Ease (optional)" type="textarea" rows="2" />
             </div>
         </section>
 

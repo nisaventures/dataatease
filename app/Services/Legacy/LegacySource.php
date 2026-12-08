@@ -31,7 +31,7 @@ class LegacySource
         try {
             $this->connection()->getPdo();
 
-            return $this->hasTable('registerapplicant') || $this->hasTable('company') ? null : 'Connected, but this does not look like the Data@Ease database (no company or registerapplicant table).';
+            return $this->hasTable('registerapplicant') || $this->hasTable('company') ? null : 'Connected, but this does not look like the Data At Ease database (no company or registerapplicant table).';
         } catch (Throwable $e) {
             return 'Cannot connect to the legacy database: '.$e->getMessage();
         }

@@ -67,7 +67,7 @@ class VerificationEmailTest extends TestCase
         $draft = $page->viewData('draft');
         $this->assertSame('Employment verification request – Jamie Rivera ('.$this->order->reference.')', $draft['subject']);
         $this->assertStringContainsString('Employer: Acme Corp', $draft['body']);
-        $this->assertStringContainsString('Last 4 of SSN: 6789', $draft['body']);
+        $this->assertStringContainsString('Last four digits of SSN: 6789', $draft['body']);
         $this->assertStringContainsString('Date of birth: 04/12/1990', $draft['body']);
         $this->assertStringContainsString('to present', $draft['body']);
         $this->assertStringContainsString('Institution: Georgia State University', $this->get("/ops/cases/{$this->order->uuid}/entries/{$school->id}/verification-email")->viewData('draft')['body']);

@@ -12,7 +12,7 @@
             <a href="{{ route('ops.billing.invoice.pdf', $invoice) }}" class="btn"><x-icon name="download" /> PDF{{ $invoice->isDraft() ? ' preview' : '' }}</a>
             @if ($invoice->isDraft() && $manage)
                 <form method="POST" action="{{ route('ops.billing.invoice.discard', $invoice) }}" data-confirm="Discard this draft? Its work returns to Ready to bill.">@csrf @method('DELETE')<button type="submit" class="btn btn-ghost"><x-icon name="trash" /> Discard draft</button></form>
-                <form method="POST" action="{{ route('ops.billing.invoice.issue', $invoice) }}" data-confirm="Issue this {{ $invoice->isCredit() ? 'credit note' : 'invoice' }}? It gets its number and can no longer be edited.{{ $invoice->isCredit() ? '' : ' The client is emailed.' }}">@csrf<button type="submit" class="btn btn-primary"><x-icon name="check" /> Issue</button></form>
+                <form method="POST" action="{{ route('ops.billing.invoice.issue', $invoice) }}" data-confirm="Issue this {{ $invoice->isCredit() ? 'credit memo' : 'invoice' }}? It gets its number and can no longer be edited.{{ $invoice->isCredit() ? '' : ' The client is emailed.' }}">@csrf<button type="submit" class="btn btn-primary"><x-icon name="check" /> Issue</button></form>
             @endif
         </div>
     </div>
@@ -20,7 +20,7 @@
     @if ($invoice->isDraft())
         <div class="alert alert-info"><x-icon name="info" /><span>Draft: review the lines, change quantities or prices (with a reason), add adjustments, then issue. The client cannot see drafts.</span></div>
     @else
-        <div class="alert alert-info"><x-icon name="lock" /><span>Issued {{ $invoice->issued_at?->appDateTime() }}. Issued invoices are locked: correct them with a credit note or an adjustment on the next invoice.</span></div>
+        <div class="alert alert-info"><x-icon name="lock" /><span>Issued {{ $invoice->issued_at?->appDateTime() }}. Issued invoices are locked: correct them with a credit memo or an adjustment on the next invoice.</span></div>
     @endif
 
     <div class="grid grid-3">
@@ -91,7 +91,7 @@
                                 <li class="muted">No payments yet.</li>
                             @endforelse
                             @foreach ($invoice->creditNotes->where('status', '!=', 'draft') as $cn)
-                                <li><span><strong>{{ Money::format($cn->total) }}</strong> · credit note <a href="{{ route('ops.billing.invoice', $cn) }}">{{ $cn->number }}</a></span></li>
+                                <li><span><strong>{{ Money::format($cn->total) }}</strong> · credit memo <a href="{{ route('ops.billing.invoice', $cn) }}">{{ $cn->number }}</a></span></li>
                             @endforeach
                         </ul>
                         @if ($manage && in_array($invoice->status, ['issued', 'partially_paid'], true))
@@ -110,16 +110,16 @@
                 </section>
                 @if ($manage)
                     <details class="card details-card">
-                        <summary>Credit note <span class="small muted">to correct this invoice</span></summary>
+                        <summary>Credit memo <span class="small muted">to correct this invoice</span></summary>
                         <form method="POST" action="{{ route('ops.billing.invoice.credit', $invoice) }}" class="card-body">
                             @csrf
-                            <p class="small mt-0">Tick the lines to credit, or enter an amount.</p>
+                            <p class="small mt-0">Select the lines to credit, or enter an amount.</p>
                             <div class="stack">
                                 @foreach ($invoice->lines as $line)<label class="check"><input type="checkbox" name="lines[]" value="{{ $line->id }}"> {{ \Illuminate\Support\Str::limit($line->description, 60) }} ({{ Money::format($line->amount) }})</label>@endforeach
                             </div>
                             <x-field name="amount" label="Or an amount" type="number" step="0.01" min="0" id="credit-amount" />
                             <x-field name="reason" label="Reason" required id="credit-reason" />
-                            <button type="submit" class="btn btn-sm">Create draft credit note</button>
+                            <button type="submit" class="btn btn-sm">Create draft credit memo</button>
                         </form>
                     </details>
                 @endif
@@ -145,7 +145,7 @@
                     <div class="modal-body">
                         <p class="small mt-0">{{ $line->description }}</p>
                         <div class="grid grid-2">
-                            <x-field name="quantity" label="Quantity" type="number" step="1" min="0" :value="rtrim(rtrim($line->quantity, '0'), '.')" :id="'q-'.$line->id" required hint="For example the number of counties searched." />
+                            <x-field name="quantity" label="Quantity" type="number" step="1" min="0" :value="rtrim(rtrim($line->quantity, '0'), '.')" :id="'q-'.$line->id" required hint="For example, the number of counties searched." />
                             <x-field name="unit_price" label="Unit price" type="number" step="0.01" :value="$line->unit_price" :id="'p-'.$line->id" required />
                         </div>
                         <x-field name="reason" label="Reason" :id="'r-'.$line->id" required />

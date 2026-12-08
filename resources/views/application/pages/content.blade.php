@@ -2,9 +2,9 @@
     @csrf
     @if ($position === 1)
         <ul class="list small mt-2">
-            <li class="list-item"><span class="icon-wrap tone-accent"><x-icon name="clock" /></span><span>About 10 minutes. Your answers are saved after every page, so you can stop and come back with the same link.</span></li>
-            <li class="list-item"><span class="icon-wrap tone-accent"><x-icon name="lock" /></span><span>Your information is encrypted and only used for this background check.</span></li>
-            <li class="list-item"><span class="icon-wrap tone-accent"><x-icon name="file" /></span><span>Have ready: your Social Security number, your address, and the details the searches need (for example employers or schools).</span></li>
+            <li class="list-item"><span class="icon-wrap tone-accent"><x-icon name="clock" /></span><span>This form takes about 10 minutes to complete. Your answers are saved after each page, so you can stop and return later using the same link.</span></li>
+            <li class="list-item"><span class="icon-wrap tone-accent"><x-icon name="lock" /></span><span>Your information is encrypted and used only for this background check.</span></li>
+            <li class="list-item"><span class="icon-wrap tone-accent"><x-icon name="file" /></span><span>Please have the following ready: your Social Security number, your address, and the details required for the searches (for example, employers or schools).</span></li>
         </ul>
     @endif
     @include('application._nav', ['label' => $position === 1 ? 'Start' : 'Continue'])

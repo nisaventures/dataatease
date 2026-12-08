@@ -7,13 +7,13 @@
                 <div class="meta">
                     {{ $search->assignee ? 'Assigned to '.$search->assignee->name : 'Unassigned' }}
                     @if ($search->completer) · completed by {{ $search->completer->name }} {{ $search->completed_at?->appDate() }}@endif
-                    @if ($search->product->turnaround_days) · target {{ $search->product->turnaround_days }} d @endif
+                    @if ($search->product->turnaround_days) · target {{ $search->product->turnaround_days }} business days @endif
                     @if ($search->reopen_count) · reopened {{ $search->reopen_count }}× @endif
                 </div>
             </div>
             <span>@if ($outcome)<span class="{{ $outcome['flag'] ? 'flag' : 'small muted' }}">@if ($outcome['flag'])<x-icon name="flag" class="icon" /> @endif{{ $outcome['label'] }}</span>@endif</span>
             <x-status-badge :status="$search->status" />
-            <a href="{{ route('ops.cases.search', [$order, $search->id]) }}" class="btn btn-sm">{{ $search->isCompleted() ? 'View' : 'Work on it' }} <x-icon name="chevron-right" /></a>
+            <a href="{{ route('ops.cases.search', [$order, $search->id]) }}" class="btn btn-sm">{{ $search->isCompleted() ? 'View' : 'Open' }} <x-icon name="chevron-right" /></a>
         </div>
     @endforeach
 </section>

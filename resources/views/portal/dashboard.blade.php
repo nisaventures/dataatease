@@ -10,7 +10,7 @@
     </div>
 
     <div class="grid grid-4 mb-2">
-        @foreach (['invited' => 'Waiting for the applicant', 'requested' => 'Submitted to Data@Ease', 'ongoing' => 'Searches in progress', 'completed' => 'Reports ready'] as $status => $caption)
+        @foreach (['invited' => 'Waiting for the applicant', 'requested' => 'Submitted to Data At Ease', 'ongoing' => 'Searches in progress', 'completed' => 'Reports ready'] as $status => $caption)
             <a class="card stat is-interactive" href="{{ empty($portalPreview) ? route('portal.orders.index', ['status' => $status]) : '#main' }}">
                 <x-status-badge :status="$status" />
                 <div class="stat-value mt-1">{{ $counts[$status] ?? 0 }}</div>

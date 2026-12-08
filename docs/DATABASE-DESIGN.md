@@ -43,7 +43,7 @@ erDiagram
 | Table | Purpose | Key columns |
 |---|---|---|
 | `countries` | ISO countries for every country list | `code` (PK, ISO-2), `name`, `phone_prefix`, `sort_priority` (US = 0, first), `is_active` |
-| `staff_users` | Data@Ease staff (Operations Console) | `email` unique, `password`, `is_active`, `two_factor_secret` (encrypted), `two_factor_recovery_codes` (encrypted), `two_factor_confirmed_at`, `last_login_at/ip`, soft delete |
+| `staff_users` | Data At Ease staff (Operations Console) | `email` unique, `password`, `is_active`, `two_factor_secret` (encrypted), `two_factor_recovery_codes` (encrypted), `two_factor_confirmed_at`, `last_login_at/ip`, soft delete |
 | `companies` | Client companies | `uuid`, name/contact/address, `country_code` → countries, `status` (active / suspended / closed), `max_users`, `require_two_factor`, `settings` JSON (notification preferences), `legacy_id` |
 | `client_users` | Client Portal users | `company_id` → companies, `email` unique, two-factor columns, `legacy_id`, soft delete |
 | `roles`, `permissions`, `model_has_roles`, … | Role-based access per guard | from `spatie/laravel-permission` |
@@ -82,7 +82,7 @@ erDiagram
 | `documents` | Every stored file (private disk, never public) | `owner_type/id`, `category` (applicant_id, signed_release, signature, report_upload, internal), `disk`, `path`, `original_name`, `mime`, `size`, `sha256`, `uploaded_by_type/id` |
 | `search_results` | Findings for a search, or for each entry of a per-entry search | `order_search_id`, `applicant_entry_id` (nullable), `record_found`, `data` JSON (fields from `product_result_fields`), `state` (draft / final), `entered_by`, `updated_by`, soft delete |
 | `notes` | Internal staff notes (never shown to clients) | `order_id`, `staff_user_id`, `body` |
-| `messages` | Secure client ↔ Data@Ease messages | `order_id`, `author_type/id`, `body`, `read_at` |
+| `messages` | Secure client ↔ Data At Ease messages | `order_id`, `author_type/id`, `body`, `read_at` |
 
 ## Parts 6–8: Reports, notifications, billing
 

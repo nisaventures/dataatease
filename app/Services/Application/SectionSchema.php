@@ -79,7 +79,7 @@ class SectionSchema
         }
 
         Validator::make($input, $rules, [
-            'national_id.regex' => 'Enter a 9-digit Social Security number, for example 123-45-6789.',
+            'national_id.regex' => 'Enter a 9-digit Social Security number, for example, 123-45-6789.',
             '*.regex' => 'Enter the month as '.DateFormat::placeholder('month').'.',
             '*.date' => 'Enter the date as '.DateFormat::placeholder('date').'.',
         ], $attributes)->validate();

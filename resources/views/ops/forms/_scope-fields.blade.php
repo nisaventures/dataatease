@@ -4,7 +4,7 @@
             <option value="{{ $country->code }}" @selected(old('country_code', $template->country_code) === $country->code)>{{ $country->name }}</option>
         @endforeach
     </x-field>
-    <x-field name="state" label="State (optional)" :value="$template->state" hint="Two-letter code, e.g. CA." />
+    <x-field name="state" label="State (optional)" :value="$template->state" hint="Two-letter code, e.g., CA." />
 </div>
 <x-field name="company_id" label="Client (optional)" type="select" hint="Only this client's orders use the form.">
     <option value="">All clients</option>

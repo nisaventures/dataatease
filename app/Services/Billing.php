@@ -34,7 +34,7 @@ class Billing
     public static function profile(): array
     {
         return array_merge([
-            'business_name' => 'Data@Ease', 'address' => '', 'email' => '', 'phone' => '', 'tax_id' => '',
+            'business_name' => 'Data At Ease', 'address' => '', 'email' => '', 'phone' => '', 'tax_id' => '',
             'invoice_prefix' => 'INV', 'credit_prefix' => 'CN', 'payment_terms_days' => 30, 'tax_rate' => 0,
             'payment_instructions' => '', 'footer' => 'Thank you for your business.',
         ], (array) SystemSetting::get('billing_profile', []));
@@ -228,11 +228,11 @@ class Billing
         return $invoice->fresh();
     }
 
-    /** Draft credit note against an issued invoice: whole invoice or chosen lines (BL-04, BL-13). */
+    /** Draft credit memo against an issued invoice: whole invoice or chosen lines (BL-04, BL-13). */
     public function createCreditNote(Invoice $invoice, array $lineIds, ?string $amount, StaffUser $staff, string $reason): Invoice
     {
         if ($invoice->isDraft() || $invoice->isCredit()) {
-            throw new RuntimeException('Credit notes are raised against issued invoices.');
+            throw new RuntimeException('Credit memos are raised against issued invoices.');
         }
 
         return DB::transaction(function () use ($invoice, $lineIds, $amount, $staff, $reason) {
@@ -286,7 +286,7 @@ class Billing
         $invoice->forceFill(['status' => $balance <= 0 ? 'paid' : ($paid > 0 ? 'partially_paid' : 'issued')])->save();
     }
 
-    /** Issued credit notes also settle the invoice they belong to. */
+    /** Issued credit memos also settle the invoice they belong to. */
     public function settleAfterCredit(Invoice $credit): void
     {
         if ($credit->creditFor) {
@@ -312,7 +312,7 @@ class Billing
     public function overrideSearch(OrderSearch $search, int $quantity, string $unitPrice, StaffUser $staff, string $reason): void
     {
         if (in_array($search->billing_status, ['draft', 'invoiced'], true)) {
-            throw new RuntimeException('This search is already on an invoice. Change the draft line, or use a credit note.');
+            throw new RuntimeException('This search is already on an invoice. Change the draft line, or use a credit memo.');
         }
         Audit::withReason($reason, fn () => $search->update(['quantity' => $quantity, 'unit_price' => $unitPrice]));
         $search->log('fee', $staff, 'Billing: '.$quantity.' × '.Money::format($unitPrice).' · '.$reason);
@@ -343,7 +343,7 @@ class Billing
     private function assertDraft(Invoice $invoice): void
     {
         if (! $invoice->isDraft()) {
-            throw new RuntimeException('Issued invoices are locked. Use a credit note or an adjustment on the next invoice.');
+            throw new RuntimeException('Issued invoices are locked. Use a credit memo or an adjustment on the next invoice.');
         }
     }
 }

@@ -40,7 +40,7 @@
         <div class="small muted" style="margin-top:6px; white-space: pre-line;">{{ $profile['business_name'] }}
 {{ $profile['address'] }}
 {{ collect([$profile['email'], $profile['phone']])->filter()->implode(' · ') }}</div></td>
-    <td class="doc-title">{{ $invoice->isCredit() ? 'CREDIT NOTE' : 'INVOICE' }}<div class="small muted" style="font-weight:normal">{{ $invoice->number ?? 'Draft – not issued' }}</div></td>
+    <td class="doc-title">{{ $invoice->isCredit() ? 'CREDIT MEMO' : 'INVOICE' }}<div class="small muted" style="font-weight:normal">{{ $invoice->number ?? 'Draft – not issued' }}</div></td>
 </tr></table>
 
 <table class="parties"><tr>

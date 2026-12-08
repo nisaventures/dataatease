@@ -5,7 +5,7 @@
         <label class="search-box picker-search">
             <span class="sr-only">Find a search</span>
             <x-icon name="search" class="icon" />
-            <input type="search" class="input" placeholder="Find a search, e.g. county, OIG, drug…" data-picker-filter autocomplete="off">
+            <input type="search" class="input" placeholder="Find a search, e.g., county, OIG, drug…" data-picker-filter autocomplete="off">
         </label>
         <span class="picker-count" data-picker-count aria-live="polite">{{ count($selected) }} selected</span>
         <button type="button" class="btn btn-sm btn-ghost" data-picker-clear>Clear</button>

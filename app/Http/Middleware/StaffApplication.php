@@ -8,7 +8,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Data@Ease staff completing the applicant form in an emergency (signed release required, like clients). */
+/** Data At Ease staff completing the applicant form in an emergency (signed release required, like clients). */
 class StaffApplication
 {
     public function handle(Request $request, Closure $next): Response

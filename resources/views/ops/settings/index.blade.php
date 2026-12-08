@@ -28,10 +28,10 @@
             <div class="card-body">
                 <div class="grid grid-2">
                     <x-field name="reminder_days" label="Applicant reminders (days after the invitation)" :value="$reminderDays" placeholder="2, 5, 9" hint="Comma-separated. Leave empty to switch reminders off. Reminders use the same secure link and stop when the form is submitted or the link expires." />
-                    <x-field name="ops_mailbox" label="Operations mailbox (optional)" type="email" :value="$opsMailbox" hint="Also receives “new case” and “client message” emails, for example operations@ your domain." />
+                    <x-field name="ops_mailbox" label="Operations mailbox (optional)" type="email" :value="$opsMailbox" hint="Also receives “new case” and “client message” emails. For example: operations@yourdomain.com." />
                 </div>
                 <div class="setting-row">
-                    <div class="setting-text"><strong>Client messages</strong>Lets clients and Data@Ease write to each other on an order in the Client Portal. When off, the messages box is hidden on both sides.</div>
+                    <div class="setting-text"><strong>Client messages</strong>Lets clients and Data At Ease write to each other on an order in the Client Portal. When off, the messages box is hidden on both sides.</div>
                     <label class="check"><input type="hidden" name="client_messages" value="0"><input type="checkbox" name="client_messages" value="1" @checked(old('client_messages', $clientMessages))> On</label>
                 </div>
                 <div class="setting-row">

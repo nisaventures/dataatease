@@ -84,7 +84,7 @@
             </section>
 
             <section class="card">
-                <div class="card-header"><h3>Who did what</h3><span class="xsmall muted">Super Admin only</span></div>
+                <div class="card-header"><h3>Activity log</h3><span class="xsmall muted">Super Admin only</span></div>
                 <div class="card-body">
                     <ul class="attribution">
                         @forelse ($search->activity as $a)
@@ -133,7 +133,7 @@
                 <form method="POST" action="{{ route('ops.cases.search.fee', [$order, $search->id]) }}" class="card-body">
                     @csrf @method('PUT')
                     <x-field name="third_party_fee" label="Amount ({{ config('screening.currency') }})" type="number" step="0.01" min="0" :value="$search->third_party_fee" id="fee-amount" hint="Court or agency fee passed through to the client's invoice." />
-                    <x-field name="third_party_note" label="What for" :value="$search->third_party_note" id="fee-note" />
+                    <x-field name="third_party_note" label="Description" :value="$search->third_party_note" id="fee-note" />
                     @can('cases.manage')<button type="submit" class="btn btn-sm">Save fee</button>@endcan
                 </form>
             </section>
@@ -147,14 +147,14 @@
                             @csrf @method('PUT')
                             <fieldset @disabled(in_array($search->billing_status, ['draft', 'invoiced'], true))>
                                 <div class="grid grid-2">
-                                    <x-field name="quantity" label="Quantity" type="number" min="1" max="999" :value="$search->quantity" id="bill-qty" hint="E.g. counties searched." />
-                                    <x-field name="unit_price" label="Price ({{ config('screening.currency') }})" type="number" step="0.01" min="0" :value="$search->unit_price" id="bill-price" hint="Fixed when ordered." />
+                                    <x-field name="quantity" label="Quantity" type="number" min="1" max="999" :value="$search->quantity" id="bill-qty" hint="For example, the number of counties searched." />
+                                    <x-field name="unit_price" label="Price ({{ config('screening.currency') }})" type="number" step="0.01" min="0" :value="$search->unit_price" id="bill-price" hint="Set when the order was placed." />
                                 </div>
                                 <label class="check mb-2"><input type="hidden" name="no_charge" value="0"><input type="checkbox" name="no_charge" value="1" @checked($search->billing_status === 'no_charge')> No charge for this search</label>
                                 <x-field name="reason" label="Reason" id="bill-reason" required />
                                 <button type="submit" class="btn btn-sm">Save billing</button>
                             </fieldset>
-                            @if (in_array($search->billing_status, ['draft', 'invoiced'], true))<p class="muted mb-0 mt-1">Already on an invoice: change the draft line, or use a credit note.</p>@endif
+                            @if (in_array($search->billing_status, ['draft', 'invoiced'], true))<p class="muted mb-0 mt-1">Already on an invoice: change the draft line, or use a credit memo.</p>@endif
                         </form>
                     @else
                         <p class="mb-0">{{ $search->quantity }} × {{ \App\Support\Money::format($search->unit_price) }}</p>

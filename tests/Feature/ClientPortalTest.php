@@ -98,7 +98,7 @@ class ClientPortalTest extends TestCase
         $company = $this->admin->company->fresh();
         $this->assertSame('404-555-0199', $company->phone);
         $this->assertFalse($company->setting('notify_search_completed'));
-        $this->assertFalse($company->setting('notify_report_reopened'), 'Only Data@Ease can switch reopen emails on.');
+        $this->assertFalse($company->setting('notify_report_reopened'), 'Only Data At Ease can switch reopen emails on.');
     }
 
     // ------------------------------------------------------------------ edit while Requested (CP-04)
@@ -177,7 +177,7 @@ class ClientPortalTest extends TestCase
         $this->get('/portal/orders/bulk/template')->assertOk()->assertDownload('data-at-ease-bulk-applicants.csv');
         $this->post('/portal/orders/bulk', ['file' => $file, 'products' => [$this->product(5)->id]])->assertRedirect('/portal/orders/bulk');
 
-        $this->get('/portal/orders/bulk')->assertSee('Last name is missing')->assertSee('Email is not valid')->assertSee('Same email as row 2')->assertSee('Create 2 orders');
+        $this->get('/portal/orders/bulk')->assertSee('Last name is missing')->assertSee('The email address is not valid')->assertSee('Same email as row 2')->assertSee('Create 2 orders');
         $this->assertSame(0, Order::count(), 'Nothing is created before confirmation.');
 
         $this->post('/portal/orders/bulk/confirm')->assertRedirect('/portal/orders')->assertSessionHas('status', fn ($m) => str_contains($m, '2 orders created') && str_contains($m, '3 rows'));
@@ -224,7 +224,7 @@ class ClientPortalTest extends TestCase
 
         $page = $this->get("/portal/orders/{$order->uuid}")->assertOk();
         $page->assertDontSee('<h3>Consents</h3>', false)->assertDontSee('Secret Staffname')
-            ->assertSee('Search completed')->assertSee('Search added')->assertSee('OFAC sanctions list')->assertSee('Submitted to Data@Ease')
+            ->assertSee('Search completed')->assertSee('Search added')->assertSee('OFAC sanctions list')->assertSee('Submitted to Data At Ease')
             ->assertDontSee('Search reopened')->assertDontSee('Re-check the spelling'); // the client's reopen notice setting is off
 
         $order->company->update(['settings' => ['notify_report_reopened' => true] + $order->company->settings]);
@@ -370,10 +370,10 @@ class ClientPortalTest extends TestCase
         $staff = StaffUser::factory()->create(['name' => 'Secret Staffname']);
         $order->messages()->create(['author_type' => 'staff_user', 'author_id' => $staff->id, 'body' => 'Noted, we will check it.']);
 
-        $this->get('/portal')->assertSee('New message from Data@Ease');
-        $this->get("/portal/orders/{$order->uuid}")->assertSee('Noted, we will check it.')->assertSee('Data@Ease')->assertDontSee('Secret Staffname');
+        $this->get('/portal')->assertSee('New message from Data At Ease');
+        $this->get("/portal/orders/{$order->uuid}")->assertSee('Noted, we will check it.')->assertSee('Data At Ease')->assertDontSee('Secret Staffname');
         $this->assertNotNull($order->messages()->where('author_type', 'staff_user')->first()->read_by_client_at);
-        $this->get('/portal')->assertDontSee('New message from Data@Ease');
+        $this->get('/portal')->assertDontSee('New message from Data At Ease');
     }
 
     public function test_dashboard_lists_expired_invitations(): void
@@ -382,7 +382,7 @@ class ClientPortalTest extends TestCase
         ApplicantInvitation::issue($order);
         $this->travel(15)->days();
 
-        $this->get('/portal')->assertOk()->assertSee('Late Starter')->assertSee('Invitation link expired');
+        $this->get('/portal')->assertOk()->assertSee('Late Starter')->assertSee('Invitation link has expired');
     }
 
     public function test_client_pages_never_show_turnaround(): void

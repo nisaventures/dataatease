@@ -9,9 +9,9 @@
     </p>
 
     <ol class="small muted mb-2">
-        <li>Open an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password or Authy).</li>
-        <li>Scan this code, or type in the setup key below.</li>
-        <li>Enter the 6-digit code the app shows.</li>
+        <li>Open an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password, or Authy).</li>
+        <li>Scan this code or enter the setup key below.</li>
+        <li>Enter the 6-digit code shown in the app.</li>
     </ol>
 
     <div class="qr" aria-label="QR code for your authenticator app">{!! $qrSvg !!}</div>

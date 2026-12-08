@@ -121,7 +121,7 @@ class DashboardController extends Controller
 
     /**
      * Orders needing the client's action: expired or unopened invitation links,
-     * forms to fill on the applicant's behalf, unread messages from Data@Ease.
+     * forms to fill on the applicant's behalf, unread messages from Data At Ease.
      *
      * @return Collection<int, array{order: Order, reason: string, tone: string}>
      */
@@ -134,7 +134,7 @@ class DashboardController extends Controller
             if (! $link && $order->fill_mode === 'client') {
                 $items->push(['order' => $order, 'reason' => 'Form to complete on the applicant\'s behalf', 'tone' => 'info']);
             } elseif ($link && $link->expires_at->isPast()) {
-                $items->push(['order' => $order, 'reason' => 'Invitation link expired: resend it', 'tone' => 'danger']);
+                $items->push(['order' => $order, 'reason' => 'Invitation link has expired; please resend it', 'tone' => 'danger']);
             } elseif ($link && ! $link->opened_at && $link->created_at->lt(now()->subDays(3))) {
                 $items->push(['order' => $order, 'reason' => 'Applicant has not opened the link yet', 'tone' => 'warning']);
             }
@@ -144,7 +144,7 @@ class DashboardController extends Controller
             ->whereHas('messages', fn ($m) => $m->where('author_type', 'staff_user')->whereNull('read_by_client_at'))
             ->with('applicant')->limit(20)->get();
         foreach ($unread as $order) {
-            $items->push(['order' => $order, 'reason' => 'New message from Data@Ease', 'tone' => 'accent']);
+            $items->push(['order' => $order, 'reason' => 'New message from Data At Ease', 'tone' => 'accent']);
         }
 
         return $items->take(10);

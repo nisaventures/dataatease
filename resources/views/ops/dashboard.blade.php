@@ -22,7 +22,7 @@
         <a class="card stat is-interactive" href="{{ route('ops.cases.index', ['queue' => 'overdue']) }}"><div class="stat-label"><span class="stat-icon tone-danger"><x-icon name="alert" /></span> Overdue</div><div class="stat-value">{{ $overdue->count() }}</div><div class="stat-foot">Past the target turnaround</div></a>
         <a class="card stat is-interactive" href="{{ route('ops.cases.index', ['queue' => 'due_soon']) }}"><div class="stat-label"><span class="stat-icon tone-warning"><x-icon name="clock" /></span> Due soon</div><div class="stat-value">{{ $dueSoon }}</div><div class="stat-foot">Within a day of the target</div></a>
         <div class="card stat"><div class="stat-label"><span class="stat-icon tone-info"><x-icon name="activity" /></span> Average age</div><div class="stat-value">{{ $avgDays ?: 0 }}</div><div class="stat-foot">Business days, open cases</div></div>
-        <div class="card stat"><div class="stat-label"><span class="stat-icon tone-accent"><x-icon name="flag" /></span> Records found</div><div class="stat-value">{{ $recordsThisMonth }}</div><div class="stat-foot">Searches this month · {{ $completedThisMonth }} cases completed</div></div>
+        <div class="card stat"><div class="stat-label"><span class="stat-icon tone-accent"><x-icon name="flag" /></span> Records found</div><div class="stat-value">{{ $recordsThisMonth }}</div><div class="stat-foot">In searches completed this month · {{ $completedThisMonth }} cases completed</div></div>
     </div>
 
     <div class="grid grid-3">

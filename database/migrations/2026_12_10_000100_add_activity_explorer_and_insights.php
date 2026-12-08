@@ -69,7 +69,7 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // Starter wording for every search type; Data@Ease edits or replaces it under Result wording.
+        // Starter wording for every search type; Data At Ease edits or replaces it under Result wording.
         $now = now();
         DB::table('result_templates')->insert([
             ['title' => 'No record found', 'body' => 'No records were found for the applicant in the sources searched.', 'sort' => 1, 'is_active' => true, 'created_at' => $now, 'updated_at' => $now],

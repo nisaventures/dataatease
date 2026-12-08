@@ -21,7 +21,7 @@
             @can('orders.create')
                 <div class="page-actions">
                     <form method="POST" action="{{ route('portal.orders.invitation', $order) }}">@csrf<button type="submit" class="btn"><x-icon name="mail" /> {{ $invitation ? 'Resend invitation' : 'Send invitation' }}</button></form>
-                    <a href="{{ route('portal.orders.form.form', ['order' => $order->uuid]) }}" class="btn btn-primary"><x-icon name="pencil" /> Fill in on behalf</a>
+                    <a href="{{ route('portal.orders.form.form', ['order' => $order->uuid]) }}" class="btn btn-primary"><x-icon name="pencil" /> Complete on behalf</a>
                     <a href="{{ route('portal.orders.release', $order) }}" class="btn" target="_blank" rel="noopener"><x-icon name="file" /> Print release form</a>
                 </div>
             @endcan
@@ -53,7 +53,7 @@
                 <div class="alert alert-warning"><x-icon name="alert" /><span>The searches on this order need more information: @foreach ($missing as $section => $label)<a href="{{ route('portal.orders.edit-section', [$order, $section]) }}">{{ $label }}</a>{{ $loop->last ? '' : ', ' }}@endforeach.</span></div>
             @endif
             <section class="card">
-                <div class="card-header"><h3>Searches</h3>@if ($canEditSearches)<span class="small muted">You can add or remove searches until Data@Ease starts work</span>@endif</div>
+                <div class="card-header"><h3>Searches</h3>@if ($canEditSearches)<span class="small muted">You can add or remove searches until Data At Ease begins processing this order</span>@endif</div>
                 <ul class="page-list">
                     @foreach ($order->searches as $search)
                         @php $outcome = $search->isCompleted() ? $reports->outcome($search) : null; @endphp
@@ -122,7 +122,7 @@
             </section>
 
             @if ($order->status === 'ongoing' || $order->status === 'completed')
-                <div class="alert alert-info"><x-icon name="lock" /><span>Data@Ease is working on this order, so it can no longer be changed.{{ \App\Support\Features::clientMessages() ? ' Use the messages to ask for a change.' : ' Contact Data@Ease to ask for a change.' }}</span></div>
+                <div class="alert alert-info"><x-icon name="lock" /><span>Data At Ease is working on this order, so it can no longer be changed.{{ \App\Support\Features::clientMessages() ? ' Use the messages to ask for a change.' : ' Contact Data At Ease to ask for a change.' }}</span></div>
             @endif
             @if (! $order->isAwaitingForm())
                 <section class="card">
@@ -161,7 +161,7 @@
         <div class="stack">
             @if (\App\Support\Features::clientMessages())
             <section class="card" id="messages">
-                <div class="card-header"><h3>Messages</h3><span class="small muted">With Data@Ease</span></div>
+                <div class="card-header"><h3>Messages</h3><span class="small muted">With Data At Ease</span></div>
                 <div class="card-body">
                     <ul class="messages">
                         @forelse ($order->messages as $message)
@@ -170,7 +170,7 @@
                                 <div class="message-body">{{ $message->body }}</div>
                             </li>
                         @empty
-                            <li class="small muted">No messages yet. Questions about this order? Write to Data@Ease here instead of email.</li>
+                            <li class="small muted">No messages yet. Questions about this order? Send a message to Data At Ease here instead of using email.</li>
                         @endforelse
                     </ul>
                     <form method="POST" action="{{ route('portal.orders.messages', $order) }}" class="mt-2">

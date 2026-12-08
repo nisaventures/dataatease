@@ -18,7 +18,7 @@ class VerificationRequest extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: $this->subjectLine, replyTo: [new Address($this->replyToAddress, $this->staffName.' – Data@Ease')]);
+        return new Envelope(subject: $this->subjectLine, replyTo: [new Address($this->replyToAddress, $this->staffName.' – Data At Ease')]);
     }
 
     public function content(): Content

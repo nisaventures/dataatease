@@ -61,7 +61,7 @@
             <section class="card">
                 <div class="card-header"><h3>Who fills the form</h3></div>
                 <div class="card-body small">
-                    <p class="mt-0">Normally the applicant. Client staff can fill it on the applicant's behalf, with a signed release upload. Data@Ease staff can fill it in emergencies.</p>
+                    <p class="mt-0">Normally the applicant. Client staff can fill it on the applicant's behalf, with a signed release upload. Data At Ease staff can complete it in an emergency.</p>
                     <p class="mb-0">Pages marked <strong>applicant only</strong> (such as the e-signature) are never shown to someone filling on behalf; the signed release replaces them.</p>
                 </div>
             </section>
@@ -114,7 +114,7 @@
             @csrf
             <div class="modal-header"><h3 id="publish-title">Publish version {{ ($template->versions->first()?->version ?? 0) + 1 }}</h3><button type="button" class="btn btn-ghost btn-icon" data-modal-close aria-label="Close"><x-icon name="x" /></button></div>
             <div class="modal-body">
-                <p class="small mt-0">New applications use this version straight away, with the consent wording as it is now. Applications already started stay on the version they began with.</p>
+                <p class="small mt-0">New applications use this version immediately, with the consent wording as it is now. Applications already started stay on the version they began with.</p>
                 <x-field name="change_note" label="What changed" type="textarea" rows="2" id="publish-note" required />
             </div>
             <div class="modal-footer"><button type="button" class="btn" data-modal-close>Cancel</button><button type="submit" class="btn btn-primary">Publish</button></div>
