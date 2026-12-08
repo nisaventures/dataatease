@@ -3,6 +3,7 @@
     // In "View as client" (Operations Console) a preview user is shared instead of a signed-in client.
     $preview = $portalPreview ?? null;
     $client = $preview['user'] ?? auth('client')->user();
+    $signedInAs = $preview ? null : \App\Support\Impersonation::current();
     // [label, icon, route, part, permission]
     $nav = array_filter([
         ['Dashboard', 'dashboard', 'portal.dashboard', null],
@@ -10,11 +11,11 @@
         ['Orders', 'folder', 'portal.orders.index', null],
         $preview || $client->can('clusters.manage') ? ['Clusters', 'layers', 'portal.clusters.index', null] : null,
         $preview || $client->can('invoices.view') ? ['Invoices', 'receipt', 'portal.invoices.index', null] : null,
-        $preview || $client->can('users.manage') ? ['Team', 'users', 'portal.team.index', null] : null,
+        ($preview || $client->can('users.manage')) && ! $signedInAs ? ['Team', 'users', 'portal.team.index', null] : null,
     ]);
 @endphp
 <!doctype html>
-@php $themeOwner = $preview ? auth('staff')->user() : $client; @endphp
+@php $themeOwner = $preview || $signedInAs ? auth('staff')->user() : $client; @endphp
 <html lang="en" data-theme="{{ $themeOwner?->theme === 'light' ? 'light' : 'dark' }}">
 <head>
     @include('partials.head', ['title' => $title])
@@ -26,6 +27,13 @@
         <x-icon name="eye" class="icon" />
         <span>Read-only preview of the Client Portal for <strong>{{ $preview['company']->name }}</strong> · nothing can be changed here</span>
         <a href="{{ route('ops.clients.show', $preview['company']) }}">Back to Operations Console</a>
+    </div>
+@endif
+@if ($signedInAs)
+    <div class="preview-banner impersonation-banner" role="status">
+        <x-icon name="user" class="icon" />
+        <span>{{ $signedInAs['staff_name'] }}, you are signed in as <strong>{{ $signedInAs['user_name'] }}</strong> of {{ $signedInAs['company_name'] }}. Changes are recorded under your name. Ends at {{ \App\Support\Impersonation::expiresAt()->format('g:i A') }}.</span>
+        <form method="POST" action="{{ route('portal.impersonation.end') }}" class="inline-form">@csrf<button type="submit" class="btn btn-sm">Return to Operations Console</button></form>
     </div>
 @endif
 
@@ -58,7 +66,7 @@
                 <span>{{ $client->email }}</span>
             </div>
             <div class="menu-sep"></div>
-            @if (! $preview)
+            @if (! $preview && ! $signedInAs)
                 <a href="{{ route('portal.notifications.preferences') }}" class="menu-item" role="menuitem"><x-icon name="bell" /> My notifications</a>
             @endif
             @if (! $preview && $client->can('company.edit'))
@@ -66,7 +74,7 @@
             @endif
             <form method="POST" action="{{ route('portal.logout') }}">
                 @csrf
-                <button type="submit" class="menu-item" role="menuitem"><x-icon name="logout" /> Sign out</button>
+                <button type="submit" class="menu-item" role="menuitem"><x-icon name="logout" /> {{ $signedInAs ? 'Return to Operations Console' : 'Sign out' }}</button>
             </form>
         </div>
     </div>

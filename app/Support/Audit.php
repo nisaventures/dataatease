@@ -133,6 +133,13 @@ class Audit
     /** @return array{0: ?string, 1: ?int, 2: ?string} */
     protected static function resolveActor(?Model $actor): array
     {
+        // Signed in as a client user: the staff member is the one acting.
+        $imp = request()->is('portal', 'portal/*') ? Impersonation::current() : null;
+        if ($imp && ($actor === null || ($actor instanceof ClientUser && $actor->getKey() === $imp['user_id']))
+            && ($staff = Auth::guard('staff')->user())) {
+            return ['staff', $staff->getKey(), Impersonation::actorName($staff->name)];
+        }
+
         $actor ??= static::$defaultActor ?? Auth::guard('staff')->user() ?? Auth::guard('client')->user();
 
         return match (true) {

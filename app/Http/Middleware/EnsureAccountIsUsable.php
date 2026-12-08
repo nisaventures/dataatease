@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Support\AuthArea;
+use App\Support\Impersonation;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -19,7 +20,9 @@ class EnsureAccountIsUsable
         $area = AuthArea::make($areaKey);
         $user = $area->auth()->user();
 
-        $twoFactorMissing = $user && $user->requiresTwoFactor() && ! $user->hasEnabledTwoFactor();
+        // A Super Admin signed in as a client user does not use that user's two-step login.
+        $twoFactorMissing = $user && $user->requiresTwoFactor() && ! $user->hasEnabledTwoFactor()
+            && ! ($areaKey === 'portal' && Impersonation::active());
 
         if ($user && (! $area->accountIsUsable($user) || $twoFactorMissing)) {
             $area->auth()->logout();

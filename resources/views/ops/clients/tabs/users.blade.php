@@ -74,7 +74,7 @@
         </form>
 
         @foreach ($users as $user)
-            <dialog class="modal" id="user-{{ $user->id }}" @if ($errors->getBag('password'.$user->id)->any()) data-open-on-load @endif aria-labelledby="user-{{ $user->id }}-title">
+            <dialog class="modal" id="user-{{ $user->id }}" @if ($errors->getBag('password'.$user->id)->any() || $errors->getBag('signInAs'.$user->id)->any()) data-open-on-load @endif aria-labelledby="user-{{ $user->id }}-title">
                 <div class="modal-header"><h3 id="user-{{ $user->id }}-title">{{ $user->name }}</h3><button type="button" class="btn btn-ghost btn-icon" data-modal-close aria-label="Close"><x-icon name="x" /></button></div>
                 <form method="POST" action="{{ route('ops.clients.users.update', [$company, $user]) }}">
                     @csrf @method('PUT')
@@ -92,6 +92,21 @@
                     <div class="modal-footer"><button type="button" class="btn" data-modal-close>Cancel</button><button type="submit" class="btn btn-primary">Save</button></div>
                 </form>
                 <div class="modal-body">
+                    @can('clients.sign-in-as')
+                        @if ($user->is_active)
+                            @php $asErrors = $errors->getBag('signInAs'.$user->id); @endphp
+                            <details class="mb-2" @if ($asErrors->any()) open @endif>
+                                <summary class="small">Sign in as {{ $user->name }}</summary>
+                                <form method="POST" action="{{ route('ops.clients.users.sign-in-as', [$company, $user]) }}" class="stack mt-1">
+                                    @csrf
+                                    <p class="xsmall muted mt-0">Opens the Client Portal as this user, for work the client asked Data At Ease to do, such as setting up clusters or placing orders. No password is needed. Password, two-step login, and team settings stay closed. The session ends after {{ \App\Support\Impersonation::MINUTES }} minutes, and every change is recorded under your name.</p>
+                                    @if ($asErrors->any())<div class="alert alert-danger" role="alert"><x-icon name="alert" /><span>{{ implode(' ', $asErrors->all()) }}</span></div>@endif
+                                    <x-field name="reason" label="Reason" :id="'as-reason-'.$user->id" required hint="For example, the client asked us to place three orders by phone. Recorded in the audit history." />
+                                    <div><button type="submit" class="btn btn-sm btn-primary"><x-icon name="user" /> Sign in as {{ $user->name }}</button></div>
+                                </form>
+                            </details>
+                        @endif
+                    @endcan
                     <div class="row-between">
                         <span class="small">Send a new password reset link</span>
                         <form method="POST" action="{{ route('ops.clients.users.password-reset', [$company, $user]) }}" class="inline-form">@csrf<button type="submit" class="btn btn-sm"><x-icon name="mail" /> Send link</button></form>
