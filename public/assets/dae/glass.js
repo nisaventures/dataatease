@@ -682,3 +682,6 @@ document.addEventListener('click', function (e) {
   box.focus();
   box.selectionStart = box.selectionEnd = start + text.length;
 });
+
+/* Reopen a dialog after its form came back with errors. */
+document.querySelectorAll('dialog[data-open-on-load]').forEach(function (d) { if (d.showModal) { d.showModal(); } });

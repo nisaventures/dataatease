@@ -1,5 +1,14 @@
 @php $activeCount = $users->where('is_active', true)->count(); @endphp
 <div class="stack">
+    @if ($set = session('new_password'))
+        <div class="alert alert-success new-password" role="status">
+            <x-icon name="key" />
+            <span>New password for <strong>{{ $set['user'] }}</strong> ({{ $set['email'] }}):
+                <code class="password-once" id="new-password">{{ $set['password'] }}</code>
+                <button type="button" class="btn btn-sm" data-copy="new-password"><x-icon name="copy" /> Copy</button>
+                <span class="xsmall">Shown only now. Give it to the user securely (phone or a separate message), not in the same email as their sign-in address.</span></span>
+        </div>
+    @endif
     <div class="table-wrap">
         <div class="table-toolbar">
             <strong>Portal users</strong>
@@ -54,7 +63,7 @@
         </form>
 
         @foreach ($users as $user)
-            <dialog class="modal" id="user-{{ $user->id }}" aria-labelledby="user-{{ $user->id }}-title">
+            <dialog class="modal" id="user-{{ $user->id }}" @if ($errors->getBag('password'.$user->id)->any()) data-open-on-load @endif aria-labelledby="user-{{ $user->id }}-title">
                 <div class="modal-header"><h3 id="user-{{ $user->id }}-title">{{ $user->name }}</h3><button type="button" class="btn btn-ghost btn-icon" data-modal-close aria-label="Close"><x-icon name="x" /></button></div>
                 <form method="POST" action="{{ route('ops.clients.users.update', [$company, $user]) }}">
                     @csrf @method('PUT')
@@ -76,6 +85,18 @@
                         <span class="small">Send a new password reset link</span>
                         <form method="POST" action="{{ route('ops.clients.users.password-reset', [$company, $user]) }}" class="inline-form">@csrf<button type="submit" class="btn btn-sm"><x-icon name="mail" /> Send link</button></form>
                     </div>
+                    @php $pwErrors = $errors->getBag('password'.$user->id); @endphp
+                    <details class="mt-2" @if ($pwErrors->any()) open @endif>
+                        <summary class="small">Set a new password</summary>
+                        <form method="POST" action="{{ route('ops.clients.users.password', [$company, $user]) }}" class="stack mt-1">
+                            @csrf @method('PUT')
+                            <p class="xsmall muted mt-0">Passwords are stored encrypted one way, so the current password can't be shown. Set a new one here and give it to {{ $user->name }}; they can change it later.</p>
+                            @if ($pwErrors->any())<div class="alert alert-danger" role="alert"><x-icon name="alert" /><span>{{ implode(' ', $pwErrors->all()) }}</span></div>@endif
+                            <x-field name="new_password" label="New password" type="password" :id="'pw-'.$user->id" autocomplete="new-password" hint="Leave empty to generate a strong password. At least 12 characters with upper and lower case, a number and a symbol." />
+                            <x-field name="reason" label="Reason" :id="'pw-reason-'.$user->id" required hint="Recorded in the audit history (the password is not)." />
+                            <div><button type="submit" class="btn btn-sm btn-primary"><x-icon name="key" /> Set password</button></div>
+                        </form>
+                    </details>
                     @if ($user->two_factor_confirmed_at)
                         <form method="POST" action="{{ route('ops.clients.users.two-factor-reset', [$company, $user]) }}" class="mt-2">
                             @csrf

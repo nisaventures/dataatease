@@ -30,7 +30,7 @@ final class AuthArea
     {
         return match ($key) {
             'ops' => new self('ops', 'staff', 'staff_users', 'Operations Console', 'Data@Ease staff sign in'),
-            'portal' => new self('portal', 'client', 'client_users', 'Client Portal', 'Sign in to order and track background checks'),
+            'portal' => new self('portal', 'client', 'client_users', 'Client Portal', ''),
             default => throw new InvalidArgumentException("Unknown auth area [{$key}]."),
         };
     }

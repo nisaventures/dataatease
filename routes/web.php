@@ -258,6 +258,7 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
                 Route::post('{company}/users', [Clients\ClientUserController::class, 'store'])->name('users.store');
                 Route::put('{company}/users/{user}', [Clients\ClientUserController::class, 'update'])->name('users.update');
                 Route::post('{company}/users/{user}/password-reset', [Clients\ClientUserController::class, 'sendReset'])->name('users.password-reset');
+                Route::put('{company}/users/{user}/password', [Clients\ClientUserController::class, 'setPassword'])->middleware('throttle:10,1')->name('users.password');
                 Route::post('{company}/users/{user}/two-factor-reset', [Clients\ClientUserController::class, 'resetTwoFactor'])->name('users.two-factor-reset');
 
                 Route::post('{company}/bundles', [Clients\BundleController::class, 'store'])->name('bundles.store');

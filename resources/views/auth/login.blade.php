@@ -1,6 +1,6 @@
 <x-layouts.auth :area="$area" title="Sign in">
-    <h2>Welcome back</h2>
-    <p class="lede">{{ $area->tagline }}.</p>
+    <h2 @class(["mb-2" => $area->tagline === ""])>Welcome back</h2>
+    @if ($area->tagline !== '')<p class="lede">{{ $area->tagline }}.</p>@endif
 
     <form method="POST" action="{{ $area->route('login.store') }}" novalidate>
         @csrf

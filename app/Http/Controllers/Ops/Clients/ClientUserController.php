@@ -9,8 +9,10 @@ use App\Services\AccountInvitations;
 use App\Support\Audit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password as PasswordRule;
 
 /** Client users managed by Data@Ease staff from the Client Settings workspace. */
 class ClientUserController extends Controller
@@ -71,6 +73,48 @@ class ClientUserController extends Controller
         $result = app(AccountInvitations::class)->resend($user, $request->user('staff'));
 
         return to_route('ops.clients.show', [$company, 'tab' => 'users'])->with($result['sent'] ? 'status' : 'warning', $result['message']);
+    }
+
+    /**
+     * Super Admin sets a new password for a client user (typed, or generated
+     * when left empty) and sees it once to pass on. Stored passwords are
+     * one-way hashes, so an existing password can never be shown; setting a
+     * new one is the way to get into an account. Recorded with a reason; the
+     * password itself never reaches the audit history.
+     */
+    public function setPassword(Request $request, Company $company, ClientUser $user): RedirectResponse
+    {
+        $data = $request->validateWithBag('password'.$user->id, [
+            'new_password' => ['nullable', 'string', PasswordRule::defaults()],
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+        ], ['reason.required' => 'Give a reason (at least 5 characters).']);
+        $password = ($data['new_password'] ?? '') !== '' ? $data['new_password'] : self::generatePassword();
+
+        Audit::withReason($data['reason'], function () use ($user, $password) {
+            $user->forceFill(['password' => Hash::make($password), 'password_changed_at' => now(), 'remember_token' => Str::random(60)])->save();
+            Audit::event('password_set_by_staff', $user);
+        });
+
+        return to_route('ops.clients.show', [$company, 'tab' => 'users'])
+            ->with('status', "New password set for {$user->name}.")
+            ->with('new_password', ['user' => $user->name, 'email' => $user->email, 'password' => $password]);
+    }
+
+    /** A strong password that meets the password rules: 16 characters with upper, lower, digits and symbols. */
+    public static function generatePassword(): string
+    {
+        $sets = ['ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnpqrstuvwxyz', '23456789', '!@#$%*?-+'];
+        $chars = array_map(fn ($set) => $set[random_int(0, strlen($set) - 1)], $sets);
+        $all = implode('', $sets);
+        while (count($chars) < 16) {
+            $chars[] = $all[random_int(0, strlen($all) - 1)];
+        }
+        for ($i = count($chars) - 1; $i > 0; $i--) {
+            $j = random_int(0, $i);
+            [$chars[$i], $chars[$j]] = [$chars[$j], $chars[$i]];
+        }
+
+        return implode('', $chars);
     }
 
     public function resetTwoFactor(Request $request, Company $company, ClientUser $user): RedirectResponse

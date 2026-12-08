@@ -17,9 +17,9 @@
                 <h1><span class="gtxt">Hire with certainty.</span><br>Background screening built for accuracy.</h1>
             @endif
         </div>
-        <p>{{ $area->key === 'ops'
-            ? 'The Data@Ease Operations Console for processing, verifying and reporting every background check.'
-            : 'Order checks, follow every search and download your reports, all in one secure portal.' }}</p>
+        @if ($area->key === 'ops')
+            <p>The Data@Ease Operations Console for processing, verifying and reporting every background check.</p>
+        @endif
     </section>
 
     <div class="auth-card glass animate-in">
@@ -27,7 +27,7 @@
         {{ $slot }}
     </div>
 
-    <p class="auth-foot">Secure sign-in · Protected by two-step verification · © {{ now()->year }} Data At Ease</p>
+    <p class="auth-foot">© 2020 Data At Ease</p>
 </main>
 @include('partials.flash')
 </body>
