@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\ConsentDocument;
 use App\Models\Product;
+use App\Models\ProductCategory;
 use App\Support\Audit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,7 +34,7 @@ class ProductController extends Controller
         $products = Product::query()
             ->withCount(['requirements', 'resultFields'])
             ->when(in_array($status, ['draft', 'active', 'retired'], true), fn ($q) => $q->where('status', $status))
-            ->when(array_key_exists((string) $category, config('screening.product_categories')), fn ($q) => $q->where('category', $category))
+            ->when(array_key_exists((string) $category, ProductCategory::labels()), fn ($q) => $q->where('category', $category))
             ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q->where('name', 'like', "%{$search}%")->orWhere('code', 'like', "%{$search}%")))
             ->ordered()
             ->get();
@@ -163,7 +164,7 @@ class ProductController extends Controller
     {
         return $request->validate([
             'name' => ['required', 'string', 'max:255', Rule::unique('products', 'name')->ignore($product?->id)->whereNull('deleted_at')],
-            'category' => ['required', Rule::in(array_keys(config('screening.product_categories')))],
+            'category' => ['required', Rule::in(array_keys(ProductCategory::choices($product?->category)))],
             'description' => ['nullable', 'string', 'max:2000'],
             'per_entry' => ['boolean'],
             'turnaround_days' => ['nullable', 'integer', 'min:0', 'max:365'],

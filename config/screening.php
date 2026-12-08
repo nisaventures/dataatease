@@ -14,16 +14,7 @@
 
 return [
 
-    'product_categories' => [
-        'verification' => 'Verifications',
-        'criminal' => 'Criminal & civil records',
-        'sanctions' => 'Sanctions & exclusions',
-        'registry' => 'Registries & watch lists',
-        'identity' => 'Identity & address',
-        'credit' => 'Credit',
-        'drug' => 'Drug testing',
-        'other' => 'Other',
-    ],
+    // Search categories live in the product_categories table (Clients & catalog > Search categories).
 
     /*
     | Applicant information sections. A product can require any of these.

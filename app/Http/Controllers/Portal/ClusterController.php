@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Portal;
 use App\Http\Controllers\Controller;
 use App\Models\Bundle;
 use App\Models\Product;
+use App\Models\ProductCategory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -23,7 +24,7 @@ class ClusterController extends Controller
 
         return view('portal.clusters.index', [
             'clusters' => $company->bundles()->with(['products', 'createdBy'])->orderByDesc('is_active')->orderBy('name')->get(),
-            'products' => Product::active()->ordered()->get()->groupBy('category'),
+            'products' => ProductCategory::group(Product::active()->ordered()->get()),
         ]);
     }
 

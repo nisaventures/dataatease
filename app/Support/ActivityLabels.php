@@ -36,7 +36,7 @@ final class ActivityLabels
         'order_message' => 'Message', 'invoice_line' => 'Invoice line', 'consent_document' => 'Consent text',
         'consent_document_version' => 'Consent text version', 'client_price' => 'Client price', 'bundle' => 'Package',
         'form_template' => 'Form template', 'form_template_version' => 'Form version', 'form_page' => 'Form page',
-        'system_setting' => 'System setting', 'notification_template' => 'Email template', 'result_template' => 'Result wording',
+        'system_setting' => 'System setting', 'notification_template' => 'Email template', 'result_template' => 'Result wording', 'product_category' => 'Search category',
         'product_requirement' => 'Product requirement', 'product_result_field' => 'Result field',
     ];
 

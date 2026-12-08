@@ -14,12 +14,12 @@
     @foreach ($products as $category => $items)
         <details class="picker-group" data-picker-group @if (($openFirst ?? true) && $loop->first || $items->pluck('id')->intersect($selected)->isNotEmpty()) open @endif>
             <summary>
-                <span>{{ config("screening.product_categories.$category") }}</span>
+                <span>{{ \App\Models\ProductCategory::label($category) }}</span>
                 <span class="picker-group-meta"><span data-group-selected></span>{{ $items->count() }}</span>
             </summary>
             <div class="option-grid">
                 @foreach ($items as $product)
-                    <label class="option" data-option="{{ mb_strtolower($product->name.' '.$product->code.' '.config("screening.product_categories.$category")) }}">
+                    <label class="option" data-option="{{ mb_strtolower($product->name.' '.$product->code.' '.\App\Models\ProductCategory::label($category)) }}">
                         <input type="checkbox" name="{{ $inputName }}" value="{{ $product->id }}" @checked(in_array($product->id, $selected, true))>
                         <span class="option-text">
                             <span class="option-title">{{ $product->name }}</span>

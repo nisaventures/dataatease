@@ -72,7 +72,7 @@ class Product extends Model
 
     public function categoryLabel(): string
     {
-        return config("screening.product_categories.{$this->category}", ucfirst($this->category));
+        return ProductCategory::label($this->category);
     }
 
     /** Price for a client: their custom price if set, otherwise the standard price. */

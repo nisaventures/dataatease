@@ -8,6 +8,7 @@ use App\Models\Document;
 use App\Models\Order;
 use App\Models\OrderSearch;
 use App\Models\Product;
+use App\Models\ProductCategory;
 use App\Models\SavedView;
 use App\Models\SearchActivity;
 use App\Services\Notifier;
@@ -119,7 +120,7 @@ class OrderController extends Controller
 
         return view('portal.orders.create', [
             'bundles' => $company->bundles()->where('is_active', true)->with(['products' => fn ($q) => $q->where('status', 'active')])->orderBy('name')->get(),
-            'products' => Product::active()->ordered()->get()->groupBy('category'),
+            'products' => ProductCategory::group(Product::active()->ordered()->get()),
         ]);
     }
 
@@ -188,7 +189,7 @@ class OrderController extends Controller
             'canEditSearches' => $canEditSearches,
             'canEditInfo' => $order->status === 'requested' && $user->can('orders.edit-requested'),
             'missing' => app(OrderEditController::class)->missingInformation($order, $request),
-            'addable' => $canEditSearches ? Product::active()->whereNotIn('id', $onOrder)->ordered()->get()->groupBy('category') : collect(),
+            'addable' => $canEditSearches ? ProductCategory::group(Product::active()->whereNotIn('id', $onOrder)->ordered()->get()) : collect(),
             'entriesBySection' => $order->entries()->get()->groupBy('section_key'),
             'timeline' => self::timeline($order),
         ]);

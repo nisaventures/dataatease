@@ -65,10 +65,10 @@
                         <p class="empty-note" data-picker-empty hidden>No searches match.</p>
                         @foreach ($products as $category => $items)
                             <details class="picker-group" data-picker-group @if ($loop->first) open @endif>
-                                <summary><span>{{ config("screening.product_categories.$category") }}</span><span class="picker-group-meta"><span data-group-selected></span>{{ $items->count() }}</span></summary>
+                                <summary><span>{{ \App\Models\ProductCategory::label($category) }}</span><span class="picker-group-meta"><span data-group-selected></span>{{ $items->count() }}</span></summary>
                                 <div class="option-grid">
                                     @foreach ($items as $product)
-                                        <label class="option" data-option="{{ mb_strtolower($product->name.' '.config("screening.product_categories.$category")) }}"><input type="checkbox" name="products[]" value="{{ $product->id }}"><span class="option-text"><span class="option-title">{{ $product->name }}</span></span></label>
+                                        <label class="option" data-option="{{ mb_strtolower($product->name.' '.\App\Models\ProductCategory::label($category)) }}"><input type="checkbox" name="products[]" value="{{ $product->id }}"><span class="option-text"><span class="option-title">{{ $product->name }}</span></span></label>
                                     @endforeach
                                 </div>
                             </details>

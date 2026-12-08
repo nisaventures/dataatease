@@ -151,6 +151,10 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
             Route::get('staff/{staff}', [Ops\Insights\StaffQualityController::class, 'show'])->whereNumber('staff')->name('staff.show');
         });
         Route::middleware('permission:products.manage,staff')->group(function () {
+            Route::get('product-categories', [Catalogue\ProductCategoryController::class, 'index'])->name('product-categories.index');
+            Route::post('product-categories', [Catalogue\ProductCategoryController::class, 'store'])->name('product-categories.store');
+            Route::put('product-categories/{category}', [Catalogue\ProductCategoryController::class, 'update'])->whereNumber('category')->name('product-categories.update');
+            Route::delete('product-categories/{category}', [Catalogue\ProductCategoryController::class, 'destroy'])->whereNumber('category')->name('product-categories.destroy');
             Route::get('result-templates', [Catalogue\ResultTemplateController::class, 'index'])->name('result-templates.index');
             Route::post('result-templates', [Catalogue\ResultTemplateController::class, 'store'])->name('result-templates.store');
             Route::put('result-templates/{template}', [Catalogue\ResultTemplateController::class, 'update'])->whereNumber('template')->name('result-templates.update');

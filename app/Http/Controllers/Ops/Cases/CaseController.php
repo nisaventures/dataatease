@@ -9,6 +9,7 @@ use App\Models\Company;
 use App\Models\Document;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\ProductCategory;
 use App\Models\SavedView;
 use App\Models\StaffUser;
 use App\Services\CaseProcessing;
@@ -132,7 +133,7 @@ class CaseController extends Controller
             'entriesBySection' => $order->entries()->get()->groupBy('section_key'),
             'duplicates' => $this->duplicates($order->applicant),
             'staff' => StaffUser::where('is_active', true)->orderBy('name')->get(['id', 'name']),
-            'addable' => Product::active()->whereNotIn('id', $order->searches->pluck('product_id'))->ordered()->get()->groupBy('category'),
+            'addable' => ProductCategory::group(Product::active()->whereNotIn('id', $order->searches->pluck('product_id'))->ordered()->get()),
             'history' => self::historyGroups($order),
         ]);
     }

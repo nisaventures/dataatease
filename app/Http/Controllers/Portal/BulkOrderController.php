@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Portal;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
+use App\Models\ProductCategory;
 use App\Services\OrderPlacement;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,7 +29,7 @@ class BulkOrderController extends Controller
 
         return view('portal.orders.bulk', [
             'bundles' => $company->bundles()->where('is_active', true)->with(['products' => fn ($q) => $q->where('status', 'active')])->orderBy('name')->get(),
-            'products' => Product::active()->ordered()->get()->groupBy('category'),
+            'products' => ProductCategory::group(Product::active()->ordered()->get()),
             'preview' => $request->session()->get('bulk.preview'),
         ]);
     }

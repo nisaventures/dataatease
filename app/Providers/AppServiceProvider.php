@@ -27,6 +27,7 @@ use App\Models\OrderMessage;
 use App\Models\OrderSearch;
 use App\Models\Payment;
 use App\Models\Product;
+use App\Models\ProductCategory;
 use App\Models\ProductRequirement;
 use App\Models\ProductResultField;
 use App\Models\ResultTemplate;
@@ -106,6 +107,7 @@ class AppServiceProvider extends ServiceProvider
             'case_note' => CaseNote::class,
             'saved_view' => SavedView::class,
             'result_template' => ResultTemplate::class,
+            'product_category' => ProductCategory::class,
             'verification_template' => VerificationTemplate::class,
         ]);
 

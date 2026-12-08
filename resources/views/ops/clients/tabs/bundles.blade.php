@@ -1,5 +1,5 @@
 @php
-    $byCategory = $products->groupBy('category');
+    $byCategory = \App\Models\ProductCategory::group($products);
     $bundleForm = function ($bundle, $prefix) use ($byCategory) {
         return compact('bundle', 'prefix', 'byCategory');
     };
