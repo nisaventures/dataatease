@@ -11,12 +11,12 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
-/** Search categories: add, rename, reorder, hide and delete (Clients & catalog). */
+/** Search categories: add, rename, reorder, hide and delete (Products > Search categories). */
 class ProductCategoryController extends Controller
 {
     public function index(): View
     {
-        return view('ops.product-categories.index', [
+        return view('ops.products.categories', [
             'categories' => ProductCategory::query()->orderBy('sort')->orderBy('name')->get(),
             'counts' => Product::withTrashed()->selectRaw('category, count(*) as total')->groupBy('category')->pluck('total', 'category'),
         ]);

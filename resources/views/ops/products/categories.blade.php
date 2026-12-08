@@ -1,14 +1,15 @@
 <x-layouts.ops title="Search categories">
     <div class="page-header">
         <div>
-            <h1>Search categories</h1>
-            <p>The groups searches are listed under: in the product catalog, on the client's order pages, and when building clusters. Renaming a category updates it everywhere at once.</p>
+            <h1>Product catalog</h1>
+            <p>Search categories are the groups searches are listed under: in the product catalog, on the client's order pages, and when building clusters. Renaming a category updates it everywhere at once.</p>
         </div>
     </div>
+    @include('ops.products._tabs')
 
     @php $newErrors = $errors->getBag('newCategory'); @endphp
     <div class="grid grid-2 mb-2 align-start">
-        <form method="POST" action="{{ route('ops.product-categories.store') }}" class="card">
+        <form method="POST" action="{{ route('ops.products.categories.store') }}" class="card">
             @csrf
             <div class="card-header"><h2>Add a category</h2></div>
             <div class="card-body stack">
@@ -44,7 +45,7 @@
                         <td class="nowrap">
                             <details class="filters" @if ($bag->any()) open @endif>
                                 <summary class="small">Edit</summary>
-                                <form method="POST" action="{{ route('ops.product-categories.update', $c) }}#category-{{ $c->id }}" class="stack mt-1">
+                                <form method="POST" action="{{ route('ops.products.categories.update', $c) }}#category-{{ $c->id }}" class="stack mt-1">
                                     @csrf @method('PUT')
                                     <x-field name="name" :id="'c-name-'.$c->id" label="Category name" :value="$bag->any() ? old('name') : $c->name" required maxlength="60" />
                                     @if ($bag->has('name'))<p class="field-error">{{ $bag->first('name') }}</p>@endif
@@ -53,7 +54,7 @@
                                     <div class="row"><button class="btn btn-sm btn-primary">Save</button></div>
                                 </form>
                                 @unless ($c->is_system)
-                                    <form method="POST" action="{{ route('ops.product-categories.destroy', $c) }}" class="mt-1" data-confirm="Delete the category “{{ $c->name }}”?">@csrf @method('DELETE')<button class="btn btn-sm btn-danger" @disabled($used > 0) @if ($used) title="Move its products to another category first" @endif><x-icon name="trash" /> Delete</button></form>
+                                    <form method="POST" action="{{ route('ops.products.categories.destroy', $c) }}" class="mt-1" data-confirm="Delete the category “{{ $c->name }}”?">@csrf @method('DELETE')<button class="btn btn-sm btn-danger" @disabled($used > 0) @if ($used) title="Move its products to another category first" @endif><x-icon name="trash" /> Delete</button></form>
                                 @endunless
                             </details>
                         </td>

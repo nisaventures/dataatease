@@ -8,6 +8,7 @@
             <a href="{{ route('ops.products.create') }}" class="btn btn-primary"><x-icon name="plus" /> New product</a>
         </div>
     </div>
+    @include('ops.products._tabs')
 
     <div class="table-wrap">
         <form class="table-toolbar" method="GET" action="{{ route('ops.products.index') }}" data-no-loading>

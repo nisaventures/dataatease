@@ -14,7 +14,7 @@
 
 return [
 
-    // Search categories live in the product_categories table (Clients & catalog > Search categories).
+    // Search categories live in the product_categories table (Products > Search categories).
 
     /*
     | Applicant information sections. A product can require any of these.

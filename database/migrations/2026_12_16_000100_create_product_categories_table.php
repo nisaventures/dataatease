@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Search categories, edited by Super Admin (Clients & catalog > Search
+ * Search categories, edited by Super Admin (Products > Search
  * categories). Products keep the category key; the name shown everywhere
  * comes from this table. System categories can be renamed but not deleted:
  * "verification" opens the verification screen when processing a search,
