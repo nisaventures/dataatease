@@ -17,9 +17,9 @@ class ConsentDocumentSeeder extends Seeder
     public function run(): void
     {
         $documents = [
-            'fcra_disclosure' => ['Disclosure regarding background investigation', 'US', false,
+            'fcra_disclosure' => ['Disclosure regarding Employment Screening', 'US', false,
                 "{company} may obtain information about you from a consumer reporting agency for employment purposes. This disclosure is provided in a document that consists solely of the disclosure, as required by the Fair Credit Reporting Act (FCRA).\n\nThe consumer reporting agency is Data At Ease. The report may contain information about your character, general reputation, personal characteristics and mode of living."],
-            'fcra_authorization' => ['Authorization of background investigation', 'US', true,
+            'fcra_authorization' => ['Authorization of Employment Screening', 'US', true,
                 'I authorize {company} and its consumer reporting agency, Data At Ease, to obtain a consumer report and/or investigative consumer report about me. I understand that this authorization remains valid for the duration of my application and, where permitted by law, employment.'],
             'state_notices' => ['State law notices', 'US', false,
                 'Residents of some states have additional rights. California, Minnesota and Oklahoma applicants may request a free copy of any consumer report obtained about them by checking the box below.'],

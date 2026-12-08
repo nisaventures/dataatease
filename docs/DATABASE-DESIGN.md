@@ -71,7 +71,7 @@ erDiagram
 
 | Table | Purpose | Key columns |
 |---|---|---|
-| `orders` | One background check for one applicant (legacy `packages`) | `company_id`, `created_by` → client_users or staff, `applicant_id`, `status` (invited / requested / ongoing / completed / cancelled), `form_template_version_id`, `requested_at` (day counter starts), `completed_at`, `client_reference`, `instructions`, `legacy_id` |
+| `orders` | One Employment Screening order for one applicant (legacy `packages`) | `company_id`, `created_by` → client_users or staff, `applicant_id`, `status` (invited / requested / ongoing / completed / cancelled), `form_template_version_id`, `requested_at` (day counter starts), `completed_at`, `client_reference`, `instructions`, `legacy_id` |
 | `order_status_history` | Every status change | `order_id`, `from`, `to`, `actor`, `reason`, `created_at` |
 | `order_searches` | Each product on an order | `order_id`, `product_id`, `status` (requested / ongoing / completed), `quantity`, `unit_price` snapshot, `assigned_to` → staff, `completed_at`, `completed_by` → staff, `billing_status` (unbilled / draft / invoiced / reopened_after_invoice / no_charge) |
 | `applicants` | The person being screened | `company_id`, names, `date_of_birth`, `email`, `phone`, `country_code`, `national_id_type`, `national_id` (encrypted), `national_id_last4` |

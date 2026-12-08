@@ -12,7 +12,7 @@
                 @break
             @case('expired')
                 <h1>This link has expired</h1>
-                <p class="muted">For your security, form links expire after a set period. Please ask {{ $company ?? 'the company that requested your background check' }} to send a new one.</p>
+                <p class="muted">For your security, form links expire after a set period. Please ask {{ $company ?? 'the company that requested your Employment Screening' }} to send a new one.</p>
                 @break
             @case('session')
                 <h1>Your session has ended</h1>

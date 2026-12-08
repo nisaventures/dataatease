@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
 /**
- * A client company that orders background checks.
+ * A client company that orders Employment Screening Services.
  */
 class Company extends Model
 {

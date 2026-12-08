@@ -14,7 +14,7 @@
                 <strong>{{ $order->applicant->first_name }} {{ $order->applicant->last_name }}</strong>
             </div>
             <x-field name="typed_name" label="Type your full name" required autocomplete="name" inputClass="signature-input"
-                     hint="Exactly as printed above: {{ $order->applicant->first_name }} {{ $order->applicant->last_name }}." />
+                     hint="Exactly as printed above: {{ $order->applicant->first_name }} {{ \App\Support\Text::sentenceEnd($order->applicant->last_name) }}" />
             @if ($ctx->isApplicant())
                 <div class="field {{ $errors->has('drawn_signature') ? 'has-error' : '' }}">
                     <span class="label" id="sign-pad-label">Sign here<span class="req" aria-hidden="true">*</span></span>

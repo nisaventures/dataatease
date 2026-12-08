@@ -22,15 +22,15 @@ return [
         'applicant_reminder' => [
             'label' => 'Applicant reminder', 'audience' => 'applicant',
             'description' => 'Reminds an invited applicant to complete the form before the link expires.',
-            'subject' => '{client}: reminder to complete your background check form',
-            'body' => "This is a friendly reminder that {client} is waiting for your background check form.\n\nYour answers so far are saved. Use the button below to continue. The link works until {expires}.",
+            'subject' => '{client}: reminder to complete your Employment Screening form',
+            'body' => "This is a friendly reminder that {client} is waiting for your Employment Screening form.\n\nYour answers so far are saved. Use the button below to continue. The link works until {expires}.",
             'action' => 'Open my secure form',
         ],
         'form_submitted' => [
             'label' => 'Applicant form submitted', 'audience' => 'client', 'company' => null,
             'description' => 'The applicant (or someone on their behalf) submitted the form; Data At Ease will start the searches.',
-            'subject' => '{applicant} submitted the background check form',
-            'body' => '{applicant} has submitted the background check form for Order ID {reference}. Data At Ease will now start the searches.',
+            'subject' => '{applicant} submitted the Employment Screening form',
+            'body' => '{applicant} has submitted the Employment Screening form for Order ID {reference}. Data At Ease will now start the searches.',
             'action' => 'View the order',
         ],
         'form_submitted_staff' => [
@@ -49,9 +49,9 @@ return [
         ],
         'order_completed' => [
             'label' => 'Order completed', 'audience' => 'client', 'company' => 'notify_order_completed',
-            'description' => 'All searches have been completed, and the full background report is available.',
-            'subject' => 'Background report ready: {applicant}',
-            'body' => 'All searches for {applicant} (Order ID {reference}) have been completed. The full background report is available in the Client Portal.',
+            'description' => 'All searches have been completed, and the full Employment Screening report is available.',
+            'subject' => 'Employment Screening report ready: {applicant}',
+            'body' => 'All searches for {applicant} (Order ID {reference}) have been completed. The full Employment Screening report is available in the Client Portal.',
             'action' => 'View the report',
         ],
         'report_reopened' => [

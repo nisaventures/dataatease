@@ -2,7 +2,7 @@
     <div class="page-header">
         <div>
             <h1>Welcome, {{ strtok($user->name, ' ') }}</h1>
-            <p>{{ $company->name }} · background screening overview</p>
+            <p>{{ $company->name }} · Employment Screening Dashboard</p>
         </div>
         <div class="page-actions">
             @if (empty($portalPreview))<a href="{{ route('portal.orders.create') }}" class="btn btn-primary"><x-icon name="plus" /> New order</a>@endif

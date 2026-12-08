@@ -39,7 +39,7 @@
             @endif
         </section>
         <section class="card">
-            <div class="card-header"><h3>Workload</h3><span class="small muted">Open searches · completed this week</span></div>
+            <div class="card-header"><h3>Workload</h3><span class="small muted">Open searches · Completed this week</span></div>
             <div class="card-body">
                 @forelse ($workload as $row)
                     <div class="row-between small mb-2"><span>{{ $row['staff']->name }}</span><span class="num"><strong>{{ $row['open'] }}</strong> open · {{ $row['completed_week'] }} done</span></div>

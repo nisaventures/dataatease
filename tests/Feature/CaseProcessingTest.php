@@ -311,7 +311,7 @@ class CaseProcessingTest extends TestCase
 
         $html = view('reports.full', [
             'order' => $order->fresh(), 'searches' => $order->searches()->with(['product.resultFields', 'results.entry'])->get(),
-            'title' => 'Background screening report', 'rightsPages' => [], 'reports' => app(Reports::class), 'generatedAt' => now(),
+            'title' => 'Employment Screening Report', 'rightsPages' => [], 'reports' => app(Reports::class), 'generatedAt' => now(),
         ])->render();
 
         $this->assertStringContainsString('***-**-6789', $html);

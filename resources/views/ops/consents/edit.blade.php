@@ -3,7 +3,7 @@
         <div>
             <div class="breadcrumbs"><a href="{{ route('ops.consents.index') }}">Consent texts</a> <span>/</span> <span>{{ $document->title }}</span></div>
             <h1>{{ $document->title }}</h1>
-            <p>{{ $document->jurisdiction }} · {{ $document->requires_signature ? 'E-signature' : 'Acknowledge' }} · current version v{{ $document->currentVersion?->version }}</p>
+            <p>{{ $document->jurisdiction }} · {{ $document->requires_signature ? 'E-signature' : 'Acknowledge' }} · Current version v{{ $document->currentVersion?->version }}</p>
         </div>
     </div>
 

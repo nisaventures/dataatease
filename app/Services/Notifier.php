@@ -15,6 +15,7 @@ use App\Notifications\PlatformNotification;
 use App\Support\Audit;
 use App\Support\Features;
 use App\Support\Money;
+use App\Support\Text;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
 use Throwable;
@@ -158,8 +159,8 @@ class Notifier
         $replace = collect($vars)->mapWithKeys(fn ($v, $k) => ['{'.$k.'}' => (string) $v])->all();
 
         return [
-            strtr($template->subject ?? $default['subject'], $replace),
-            strtr($template->body ?? $default['body'], $replace),
+            Text::fill($template->subject ?? $default['subject'], $replace),
+            Text::fill($template->body ?? $default['body'], $replace),
             $default['action'] ?? 'Open',
         ];
     }

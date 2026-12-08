@@ -14,11 +14,11 @@
             @if ($area->key === 'ops')
                 <h1><span class="gtxt">Screen with certainty.</span><br>Every case, every search, in one place.</h1>
             @else
-                <h1><span class="gtxt">Hire with certainty.</span><br>Background screening built for accuracy.</h1>
+                <h1><span class="gtxt">Hire with certainty.</span><br>Employment Screening built for accuracy.</h1>
             @endif
         </div>
         @if ($area->key === 'ops')
-            <p>The Data At Ease Operations Console for processing, verifying, and reporting on every background check.</p>
+            <p>The Data At Ease Operations Console for processing, verifying, and reporting on every Employment Screening.</p>
         @endif
     </section>
 

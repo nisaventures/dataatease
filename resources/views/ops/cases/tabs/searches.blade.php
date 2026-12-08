@@ -6,9 +6,9 @@
                 <a href="{{ route('ops.cases.search', [$order, $search->id]) }}"><strong>{{ $search->product->name }}</strong></a>
                 <div class="meta">
                     {{ $search->assignee ? 'Assigned to '.$search->assignee->name : 'Unassigned' }}
-                    @if ($search->completer) · completed by {{ $search->completer->name }} {{ $search->completed_at?->appDate() }}@endif
-                    @if ($search->product->turnaround_days) · target {{ $search->product->turnaround_days }} business days @endif
-                    @if ($search->reopen_count) · reopened {{ $search->reopen_count }}× @endif
+                    @if ($search->completer) · Completed by {{ $search->completer->name }} {{ $search->completed_at?->appDate() }}@endif
+                    @if ($search->product->turnaround_days) · Target: {{ $search->product->turnaround_days }} business days @endif
+                    @if ($search->reopen_count) · Reopened {{ $search->reopen_count }}× @endif
                 </div>
             </div>
             <span>@if ($outcome)<span class="{{ $outcome['flag'] ? 'flag' : 'small muted' }}">@if ($outcome['flag'])<x-icon name="flag" class="icon" /> @endif{{ $outcome['label'] }}</span>@endif</span>
@@ -21,7 +21,7 @@
 @can('cases.manage')
     @php $addErrors = $errors->getBag('addSearches'); $removeErrors = $errors->getBag('removeSearch'); @endphp
     <details class="card details-card mt-2" id="change-searches" @if ($addErrors->any() || $removeErrors->any()) open @endif>
-        <summary><span><x-icon name="plus" class="icon" /> Add or remove searches</span><span class="small muted">Allowed at any status · reason required</span></summary>
+        <summary><span><x-icon name="plus" class="icon" /> Add or remove searches</span><span class="small muted">Allowed at any status · Reason required</span></summary>
         <div class="card-body stack">
             <form method="POST" action="{{ route('ops.cases.searches.add', $order) }}#change-searches">
                 @csrf

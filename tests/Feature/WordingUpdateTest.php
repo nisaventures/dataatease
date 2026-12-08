@@ -53,4 +53,40 @@ class WordingUpdateTest extends TestCase
         $this->assertSame(3, $form->versions()->max('version'));
         $this->assertSame($current->version, $consent->fresh()->currentVersion->version);
     }
+
+    public function test_stored_texts_say_employment_screening_instead_of_background_check(): void
+    {
+        $this->seed([ConsentDocumentSeeder::class, DefaultFormTemplateSeeder::class]);
+
+        // A server installed before this change.
+        $consent = ConsentDocument::where('key', 'fcra_authorization')->firstOrFail();
+        $consent->update(['title' => 'Authorization of background investigation']);
+        $old = $consent->publishVersion('I authorize a background check by Data At Ease.', 'Old wording');
+        $form = FormTemplate::firstOrFail();
+        $pages = $form->snapshotPages();
+        $pages[0]['body'] = 'You have been asked to complete a background screening for {company}.';
+        $form->versions()->create(['version' => 9, 'pages' => $pages, 'change_note' => 'Old', 'published_at' => now()]);
+        DB::table('verification_templates')->update(['body' => "Data At Ease is conducting an employment background check for {applicant_name}.\n{staff_name}\nData At Ease – Background Screening"]);
+
+        $migration = require database_path('migrations/2026_12_18_000100_use_employment_screening_wording.php');
+        $migration->up();
+
+        $this->assertSame('Authorization of Employment Screening', $consent->fresh()->title);
+        $current = $consent->fresh()->currentVersion;
+        $this->assertSame('I authorize an Employment Screening by Data At Ease.', $current->body);
+        $this->assertStringContainsString('background check', $old->fresh()->body, 'Signed versions are never changed.');
+
+        $latest = $form->versions()->first();
+        $this->assertSame(10, $latest->version);
+        $this->assertSame('You have been asked to complete an Employment Screening for {company}.', $latest->pages[0]['body']);
+        $this->assertStringNotContainsStringIgnoringCase('background', json_encode($latest->pages));
+
+        $body = DB::table('verification_templates')->value('body');
+        $this->assertStringContainsString('an Employment Screening (employment verification) for', $body);
+        $this->assertStringContainsString('Data At Ease – Employment Screening Services', $body);
+
+        // Running it again changes nothing.
+        $migration->up();
+        $this->assertSame(10, $form->versions()->max('version'));
+    }
 }

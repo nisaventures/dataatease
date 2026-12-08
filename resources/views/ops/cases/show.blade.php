@@ -12,7 +12,7 @@
             <p class="row">
                 <x-status-badge :status="$order->status" />
                 <x-days-badge :order="$order" />
-                <span>{{ $order->reference }} · <a href="{{ route('ops.clients.show', $order->company) }}">{{ $order->company->name }}</a>@if ($order->client_reference) · ref. {{ $order->client_reference }}@endif @if ($order->bundle_id && $order->bundle) · cluster {{ $order->bundle->name }}@endif</span>
+                <span>{{ $order->reference }} · <a href="{{ route('ops.clients.show', $order->company) }}">{{ $order->company->name }}</a>@if ($order->client_reference) · Ref. {{ $order->client_reference }}@endif @if ($order->bundle_id && $order->bundle) · cluster {{ $order->bundle->name }}@endif</span>
             </p>
         </div>
         <div class="page-actions">
@@ -42,7 +42,7 @@
                 <dl class="kv">
                     <dt>Submitted</dt><dd>{{ $order->submitted_at?->appDateTime() ?? 'Waiting for the form' }} @if ($order->fill_mode !== 'applicant')<span class="badge badge-info no-dot">{{ $order->fill_mode === 'client' ? 'Completed by the client on the applicant\'s behalf' : 'Completed by Data At Ease' }}</span>@endif</dd>
                     <dt>Ongoing since</dt><dd>{{ $order->ongoing_at?->appDateTime() ?? '—' }}</dd>
-                    <dt>Completed</dt><dd>{{ $order->completed_at?->appDateTime() ?? '—' }}@if ($order->reopen_count) · reopened {{ $order->reopen_count }}× @endif</dd>
+                    <dt>Completed</dt><dd>{{ $order->completed_at?->appDateTime() ?? '—' }}@if ($order->reopen_count) · Reopened {{ $order->reopen_count }}× @endif</dd>
                     <dt>Target</dt><dd>{{ $order->targetDays() ? $order->targetDays().' business days' : 'No target set on these products' }}</dd>
                 </dl>
             </div>

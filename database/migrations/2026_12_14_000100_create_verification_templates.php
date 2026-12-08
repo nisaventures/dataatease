@@ -31,12 +31,12 @@ return new class extends Migration
             [
                 'name' => 'Employment verification request', 'section' => 'employment', 'sort' => 1, 'is_active' => true, 'created_at' => $now, 'updated_at' => $now,
                 'subject' => 'Employment verification request – {applicant_name} ({order_id})',
-                'body' => "Hello,\n\nData At Ease is conducting an employment background check for {applicant_name}, with their written authorization.\n\nPlease confirm or correct the details below:\n\nEmployee name: {applicant_name}\nDate of birth: {date_of_birth}\nLast four digits of SSN: {ssn_last4}\nEmployer: {employer}\nJob title: {position}\nDates of employment: {start} to {end}\n\nYou may simply reply to this email. Thank you for your assistance.\n\nBest regards,\n{staff_name}\nData At Ease – Background Screening\nReference: {order_id}",
+                'body' => "Hello,\n\nData At Ease is conducting an Employment Screening (employment verification) for {applicant_name}, with their written authorization.\n\nPlease confirm or correct the details below:\n\nEmployee name: {applicant_name}\nDate of birth: {date_of_birth}\nLast four digits of SSN: {ssn_last4}\nEmployer: {employer}\nJob title: {position}\nDates of employment: {start} to {end}\n\nYou may simply reply to this email. Thank you for your assistance.\n\nBest regards,\n{staff_name}\nData At Ease – Employment Screening Services\nReference: {order_id}",
             ],
             [
                 'name' => 'Education verification request', 'section' => 'education', 'sort' => 2, 'is_active' => true, 'created_at' => $now, 'updated_at' => $now,
                 'subject' => 'Degree verification request – {applicant_name} ({order_id})',
-                'body' => "Hello,\n\nData At Ease is conducting an education background check for {applicant_name}, with their written authorization.\n\nPlease confirm or correct the details below:\n\nStudent name: {applicant_name}\nDate of birth: {date_of_birth}\nLast four digits of SSN: {ssn_last4}\nInstitution: {institution}\nDegree: {degree}\nMajor: {major}\nAttended: {start} to {end}\nGraduation: {graduation}\n\nYou may simply reply to this email. Thank you for your assistance.\n\nBest regards,\n{staff_name}\nData At Ease – Background Screening\nReference: {order_id}",
+                'body' => "Hello,\n\nData At Ease is conducting an Employment Screening (education verification) for {applicant_name}, with their written authorization.\n\nPlease confirm or correct the details below:\n\nStudent name: {applicant_name}\nDate of birth: {date_of_birth}\nLast four digits of SSN: {ssn_last4}\nInstitution: {institution}\nDegree: {degree}\nMajor: {major}\nAttended: {start} to {end}\nGraduation: {graduation}\n\nYou may simply reply to this email. Thank you for your assistance.\n\nBest regards,\n{staff_name}\nData At Ease – Employment Screening Services\nReference: {order_id}",
             ],
         ]);
     }

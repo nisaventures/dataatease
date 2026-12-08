@@ -60,7 +60,7 @@ return new class extends Migration
         DB::table('consent_document_versions')->insert([
             'consent_document_id' => $id, 'version' => 1, 'created_at' => $now,
             'change_note' => 'Created by the data migration',
-            'body' => 'The applicant completed the disclosure, background investigation authorization and related notices in the previous Data At Ease system, which showed fixed wording that was not stored per applicant. The date, IP address, typed name and signature image recorded by that system are kept with this consent.',
+            'body' => 'The applicant completed the disclosure, Employment Screening authorization and related notices in the previous Data At Ease system, which showed fixed wording that was not stored per applicant. The date, IP address, typed name and signature image recorded by that system are kept with this consent.',
         ]);
     }
 

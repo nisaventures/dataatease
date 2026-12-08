@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Background check reports (Part 6).
+ * Employment Screening reports (Part 6).
  *  - Per-search PDF once the search is COMPLETED (RP-01); full report once the
  *    case is COMPLETED (RP-02). While reopened they are unavailable (RP-04) and
  *    are rebuilt from the latest data on every download.
@@ -61,7 +61,7 @@ class Reports
     public function downloadFull(Order $order, Model $by, bool $preferUpload = true): Response
     {
         abort_unless($this->fullAvailable($order), 404, 'The full report is available once every search is completed.');
-        $name = $this->fileName($order, 'Background report');
+        $name = $this->fileName($order, 'Employment Screening Report');
         Audit::event('report_downloaded', $order, ['type' => 'full', 'version' => $preferUpload && $this->fullUpload($order) ? 'uploaded' : 'automatic'], actor: $by);
 
         if ($preferUpload && ($upload = $this->fullUpload($order))) {
@@ -71,7 +71,7 @@ class Reports
         return $this->pdf('reports.full', [
             'order' => $order,
             'searches' => $order->searches()->with(['product.resultFields', 'results.entry'])->get(),
-            'title' => 'Background screening report',
+            'title' => 'Employment Screening Report',
             'rightsPages' => glob(resource_path('reports/fcra-summary-of-rights-*.png')) ?: [],
         ])->download($name);
     }

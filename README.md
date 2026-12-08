@@ -1,6 +1,6 @@
 # Data At Ease Screening Platform
 
-The next-generation employment screening and background-verification platform for Data At Ease. It replaces the legacy `admin/` and `superadmin/` PHP applications.
+The next-generation Employment Screening Services platform for Data At Ease. It replaces the legacy `admin/` and `superadmin/` PHP applications.
 
 | Area | URL | Users |
 |---|---|---|

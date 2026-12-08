@@ -141,7 +141,7 @@ class CaseProcessing
             $this->notifier->muted = false;
         }
         if ($wasCompleted) {
-            $this->notifier->reportReopened($order, 'the background report');
+            $this->notifier->reportReopened($order, 'the Employment Screening report');
         }
     }
 

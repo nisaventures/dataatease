@@ -2,7 +2,7 @@
     <div class="page-header">
         <div>
             <h1>Clients</h1>
-            <p>Companies that order background checks, their users, clusters, prices and settings.</p>
+            <p>Companies that order Employment Screening Services: their users, clusters, prices and settings.</p>
         </div>
         @can('clients.manage')
             <div class="page-actions">

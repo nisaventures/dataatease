@@ -17,7 +17,7 @@
                         <input type="radio" name="date_format" value="{{ $value }}" @checked(old('date_format', $dateFormat) === $value)>
                         <span class="w-full">
                             <span class="format-option"><strong>{{ $option['label'] }}</strong><span class="format-example">{{ $example->format($value) }}</span></span>
-                            <span class="small muted">{{ $option['description'] }} · months as {{ $option['month_label'] }}</span>
+                            <span class="small muted">{{ $option['description'] }} · Months as {{ $option['month_label'] }}</span>
                         </span>
                     </label>
                 @endforeach
@@ -37,9 +37,9 @@
                 <div class="setting-row">
                     <div class="setting-text"><strong>Scheduler (cron job)</strong>Needed for reminders and the morning summary.</div>
                     @if ($schedulerLastRun && $schedulerLastRun->gt(now()->subMinutes(10)))
-                        <span class="badge badge-completed">Running · last {{ $schedulerLastRun->diffForHumans() }}</span>
+                        <span class="badge badge-completed">Running · Last {{ $schedulerLastRun->diffForHumans() }}</span>
                     @else
-                        <span class="badge badge-requested">Not running{{ $schedulerLastRun ? ' · last '.$schedulerLastRun->diffForHumans() : '' }}</span>
+                        <span class="badge badge-requested">Not running{{ $schedulerLastRun ? ' · Last '.$schedulerLastRun->diffForHumans() : '' }}</span>
                     @endif
                 </div>
                 @unless ($schedulerLastRun && $schedulerLastRun->gt(now()->subMinutes(10)))

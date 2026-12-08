@@ -34,9 +34,9 @@
                 <div class="eyebrow mb-0">Eyebrow label · 12 / Semibold / uppercase</div>
                 <h2>Section title · 22 / Bold</h2>
                 <h3>Card title · 17 / Semibold</h3>
-                <p class="mb-0">Body text · 15 / Regular. Background checks are processed by Data At Ease staff and reported securely.</p>
+                <p class="mb-0">Body text · 15 / Regular. Employment Screenings are processed by Data At Ease staff and reported securely.</p>
                 <p class="small muted mb-0">Secondary text · 13 / Regular</p>
-                <p class="mb-0"><code>Monospace · reference numbers, codes</code></p>
+                <p class="mb-0"><code>Monospace · Reference numbers, codes</code></p>
             </div>
         </section>
     </div>

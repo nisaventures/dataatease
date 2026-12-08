@@ -10,7 +10,7 @@
         <button type="button" class="btn btn-sm btn-primary" data-print><x-icon name="download" /> Print or save as PDF</button>
     </div>
     <x-brand />
-    <h1>Background check disclosure and authorization</h1>
+    <h1>Employment Screening disclosure and authorization</h1>
     <p class="small">Requested by <strong>{{ $order->company->name }}</strong> · Order ID {{ $order->reference }}</p>
 
     @foreach ($pages as $page)
@@ -25,7 +25,7 @@
         <div><span>Signature</span></div>
         <div><span>Date ({{ \App\Support\DateFormat::placeholder() }})</span></div>
     </section>
-    <p class="xsmall">By signing, the applicant confirms they have read the disclosure above and authorize the background check described.</p>
+    <p class="xsmall">By signing, the applicant confirms they have read the disclosure above and authorize the Employment Screening described.</p>
 </main>
 </body>
 </html>

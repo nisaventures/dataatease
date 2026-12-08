@@ -7,7 +7,7 @@
                     <span class="page-num">{{ $loop->iteration }}</span>
                     <div class="w-full">
                         <strong>{{ $field->label }}</strong>
-                        <div class="xsmall muted">{{ config("screening.field_types.{$field->type}") }}@if ($field->is_required) · required @endif @if ($field->is_record_flag) · <span class="flag"><x-icon name="flag" class="icon" /> record flag</span>@endif @if ($field->options) · {{ implode(', ', $field->options) }}@endif</div>
+                        <div class="xsmall muted">{{ config("screening.field_types.{$field->type}") }}@if ($field->is_required) · Required @endif @if ($field->is_record_flag) · <span class="flag"><x-icon name="flag" class="icon" /> Record flag</span>@endif @if ($field->options) · {{ implode(', ', $field->options) }}@endif</div>
                     </div>
                     <form method="POST" action="{{ route('ops.products.fields.move', [$product, $field]) }}" class="inline-form" data-no-loading>@csrf<input type="hidden" name="direction" value="up"><button type="submit" class="btn btn-sm btn-ghost btn-icon" aria-label="Move {{ $field->label }} up" @disabled($loop->first)><x-icon name="arrow-up" /></button></form>
                     <form method="POST" action="{{ route('ops.products.fields.move', [$product, $field]) }}" class="inline-form" data-no-loading>@csrf<input type="hidden" name="direction" value="down"><button type="submit" class="btn btn-sm btn-ghost btn-icon" aria-label="Move {{ $field->label }} down" @disabled($loop->last)><x-icon name="arrow-down" /></button></form>

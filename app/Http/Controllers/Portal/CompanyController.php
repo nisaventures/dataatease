@@ -15,7 +15,7 @@ class CompanyController extends Controller
     /** Notification settings clients may change themselves. "Report reopened" stays with Data At Ease. */
     public const CLIENT_NOTIFICATIONS = [
         'notify_search_completed' => ['Each search completed', 'Notify us by email each time a search on one of our orders is completed.'],
-        'notify_order_completed' => ['Order completed', 'Notify us by email when the complete background report is available.'],
+        'notify_order_completed' => ['Order completed', 'Notify us by email when the complete Employment Screening report is available.'],
     ];
 
     public function edit(Request $request): View

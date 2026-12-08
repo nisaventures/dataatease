@@ -39,7 +39,7 @@
                 <tbody>
                 @forelse ($products as $product)
                     <tr>
-                        <td class="cell-primary"><a href="{{ route('ops.products.edit', $product) }}">{{ $product->name }}</a><span class="cell-sub">{{ $product->code }}@if ($product->legacy_id) · legacy #{{ $product->legacy_id }}@endif</span></td>
+                        <td class="cell-primary"><a href="{{ route('ops.products.edit', $product) }}">{{ $product->name }}</a><span class="cell-sub">{{ $product->code }}@if ($product->legacy_id) · Legacy #{{ $product->legacy_id }}@endif</span></td>
                         <td>{{ $product->categoryLabel() }}</td>
                         <td><x-product-status :status="$product->status" /></td>
                         <td>{{ $product->requirements_count ? $product->requirements_count.' '.str('section')->plural($product->requirements_count) : 'Identity only' }}</td>

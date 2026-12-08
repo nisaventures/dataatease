@@ -4,6 +4,7 @@ namespace App\Services\Application;
 
 use App\Models\ApplicantEntry;
 use App\Models\Order;
+use App\Support\Text;
 use Illuminate\Support\Collection;
 
 /**
@@ -188,7 +189,7 @@ class ApplicationForm
     /** Replace {company} placeholders in texts shown to the applicant. */
     public function text(?string $text): string
     {
-        return str_replace('{company}', $this->order()->company->name, (string) $text);
+        return Text::fill($text, ['{company}' => $this->order()->company->name]);
     }
 
     /**

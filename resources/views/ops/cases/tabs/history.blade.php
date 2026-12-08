@@ -14,7 +14,7 @@
             <div class="table-wrap history-group">
                 <div class="table-toolbar">
                     <strong><x-icon :name="$group['icon']" class="icon" /> {{ $group['title'] }}</strong>
-                    <span class="small muted">{{ $group['logs']->count() }} {{ str('change')->plural($group['logs']->count()) }} · last {{ $group['logs']->first()->created_at->appDateTime() }}</span>
+                    <span class="small muted">{{ $group['logs']->count() }} {{ str('change')->plural($group['logs']->count()) }} · Last {{ $group['logs']->first()->created_at->appDateTime() }}</span>
                 </div>
                 <div class="table-scroll">
                     <table class="table">

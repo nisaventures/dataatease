@@ -26,7 +26,7 @@ class DefaultFormTemplateSeeder extends Seeder
         }
 
         $pages = [
-            ['welcome', 'content', 'Welcome', 'You have been asked to complete a background screening for {company}. It takes about 10 minutes. Your answers are saved as you go.', null, null, [], false],
+            ['welcome', 'content', 'Welcome', 'You have been asked to complete an Employment Screening for {company}. It takes about 10 minutes. Your answers are saved as you go.', null, null, [], false],
             ['personal_details', 'section', 'Personal details', null, 'identity', null, [], false],
             ['current_address', 'section', 'Current address', null, 'address', null, [], false],
             ['fcra_disclosure', 'consent', 'Disclosure', null, null, 'fcra_disclosure', [], false],

@@ -21,7 +21,7 @@
     {{-- Footer --}}
     <x-slot:footer>
         <x-mail::footer>
-            © {{ date('Y') }} Data@Ease · Employment background screening
+            © {{ date('Y') }} Data At Ease · Employment Screening Services
         </x-mail::footer>
     </x-slot:footer>
 </x-mail::layout>

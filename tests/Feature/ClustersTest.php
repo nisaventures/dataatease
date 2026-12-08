@@ -111,7 +111,7 @@ class ClustersTest extends TestCase
         $this->assertSame($byCluster->searches()->pluck('product_id')->sort()->values()->all(), $alaCarte->searches()->pluck('product_id')->sort()->values()->all());
 
         $render = fn (Order $o) => view('reports.full', ['order' => $o->fresh(), 'searches' => $o->searches()->with(['product.resultFields', 'results.entry'])->get(),
-            'title' => 'Background screening report', 'rightsPages' => [], 'reports' => app(Reports::class), 'generatedAt' => now()])->render();
+            'title' => 'Employment Screening Report', 'rightsPages' => [], 'reports' => app(Reports::class), 'generatedAt' => now()])->render();
         $this->assertStringContainsString('Standard Package 1', $render($byCluster));
         $this->assertStringNotContainsString('Standard Package 1', $render($alaCarte));
         $this->get("/portal/orders/{$byCluster->uuid}")->assertSee('cluster Standard Package 1');

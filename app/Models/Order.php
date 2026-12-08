@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * One background check for one applicant.
+ * One Employment Screening order for one applicant.
  * invited → requested (applicant/client submitted) → ongoing (Super Admin only) → completed.
  */
 class Order extends Model

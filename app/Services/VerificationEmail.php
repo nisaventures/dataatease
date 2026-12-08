@@ -43,7 +43,10 @@ class VerificationEmail
     public function render(VerificationTemplate $template, Order $order, ApplicantEntry $entry, StaffUser $staff): array
     {
         $values = $this->values($order, $entry, $staff);
-        $fill = fn (string $text) => preg_replace_callback('/\{([a-z0-9_]+)\}/', fn ($m) => array_key_exists($m[1], $values) ? $values[$m[1]] : $m[0], $text);
+        // A value ending in a period ("Inc.") does not get a second one before a full stop.
+        $fill = fn (string $text) => preg_replace_callback('/\{([a-z0-9_]+)\}(\.?)/', fn ($m) => array_key_exists($m[1], $values)
+            ? $values[$m[1]].($m[2] !== '' && ! str_ends_with((string) $values[$m[1]], '.') ? '.' : '')
+            : $m[0], $text);
 
         return ['subject' => $fill($template->subject), 'body' => $fill($template->body)];
     }

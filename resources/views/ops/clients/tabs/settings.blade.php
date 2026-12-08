@@ -1,7 +1,7 @@
 @php
     $notifications = [
         'notify_search_completed' => ['Search completed', 'Notify the client by email each time a search is completed.'],
-        'notify_order_completed' => ['Order completed', 'Notify the client by email when the complete background report is available.'],
+        'notify_order_completed' => ['Order completed', 'Notify the client by email when the complete Employment Screening report is available.'],
         'notify_report_reopened' => ['Report reopened', 'Notify the client by email when Data At Ease reopens a completed search or order.'],
     ];
 @endphp

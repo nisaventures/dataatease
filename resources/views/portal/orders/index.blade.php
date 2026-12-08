@@ -2,7 +2,7 @@
     <div class="page-header">
         <div>
             <h1>Orders</h1>
-            <p>Every background check your company has placed.</p>
+            <p>Every Employment Screening order your company has placed.</p>
         </div>
         <div class="page-actions">
             <a href="{{ route('portal.orders.export', request()->query()) }}" class="btn"><x-icon name="download" /> Export CSV</a>

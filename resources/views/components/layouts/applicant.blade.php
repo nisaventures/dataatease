@@ -8,14 +8,14 @@
 @if ($ctx && ! $ctx->isApplicant())
     <div class="preview-banner" role="status">
         <x-icon name="user" class="icon" />
-        <span>{{ $ctx->role === 'staff' ? 'Data At Ease staff: completing' : 'You are completing' }} this form on behalf of <strong>{{ $ctx->order->applicant->fullName() }}</strong> · order {{ $ctx->order->reference }}</span>
+        <span>{{ $ctx->role === 'staff' ? 'Data At Ease staff: completing' : 'You are completing' }} this form on behalf of <strong>{{ $ctx->order->applicant->fullName() }}</strong> · Order {{ $ctx->order->reference }}</span>
         <a href="{{ $ctx->orderUrl() }}">Back to the {{ $ctx->role === 'staff' ? 'case' : 'order' }}</a>
     </div>
 @endif
 <a class="skip-link" href="#main">Skip to content</a>
 <div class="applicant-shell">
     <header class="applicant-header">
-        <x-brand :sub="$company ? 'Background check for '.$company : 'Secure background check form'" />
+        <x-brand :sub="$company ? 'Employment Screening for '.$company : 'Secure Employment Screening form'" />
         <div class="row">
             <span class="badge badge-accent no-dot"><x-icon name="lock" class="icon" /> Secure</span>
             @include('partials.theme-switch')
@@ -28,7 +28,7 @@
         {{ $slot }}
     </main>
     <footer class="applicant-footer">
-        Your information is encrypted and used only for this background check.<br>
+        Your information is encrypted and used only for this Employment Screening.<br>
         Need help? Contact us at assistance@dataatease.com.
     </footer>
 </div>

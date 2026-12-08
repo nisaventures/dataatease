@@ -5,8 +5,8 @@
             <div class="breadcrumbs"><a href="{{ route('ops.billing.invoices') }}">Invoices</a> <span>/</span> <span>{{ $invoice->label() }}</span></div>
             <h1>{{ $invoice->label() }}</h1>
             <p class="row"><x-invoice-status :invoice="$invoice" /> <a href="{{ route('ops.clients.show', $invoice->company) }}">{{ $invoice->company->name }}</a>
-                @if ($invoice->creditFor) · credit for <a href="{{ route('ops.billing.invoice', $invoice->creditFor) }}">{{ $invoice->creditFor->number }}</a>@endif
-                @if ($invoice->period_start) · period {{ $invoice->period_start->appDate() }} – {{ $invoice->period_end?->appDate() }}@endif</p>
+                @if ($invoice->creditFor) · Credit for <a href="{{ route('ops.billing.invoice', $invoice->creditFor) }}">{{ $invoice->creditFor->number }}</a>@endif
+                @if ($invoice->period_start) · Period {{ $invoice->period_start->appDate() }} – {{ $invoice->period_end?->appDate() }}@endif</p>
         </div>
         <div class="page-actions">
             <a href="{{ route('ops.billing.invoice.pdf', $invoice) }}" class="btn"><x-icon name="download" /> PDF{{ $invoice->isDraft() ? ' preview' : '' }}</a>
@@ -91,7 +91,7 @@
                                 <li class="muted">No payments yet.</li>
                             @endforelse
                             @foreach ($invoice->creditNotes->where('status', '!=', 'draft') as $cn)
-                                <li><span><strong>{{ Money::format($cn->total) }}</strong> · credit memo <a href="{{ route('ops.billing.invoice', $cn) }}">{{ $cn->number }}</a></span></li>
+                                <li><span><strong>{{ Money::format($cn->total) }}</strong> · Credit memo <a href="{{ route('ops.billing.invoice', $cn) }}">{{ $cn->number }}</a></span></li>
                             @endforeach
                         </ul>
                         @if ($manage && in_array($invoice->status, ['issued', 'partially_paid'], true))

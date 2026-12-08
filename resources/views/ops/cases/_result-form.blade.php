@@ -16,7 +16,7 @@
                 @switch($field->type)
                     @case('yes_no')
                         <fieldset class="field {{ $err ? 'has-error' : '' }}">
-                            <legend class="label">{{ $field->label }}@if ($field->is_required)<span class="req" aria-hidden="true">*</span>@endif @if ($field->is_record_flag)<span class="xsmall muted">· record flag</span>@endif</legend>
+                            <legend class="label">{{ $field->label }}@if ($field->is_required)<span class="req" aria-hidden="true">*</span>@endif @if ($field->is_record_flag)<span class="xsmall muted">· Record flag</span>@endif</legend>
                             <div class="row">
                                 <label class="check"><input type="radio" name="fields[{{ $field->key }}]" value="yes" @checked($v === 'yes')> Yes</label>
                                 <label class="check"><input type="radio" name="fields[{{ $field->key }}]" value="no" @checked($v === 'no')> No</label>

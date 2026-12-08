@@ -25,7 +25,7 @@
 @if ($preview)
     <div class="preview-banner" role="status">
         <x-icon name="eye" class="icon" />
-        <span>Read-only preview of the Client Portal for <strong>{{ $preview['company']->name }}</strong> · nothing can be changed here</span>
+        <span>Read-only preview of the Client Portal for <strong>{{ \App\Support\Text::sentenceEnd($preview['company']->name) }}</strong> Nothing can be changed here.</span>
         @if (auth('staff')->user()?->can('clients.sign-in-as'))
             <a href="{{ route('ops.clients.show', [$preview['company'], 'sign-in' => 1]) }}">Sign in as this client to make changes</a>
         @endif
@@ -35,7 +35,7 @@
 @if ($signedInAs)
     <div class="preview-banner impersonation-banner" role="status">
         <x-icon name="user" class="icon" />
-        <span>{{ $signedInAs['staff_name'] }}, you are signed in as <strong>{{ $signedInAs['user_name'] }}</strong> of {{ $signedInAs['company_name'] }}. Changes are recorded under your name. Ends at {{ \App\Support\Impersonation::expiresAt()->format('g:i A') }}.</span>
+        <span>{{ $signedInAs['staff_name'] }}, you are signed in as <strong>{{ $signedInAs['user_name'] }}</strong> of {{ \App\Support\Text::sentenceEnd($signedInAs['company_name']) }} Changes are recorded under your name. Ends at {{ \App\Support\Impersonation::expiresAt()->format('g:i A') }}.</span>
         <form method="POST" action="{{ route('portal.impersonation.end') }}" class="inline-form">@csrf<button type="submit" class="btn btn-sm">Return to Operations Console</button></form>
     </div>
 @endif

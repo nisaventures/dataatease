@@ -206,7 +206,7 @@ class NotificationsTest extends TestCase
         $this->app['auth']->forgetGuards();
         $this->actingAs($this->creator, 'client');
         $this->get('/portal')->assertSee('bell-count', false);
-        $this->get('/portal/notifications')->assertOk()->assertSee('submitted the background check form');
+        $this->get('/portal/notifications')->assertOk()->assertSee('submitted the Employment Screening form');
         $id = $this->creator->notifications()->first()->id;
         $this->get("/portal/notifications/{$id}")->assertRedirect("/portal/orders/{$order->uuid}");
         $this->assertNotNull($this->creator->notifications()->first()->read_at);
