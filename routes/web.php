@@ -248,6 +248,8 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
                 Route::get('/', [Clients\ClientController::class, 'index'])->name('index');
                 Route::get('{company}', [Clients\ClientController::class, 'show'])->whereNumber('company')->name('show');
             });
+            Route::post('{company}/sign-in-as', [Clients\SignInAsController::class, 'storeForCompany'])
+                ->middleware(['permission:clients.sign-in-as,staff', 'throttle:10,1'])->name('sign-in-as');
             Route::get('{company}/view-as', [Clients\ClientPreviewController::class, 'show'])
                 ->middleware('permission:clients.impersonate-view,staff')->name('preview');
             Route::put('{company}/pricing', [Clients\ClientPricingController::class, 'update'])

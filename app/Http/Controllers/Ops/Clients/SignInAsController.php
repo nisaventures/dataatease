@@ -40,6 +40,18 @@ class SignInAsController extends Controller
             ->with('status', "You are signed in as {$user->name}. Everything you do is recorded under your name.");
     }
 
+    /** From the client header ("Sign in as client"): the user is chosen in the form. */
+    public function storeForCompany(Request $request, Company $company): RedirectResponse
+    {
+        $data = $request->validateWithBag('signInAs', [
+            'user_id' => ['required', 'integer'],
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+        ], ['reason.required' => 'Give a reason (at least 5 characters).', 'user_id.required' => 'Choose a user.']);
+        $user = $company->users()->whereKey($data['user_id'])->firstOrFail();
+
+        return $this->store($request->merge(['reason' => $data['reason']]), $company, $user);
+    }
+
     public function end(Request $request): RedirectResponse
     {
         $current = Impersonation::end($request, 'returned');

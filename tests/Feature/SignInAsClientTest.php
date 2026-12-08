@@ -65,6 +65,33 @@ class SignInAsClientTest extends TestCase
         $this->get('/ops')->assertOk();
     }
 
+    public function test_sign_in_from_the_client_header_and_from_the_read_only_preview(): void
+    {
+        $this->signInStaff();
+        $company = $this->client->company_id;
+        $this->get("/ops/clients/{$company}")->assertOk()->assertSee('Sign in as client')->assertSee('Read-only preview');
+        $this->get("/ops/clients/{$company}?sign-in=1")->assertSee('data-open-on-load', false);
+
+        $this->post("/ops/clients/{$company}/sign-in-as", ['user_id' => $this->client->id])->assertSessionHasErrorsIn('signInAs', ['reason']);
+        $other = ClientUser::factory()->create();
+        $this->post("/ops/clients/{$company}/sign-in-as", ['user_id' => $other->id, 'reason' => 'Wrong company'])->assertNotFound();
+
+        $this->post("/ops/clients/{$company}/sign-in-as", ['user_id' => $this->client->id, 'reason' => 'Client called to order'])->assertRedirect('/portal');
+        $this->get('/portal')->assertOk()->assertSee('you are signed in as');
+        $this->assertSame('Client called to order', AuditLog::where('event', 'impersonation_started')->value('reason'));
+
+        // The read-only preview points to the same sign-in (checked last: the preview shares view data for the rest of the test).
+        $this->post('/portal/logout');
+        $this->get("/ops/clients/{$company}/view-as")->assertOk()->assertSee('Sign in as this client to make changes');
+    }
+
+    public function test_staff_without_the_permission_keep_the_read_only_view(): void
+    {
+        $this->signInStaff('Operations');
+        $this->get("/ops/clients/{$this->client->company_id}")->assertDontSee('Sign in as client');
+        $this->post("/ops/clients/{$this->client->company_id}/sign-in-as", ['user_id' => $this->client->id, 'reason' => 'Trying it'])->assertForbidden();
+    }
+
     public function test_the_session_ends_after_an_hour(): void
     {
         $this->signInStaff();
