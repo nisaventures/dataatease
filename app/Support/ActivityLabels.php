@@ -10,7 +10,7 @@ final class ActivityLabels
 {
     /** Action groups offered as filters; an event not listed here falls under "Other". */
     public const GROUPS = [
-        'additions' => ['Additions', ['created', 'restored', 'order_placed', 'searches_added', 'user_invited', 'role_created', 'report_uploaded', 'document_uploaded', 'invoice_draft_created', 'credit_note_drafted']],
+        'additions' => ['Additions', ['created', 'restored', 'order_placed', 'searches_added', 'user_invited', 'user_created_with_password', 'role_created', 'report_uploaded', 'document_uploaded', 'invoice_draft_created', 'credit_note_drafted']],
         'edits' => ['Edits', ['updated', 'applicant_information_changed', 'role_changed', 'role_permissions_changed', 'case_assigned', 'form_page_completed']],
         'deletions' => ['Deletions', ['deleted', 'force_deleted', 'search_removed', 'report_upload_removed']],
         'status' => ['Status changes', ['status_changed', 'invoice_issued', 'form_submitted']],
@@ -26,7 +26,7 @@ final class ActivityLabels
         'login_locked_out' => 'Locked out after failed sign-ins', 'national_id_viewed' => 'Viewed full SSN / national ID',
         'two_factor_enabled' => 'Two-step login set up', 'two_factor_failed' => 'Two-step code rejected', 'two_factor_reset' => 'Two-step login reset',
         'client_portal_previewed' => 'Viewed portal as client', 'database_updated' => 'Database updated',
-        'verification_email_sent' => 'Verification email sent', 'password_set_by_staff' => 'Password set by Data At Ease', 'legacy_test_run' => 'Data migration test run', 'legacy_import' => 'Data imported from previous system', 'legacy_import_rolled_back' => 'Data import rolled back',
+        'verification_email_sent' => 'Verification email sent', 'password_set_by_staff' => 'Password set by Data At Ease', 'user_created_with_password' => 'User added with a password set by Data At Ease', 'legacy_test_run' => 'Data migration test run', 'legacy_import' => 'Data imported from previous system', 'legacy_import_rolled_back' => 'Data import rolled back',
     ];
 
     private const RECORD_NAMES = [

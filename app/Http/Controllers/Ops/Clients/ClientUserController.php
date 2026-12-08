@@ -24,20 +24,34 @@ class ClientUserController extends Controller
             'email' => ['required', 'email', 'max:255', Rule::unique('client_users', 'email')],
             'phone' => ['nullable', 'string', 'max:40'],
             'role' => ['required', Rule::in(array_keys(config('roles.client.roles')))],
+            'password_setup' => ['nullable', Rule::in(['invite', 'manual'])],
+            'initial_password' => ['nullable', 'string', PasswordRule::defaults()],
         ]);
+        $manual = ($data['password_setup'] ?? 'invite') === 'manual';
 
         if (! $company->hasRoomForUser()) {
             return back()->withErrors(['email' => "{$company->name} already has {$company->max_users} active users, the limit set in Settings."])->withInput();
         }
 
+        $password = $manual ? (($data['initial_password'] ?? '') !== '' ? $data['initial_password'] : self::generatePassword()) : null;
         $user = $company->users()->create([
             'name' => $data['name'],
             'email' => mb_strtolower($data['email']),
             'phone' => $data['phone'] ?? null,
-            'password' => Str::password(40), // unusable until the user sets their own
+            'password' => $password ?? Str::password(40), // with an invitation: unusable until the user sets their own
             'is_active' => true,
         ]);
         $user->assignRole($data['role']);
+
+        if ($manual) {
+            // The password is shown once to the staff member; it never reaches the audit history or an email.
+            $user->forceFill(['password_changed_at' => now()])->save();
+            Audit::event('user_created_with_password', $user, ['role' => $data['role']]);
+
+            return to_route('ops.clients.show', [$company, 'tab' => 'users'])
+                ->with('status', "{$user->name} was added. No email was sent.")
+                ->with('new_password', ['user' => $user->name, 'email' => $user->email, 'password' => $password]);
+        }
 
         Audit::event('user_invited', $user, ['role' => $data['role']]);
         $result = app(AccountInvitations::class)->invite($user, $request->user('staff'));

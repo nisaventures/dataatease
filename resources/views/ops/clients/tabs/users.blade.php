@@ -32,7 +32,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="6"><div class="empty"><x-icon name="users" /><p>No users yet. Invite the first one below.</p></div></td></tr>
+                    <tr><td colspan="6"><div class="empty"><x-icon name="users" /><p>No users yet. Add the first one below.</p></div></td></tr>
                 @endforelse
                 </tbody>
             </table>
@@ -40,10 +40,11 @@
     </div>
 
     @can('clients.manage')
+        @php $setup = old('password_setup', 'invite'); @endphp
         <form method="POST" action="{{ route('ops.clients.users.store', $company) }}" class="card">
             @csrf
-            <div class="card-header"><h3>Invite a user</h3></div>
-            <div class="card-body">
+            <div class="card-header"><h3>Add a user</h3></div>
+            <div class="card-body stack">
                 @if ($activeCount >= $company->max_users)
                     <div class="alert alert-warning"><x-icon name="alert" /><span>This client is at its limit of {{ $company->max_users }} active users. Raise the limit in Settings or deactivate a user first.</span></div>
                 @endif
@@ -57,9 +58,19 @@
                         @endforeach
                     </x-field>
                 </div>
-                <p class="small muted mb-0">The user receives an email with a link to choose their own password. Data At Ease staff never see client passwords.</p>
+                <fieldset class="stack">
+                    <legend class="label">Password</legend>
+                    <label class="choice"><input type="radio" name="password_setup" value="invite" @checked($setup === 'invite')>
+                        <span><strong>Email an invitation to set a password</strong><span class="small muted">Recommended. The user receives a link and chooses their own password.</span></span></label>
+                    <label class="choice"><input type="radio" name="password_setup" value="manual" @checked($setup === 'manual')>
+                        <span><strong>Set the password now</strong><span class="small muted">No email is sent. You see the password once after saving and share it with the user yourself.</span></span></label>
+                    <div data-show-when="password_setup|=|manual">
+                        <x-field name="initial_password" label="Password" type="password" autocomplete="new-password"
+                                 hint="Leave empty to generate a strong password. At least 12 characters, including uppercase and lowercase letters, a number, and a symbol." />
+                    </div>
+                </fieldset>
             </div>
-            <div class="card-footer text-right"><button type="submit" class="btn btn-primary"><x-icon name="mail" /> Send invitation</button></div>
+            <div class="card-footer text-right"><button type="submit" class="btn btn-primary"><x-icon name="plus" /> Add user</button></div>
         </form>
 
         @foreach ($users as $user)
