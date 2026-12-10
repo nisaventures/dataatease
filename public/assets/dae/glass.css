@@ -988,8 +988,14 @@ tr.is-kbd-current td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 .card-header { flex-wrap: wrap; row-gap: 4px; } .card-header > h3 { flex: none; }
 @media (min-width: 641px) {
   .table-toolbar > .row:not(.bulk-actions) { flex: 1 1 auto; }
-  .table-toolbar > .row:not(.bulk-actions):has(> .search-box) { flex-wrap: nowrap; }
+  .table-toolbar > .row:not(.bulk-actions):has(> .search-box) { flex-wrap: wrap; }
+  .table-toolbar > .row:not(.bulk-actions) > .search-box { flex: 1 1 280px; max-width: 420px; }
+  .table-toolbar > .row:not(.bulk-actions) > .select { flex: none; }
 }
+/* Bulk actions always sit on their own line under the filters, so the two
+   groups can never overlap, whatever width the browser gives native selects. */
+.table-toolbar > .bulk-actions { flex: 1 0 100%; padding-top: 12px; border-top: 1px dashed var(--line); }
+.table-toolbar > .bulk-actions [data-selected-count] { margin-right: 4px; white-space: nowrap; }
 
 /* Lists and tables placed straight under a card header get breathing room and a divider */
 .card-header + .page-list, .card-header + ul, .card-header + .table-scroll, .card-header + .table-wrap, .card-header + table { margin-top: 16px; border-top: 1px solid var(--line); }
@@ -1019,3 +1025,4 @@ tr.is-kbd-current td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 /* Printed forms: a real tick box the applicant marks by hand */
 .print-check { display: flex; gap: 10px; align-items: flex-start; margin: 14px 0 0; }
 .print-box { flex: none; width: 15px; height: 15px; border: 1.5px solid #111; border-radius: 2px; margin-top: 3px; }
+code { overflow-wrap: anywhere; }
