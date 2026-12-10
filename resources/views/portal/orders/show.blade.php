@@ -9,7 +9,7 @@
         <div>
             <div class="breadcrumbs"><a href="{{ route('portal.orders.index') }}">Orders</a> <span>/</span> <span>{{ $order->reference }}</span></div>
             <h1>{{ $applicant->fullName() }}</h1>
-            <p><x-status-badge :status="$order->status" /> · {{ $order->reference }}@if ($order->client_reference) · your ref. {{ $order->client_reference }}@endif @if ($order->bundle_id && $order->bundle) · cluster {{ $order->bundle->name }}@endif · ordered {{ $order->created_at->appDate() }}</p>
+            <p><x-status-badge :status="$order->status" /> · {{ $order->reference }}@if ($order->client_reference) · Your ref. {{ $order->client_reference }}@endif @if ($order->bundle_id && $order->bundle) · Cluster {{ $order->bundle->name }}@endif · Ordered {{ $order->created_at->appDate() }}</p>
         </div>
         @if ($order->status === 'completed' && auth('client')->user()->can('reports.download'))
             <div class="page-actions">
@@ -63,7 +63,7 @@
                                 @if ($outcome)
                                     <div class="small">
                                         <span class="{{ $outcome['flag'] ? 'flag' : 'muted' }}">@if ($outcome['flag'])<x-icon name="flag" class="icon" /> @endif{{ $outcome['label'] }}</span>
-                                        · completed {{ $search->completed_at?->appDate() }}
+                                        · Completed {{ $search->completed_at?->appDate() }}
                                     </div>
                                     <details class="mt-1"><summary class="small">View findings</summary>
                                         @foreach ($search->results->where('state', 'final') as $result)

@@ -14,7 +14,7 @@
 <body>
 <div class="brand">DATA<span>@</span>EASE</div>
 <h1>Statement of account</h1>
-<div class="muted">{{ $company->legal_name ?: $company->name }} · issued {{ $generatedAt->appDate() }} · last 12 months</div>
+<div class="muted">{{ $company->legal_name ?: $company->name }} · Issued {{ $generatedAt->appDate() }} · Last 12 months</div>
 <table>
     <thead><tr><th>Date</th><th>Document</th><th>Due</th><th class="r">Amount</th><th class="r">Paid</th><th class="r">Balance</th></tr></thead>
     <tbody>

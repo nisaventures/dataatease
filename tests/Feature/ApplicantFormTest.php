@@ -194,6 +194,10 @@ class ApplicantFormTest extends TestCase
 
         // The e-signature page is replaced by the signed release upload.
         $this->get("{$base}/authorization")->assertNotFound();
+        $this->get("{$base}/signed_release")->assertOk()->assertSeeHtmlInOrder([
+            '<p>Because you are completing this form for the applicant, Data At Ease requires an Employment Screening authorization signed by the applicant.</p>',
+            '<p>Please upload a scan or photo of the signed form.', 'Print a blank authorization for the applicant to sign</a>.</p>',
+        ]);
         $this->post("{$base}/signed_release", ['confirm' => 1])->assertSessionHasErrors('file');
         $this->post("{$base}/signed_release/documents", ['category' => 'signed_release', 'file' => UploadedFile::fake()->create('release.pdf', 200, 'application/pdf')])->assertSessionHasNoErrors();
         $this->post("{$base}/signed_release")->assertSessionHasErrors('confirm');

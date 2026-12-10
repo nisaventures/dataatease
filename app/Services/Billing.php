@@ -15,6 +15,7 @@ use App\Support\Money;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
@@ -315,7 +316,7 @@ class Billing
             throw new RuntimeException('This search is already on an invoice. Change the draft line, or use a credit memo.');
         }
         Audit::withReason($reason, fn () => $search->update(['quantity' => $quantity, 'unit_price' => $unitPrice]));
-        $search->log('fee', $staff, 'Billing: '.$quantity.' × '.Money::format($unitPrice).' · '.$reason);
+        $search->log('fee', $staff, 'Billing: '.$quantity.' × '.Money::format($unitPrice).' · '.Str::ucfirst($reason));
     }
 
     // ------------------------------------------------------------------ balances

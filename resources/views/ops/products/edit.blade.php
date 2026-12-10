@@ -3,7 +3,7 @@
         <div>
             <div class="breadcrumbs"><a href="{{ route('ops.products.index') }}">Products</a> <span>/</span> <span>{{ $product->name }}</span></div>
             <h1>{{ $product->name }}</h1>
-            <p><x-product-status :status="$product->status" /> · {{ $product->categoryLabel() }} · <span class="small">{{ $product->code }}</span></p>
+            <p><x-product-status :status="$product->status" /> · {{ $product->categoryLabel() }} · Code <code class="small">{{ $product->code }}</code></p>
         </div>
         <div class="page-actions">
             @if ($product->status === 'active')

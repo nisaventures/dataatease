@@ -39,10 +39,10 @@
             @endif
         </section>
         <section class="card">
-            <div class="card-header"><h3>Workload</h3><span class="small muted">Open searches · Completed this week</span></div>
+            <div class="card-header"><h3>Workload</h3><span class="small muted">Searches per person</span></div>
             <div class="card-body">
                 @forelse ($workload as $row)
-                    <div class="row-between small mb-2"><span>{{ $row['staff']->name }}</span><span class="num"><strong>{{ $row['open'] }}</strong> open · {{ $row['completed_week'] }} done</span></div>
+                    <div class="row-between small mb-2"><span>{{ $row['staff']->name }}</span><span class="num">Open <strong>{{ $row['open'] }}</strong> · Completed this week <strong>{{ $row['completed_week'] }}</strong></span></div>
                 @empty
                     <p class="muted mb-0">No searches assigned yet.</p>
                 @endforelse
@@ -70,7 +70,7 @@
                                     <span class="xsmall muted">{{ $log->actor_name ?? 'System' }} · {{ $log->created_at->format('g:i A') }}@if ($log->reason) · {{ \Illuminate\Support\Str::limit($log->reason, 60) }}@endif</span>
                                 </li>
                             @endforeach
-                            @if ($group['more'])<li class="xsmall muted activity-more">+ {{ $group['more'] }} more @if ($group['order'])· <a href="{{ route('ops.cases.show', [$group['order'], 'tab' => 'history']) }}">see the case history</a>@endif</li>@endif
+                            @if ($group['more'])<li class="xsmall muted activity-more">+ {{ $group['more'] }} more @if ($group['order'])· <a href="{{ route('ops.cases.show', [$group['order'], 'tab' => 'history']) }}">See the case history</a>@endif</li>@endif
                         </ul>
                     </div>
                 @empty

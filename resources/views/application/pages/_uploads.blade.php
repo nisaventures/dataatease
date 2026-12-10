@@ -11,7 +11,7 @@
         <li class="entry entry-empty"><span class="muted">No files uploaded yet.</span></li>
     @endforelse
 </ul>
-<form method="POST" action="{{ $ctx->route('documents.store', ['page' => $page->key]) }}" enctype="multipart/form-data" class="card mt-2">
+<form method="POST" action="{{ $ctx->route('documents.store', ['page' => $page->key]) }}" enctype="multipart/form-data" class="card upload-card mt-2">
     @csrf
     <div class="card-body">
         <div class="form-grid">
@@ -24,7 +24,9 @@
             @else
                 <input type="hidden" name="category" value="{{ array_key_first($categories) }}">
             @endif
-            <x-field name="file" label="File" type="file" required accept=".jpg,.jpeg,.png,.pdf,.heic,.webp,image/*,application/pdf" hint="Photo or PDF, up to 10 MB" />
+            <div class="{{ count($categories) > 1 ? '' : 'span-full' }}">
+                <x-field name="file" label="File" type="file" required accept=".jpg,.jpeg,.png,.pdf,.heic,.webp,image/*,application/pdf" hint="Photo or PDF, up to 10 MB" />
+            </div>
         </div>
     </div>
     <div class="card-footer text-right"><button type="submit" class="btn"><x-icon name="upload" /> Upload</button></div>

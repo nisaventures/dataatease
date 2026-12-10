@@ -34,14 +34,16 @@
                                     {{ $page->typeLabel() }}
                                     @if ($page->section_key) · {{ config("screening.sections.{$page->section_key}.label") }}@endif
                                     @if ($page->consentDocument) · {{ $page->consentDocument->title }}@endif
-                                    @if ($page->applicant_only) · <strong>applicant only</strong>@endif
-                                    @if (! empty($page->settings['show_for_states'])) · only for {{ implode(', ', $page->settings['show_for_states']) }}@endif
+                                    @if ($page->applicant_only) · <strong>Applicant only</strong>@endif
+                                    @if (! empty($page->settings['show_for_states'])) · Only for {{ implode(', ', $page->settings['show_for_states']) }}@endif
                                 </div>
                             </div>
-                            <form method="POST" action="{{ route('ops.forms.pages.move', [$template, $page]) }}" class="inline-form" data-no-loading>@csrf<input type="hidden" name="direction" value="up"><button type="submit" class="btn btn-sm btn-ghost btn-icon" aria-label="Move {{ $page->title }} up" @disabled($loop->first)><x-icon name="arrow-up" /></button></form>
-                            <form method="POST" action="{{ route('ops.forms.pages.move', [$template, $page]) }}" class="inline-form" data-no-loading>@csrf<input type="hidden" name="direction" value="down"><button type="submit" class="btn btn-sm btn-ghost btn-icon" aria-label="Move {{ $page->title }} down" @disabled($loop->last)><x-icon name="arrow-down" /></button></form>
-                            <button type="button" class="btn btn-sm btn-ghost btn-icon" data-modal-open="page-{{ $page->id }}" aria-label="Edit {{ $page->title }}"><x-icon name="pencil" /></button>
-                            <form method="POST" action="{{ route('ops.forms.pages.destroy', [$template, $page]) }}" class="inline-form" data-confirm="Remove the page “{{ $page->title }}” from the draft?">@csrf @method('DELETE')<button type="submit" class="btn btn-sm btn-ghost btn-icon" aria-label="Remove {{ $page->title }}"><x-icon name="trash" /></button></form>
+                            <div class="page-list-actions">
+                                <form method="POST" action="{{ route('ops.forms.pages.move', [$template, $page]) }}" class="inline-form" data-no-loading>@csrf<input type="hidden" name="direction" value="up"><button type="submit" class="btn btn-sm btn-ghost btn-icon" aria-label="Move {{ $page->title }} up" @disabled($loop->first)><x-icon name="arrow-up" /></button></form>
+                                <form method="POST" action="{{ route('ops.forms.pages.move', [$template, $page]) }}" class="inline-form" data-no-loading>@csrf<input type="hidden" name="direction" value="down"><button type="submit" class="btn btn-sm btn-ghost btn-icon" aria-label="Move {{ $page->title }} down" @disabled($loop->last)><x-icon name="arrow-down" /></button></form>
+                                <button type="button" class="btn btn-sm btn-ghost btn-icon" data-modal-open="page-{{ $page->id }}" aria-label="Edit {{ $page->title }}"><x-icon name="pencil" /></button>
+                                <form method="POST" action="{{ route('ops.forms.pages.destroy', [$template, $page]) }}" class="inline-form" data-confirm="Remove the page “{{ $page->title }}” from the draft?">@csrf @method('DELETE')<button type="submit" class="btn btn-sm btn-ghost btn-icon" aria-label="Remove {{ $page->title }}"><x-icon name="trash" /></button></form>
+                            </div>
                         </li>
                     @empty
                         <li><div class="empty w-full"><x-icon name="form" /><p>No pages yet. Add the first one.</p></div></li>

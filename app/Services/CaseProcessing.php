@@ -13,6 +13,7 @@ use App\Support\Audit;
 use App\Support\DateFormat;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
@@ -192,7 +193,7 @@ class CaseProcessing
     public function saveFee(OrderSearch $search, ?string $amount, ?string $note, StaffUser $staff): void
     {
         $search->update(['third_party_fee' => $amount === null || $amount === '' ? null : $amount, 'third_party_note' => $note ?: null]);
-        $search->log('fee', $staff, ($amount !== null && $amount !== '' ? '$'.number_format((float) $amount, 2) : 'cleared').($note ? ' · '.$note : ''));
+        $search->log('fee', $staff, ($amount !== null && $amount !== '' ? '$'.number_format((float) $amount, 2) : 'Cleared').($note ? ' · '.Str::ucfirst($note) : ''));
     }
 
     // ------------------------------------------------------------------ rules

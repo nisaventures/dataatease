@@ -19,7 +19,7 @@
         <section class="card mb-2" id="template-{{ $t->id }}">
             <div class="card-header row-between">
                 <div><h3>{{ $t->name }} @unless ($t->is_active)<span class="badge">Not in use</span>@endunless</h3>
-                    <span class="small muted">{{ $t->section ? \App\Models\VerificationTemplate::SECTIONS[$t->section] : 'Any entry' }} · {{ $t->subject }}@if ($t->usesFullSsn()) · <span class="text-danger">includes the full SSN</span>@endif</span></div>
+                    <span class="small muted">{{ $t->section ? \App\Models\VerificationTemplate::SECTIONS[$t->section] : 'Any entry' }} · {{ $t->subject }}@if ($t->usesFullSsn()) · <span class="text-danger">Includes the full SSN</span>@endif</span></div>
             </div>
             <div class="card-body">
                 <details @if ($errors->getBag('template'.$t->id)->any()) open @endif>

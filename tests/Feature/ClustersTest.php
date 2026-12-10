@@ -114,7 +114,7 @@ class ClustersTest extends TestCase
             'title' => 'Employment Screening Report', 'rightsPages' => [], 'reports' => app(Reports::class), 'generatedAt' => now()])->render();
         $this->assertStringContainsString('Standard Package 1', $render($byCluster));
         $this->assertStringNotContainsString('Standard Package 1', $render($alaCarte));
-        $this->get("/portal/orders/{$byCluster->uuid}")->assertSee('cluster Standard Package 1');
+        $this->get("/portal/orders/{$byCluster->uuid}")->assertSee('Cluster Standard Package 1');
         $this->get("/portal/orders/{$alaCarte->uuid}")->assertDontSee('Standard Package 1');
 
         // Still shown after the cluster is deleted.

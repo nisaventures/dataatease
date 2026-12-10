@@ -34,7 +34,7 @@
                 <p class="small muted">You are completing this form on the applicant's behalf. The applicant's handwritten signature must appear on the signed release that you upload.</p>
             @endif
             <label class="check"><input type="checkbox" name="acknowledge" value="1" required> I agree that my typed name and the signature I drew above are my electronic signature and have the same effect as signing by hand.</label>
-            <p class="xsmall muted mb-0">Signed {{ now()->appDate() }} · your IP address and browser are recorded with your signature.</p>
+            <p class="xsmall muted mb-0">Signed {{ now()->appDate() }} · Your IP address and browser are recorded with your signature.</p>
         </div>
     @endif
     @include('application._nav', ['label' => $signed ? 'Continue' : 'Sign and continue'])

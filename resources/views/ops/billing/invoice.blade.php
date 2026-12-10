@@ -32,7 +32,7 @@
                         <tbody>
                         @forelse ($invoice->lines as $line)
                             <tr>
-                                <td>{{ $line->description }}@if ($line->is_rebill) <span class="badge badge-ongoing no-dot">Re-check</span>@endif<span class="cell-sub">{{ ucfirst($line->kind) }}@if ($line->search && $line->order) · <a href="{{ route('ops.cases.search', [$line->order, $line->search->id]) }}">open search</a>@endif</span></td>
+                                <td>{{ $line->description }}@if ($line->is_rebill) <span class="badge badge-ongoing no-dot">Re-check</span>@endif<span class="cell-sub">{{ ucfirst($line->kind) }}@if ($line->search && $line->order) · <a href="{{ route('ops.cases.search', [$line->order, $line->search->id]) }}">Open search</a>@endif</span></td>
                                 <td class="text-right num">{{ rtrim(rtrim($line->quantity, '0'), '.') }}</td>
                                 <td class="text-right num">{{ Money::format($line->unit_price) }}</td>
                                 <td class="text-right num">{{ Money::format($line->amount) }}</td>
@@ -86,7 +86,7 @@
                     <div class="card-body">
                         <ul class="attribution">
                             @forelse ($invoice->payments as $p)
-                                <li><span><strong>{{ Money::format($p->amount) }}</strong> · {{ \App\Models\Payment::METHODS[$p->method] ?? $p->method }}@if ($p->reference) · {{ $p->reference }}@endif</span><span class="xsmall muted">{{ $p->paid_on->appDate() }} · recorded by {{ $p->recorder?->name }}</span></li>
+                                <li><span><strong>{{ Money::format($p->amount) }}</strong> · {{ \App\Models\Payment::METHODS[$p->method] ?? $p->method }}@if ($p->reference) · {{ $p->reference }}@endif</span><span class="xsmall muted">{{ $p->paid_on->appDate() }} · Recorded by {{ $p->recorder?->name }}</span></li>
                             @empty
                                 <li class="muted">No payments yet.</li>
                             @endforelse

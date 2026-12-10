@@ -112,7 +112,7 @@
                             @foreach ($group['lines'] as $line)
                                 <li><span class="small"><strong>{{ $line['title'] }}</strong>@if ($line['detail']) · {{ $line['detail'] }}@endif</span><span class="xsmall muted">{{ $line['at']->appDateTime() }}</span></li>
                             @endforeach
-                            @if ($group['more'] && empty($portalPreview))<li class="xsmall activity-more"><a href="{{ route('portal.orders.show', $group['order']) }}#history">+ {{ $group['more'] }} earlier · full history</a></li>@endif
+                            @if ($group['more'] && empty($portalPreview))<li class="xsmall activity-more"><a href="{{ route('portal.orders.show', $group['order']) }}#history">+ {{ $group['more'] }} earlier · Full history</a></li>@endif
                         </ul>
                     </div>
                 @empty

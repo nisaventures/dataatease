@@ -43,7 +43,7 @@ class FormBuilderTest extends TestCase
         $form = $this->usForm();
         $this->get('/ops/forms')->assertOk()->assertSee('United States');
         $this->get("/ops/forms/{$form->id}")->assertOk();
-        $this->get("/ops/forms/{$form->id}/versions/{$form->versions()->first()->id}")->assertOk()->assertSee('consent version v1');
+        $this->get("/ops/forms/{$form->id}/versions/{$form->versions()->first()->id}")->assertOk()->assertSee('Consent version v1');
         $this->get('/ops/consents')->assertOk();
     }
 

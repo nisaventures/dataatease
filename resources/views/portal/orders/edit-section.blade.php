@@ -3,7 +3,7 @@
         <div>
             <div class="breadcrumbs"><a href="{{ route('portal.orders.index') }}">Orders</a> <span>/</span> <a href="{{ route('portal.orders.show', $order) }}">{{ $order->reference }}</a> <span>/</span> <span>{{ $schema->label() }}</span></div>
             <h1>{{ $schema->label() }}</h1>
-            <p>{{ $order->applicant->fullName() }} · changes are allowed while the order is Requested. The applicant's original answers are kept.</p>
+            <p>{{ $order->applicant->fullName() }} · Changes are allowed while the order is Requested. The applicant's original answers are kept.</p>
         </div>
     </div>
 

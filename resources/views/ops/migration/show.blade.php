@@ -62,7 +62,7 @@
     <div class="table-wrap mb-2" id="problems">
         <div class="table-toolbar">
             <strong>Problems</strong>
-            <span class="small muted">@if ($entity){{ LegacyImporter::ENTITIES[$entity] ?? $entity }} only · <a href="{{ route('ops.migration.show', $run) }}#problems">show all</a>@else Rows that could not be imported as they were @endif</span>
+            <span class="small muted">@if ($entity){{ LegacyImporter::ENTITIES[$entity] ?? $entity }} only · <a href="{{ route('ops.migration.show', $run) }}#problems">Show all</a>@else Rows that could not be imported as they were @endif</span>
         </div>
         <div class="table-scroll">
             <table class="table">

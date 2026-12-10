@@ -3,7 +3,7 @@
 <form method="POST" action="{{ $ctx->route('page.save', ['page' => $page->key]) }}">
     @csrf
     @if ($signed)
-        <div class="alert alert-success mt-2"><x-icon name="check-circle" /><span>Accepted on {{ $signed->signed_at->appDateTime() }}@if ($signed->copy_requested) · free copy of the report requested @endif.</span></div>
+        <div class="alert alert-success mt-2"><x-icon name="check-circle" /><span>Accepted on {{ $signed->signed_at->appDateTime() }}@if ($signed->copy_requested) · Free copy of the report requested @endif.</span></div>
     @else
         <div class="stack mt-2">
             @if ($showCopyRequest)

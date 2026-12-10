@@ -5,7 +5,7 @@
             <h1>{{ $company->name }}</h1>
             <p>
                 <span class="badge {{ $company->status === 'active' ? 'badge-completed' : ($company->status === 'suspended' ? 'badge-ongoing' : '') }}">{{ ucfirst($company->status) }}</span>
-                · Order IDs <strong>DAE-{{ $company->order_code }}-…</strong> · Client since {{ $company->created_at->format('F Y') }}
+                · Order IDs start with <strong>DAE-{{ $company->order_code }}-</strong> · Client since {{ $company->created_at->format('F Y') }}
             </p>
         </div>
         @can('clients.impersonate-view')
