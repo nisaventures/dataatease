@@ -10,8 +10,10 @@ use App\Services\Application\ApplicationContext;
 use App\Services\Application\ApplicationForm;
 use App\Services\Application\FormPage;
 use App\Services\Notifier;
+use App\Services\Reports;
 use App\Support\Audit;
 use App\Support\DrawnSignature;
+use App\Support\Text;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -84,6 +86,8 @@ class ApplicationController extends Controller
         if (in_array($current->type, ['consent', 'signature'], true)) {
             $data['signed'] = $order->consents()->where('page_key', $current->key)->first();
             $data['showCopyRequest'] = $this->offersCopyRequest($form, $current);
+            $data['copyStates'] = Text::stateList($current->settings['copy_request_states'] ?? []);
+            $data['copyDefault'] = (bool) $request->session()->get('release_copy_requested.'.$order->id, false);
         }
 
         if (in_array($current->type, ['documents', 'release'], true)) {
@@ -126,12 +130,14 @@ class ApplicationController extends Controller
 
     // ------------------------------------------------------------------ consents and signature
 
+    /**
+     * The state notice tells applicants to tick a box to ask for a free copy of
+     * their report, so the box is always there on that page (whatever state the
+     * applicant lives in); the label names the states the right comes from.
+     */
     private function offersCopyRequest(ApplicationForm $form, FormPage $page): bool
     {
-        $states = $page->settings['copy_request_states'] ?? [];
-        $state = $form->applicantState();
-
-        return $states && (! $state || in_array($state, $states, true));
+        return ! empty($page->settings['copy_request_states']);
     }
 
     private function saveConsent(Request $request, ApplicationForm $form, FormPage $page): void
@@ -336,6 +342,70 @@ class ApplicationController extends Controller
             throw ValidationException::withMessages(['file' => 'Upload the authorization signed by the applicant before continuing.']);
         }
         $request->validate(['confirm' => ['accepted']], ['confirm.accepted' => 'Please confirm the applicant signed this authorization.']);
+    }
+
+    /**
+     * The applicant signs the authorization on this screen (with the client or
+     * staff member who is completing the form for them). The signature is
+     * merged into a PDF of the authorization, which is kept as the signed
+     * release, in place of a printed and scanned copy.
+     */
+    public function signRelease(Request $request, string $page, Reports $reports): RedirectResponse
+    {
+        $form = $this->form($request);
+        $current = $this->pageOrFail($form, $page);
+        abort_unless($current->type === 'release' && $form->isReachable($current) && ! $form->context->isApplicant(), 404);
+        $order = $form->order();
+
+        $data = $request->validate([
+            'typed_name' => ['required', 'string', 'max:255'],
+            'witness_confirm' => ['accepted'],
+        ], [
+            'typed_name.required' => 'Ask the applicant to type their full name.',
+            'witness_confirm.accepted' => 'Please confirm the applicant signed personally.',
+        ]);
+
+        $problems = [];
+        $typed = $this->normaliseName($data['typed_name']);
+        if (! in_array($typed, [$this->normaliseName($order->applicant->first_name.' '.$order->applicant->last_name), $this->normaliseName($order->applicant->fullName())], true)) {
+            $problems['typed_name'] = 'The name must match the applicant: '.$order->applicant->first_name.' '.$order->applicant->last_name.'.';
+        }
+        [$png, $problem] = DrawnSignature::decode($request->input('drawn_signature'));
+        if ($problem) {
+            $problems['drawn_signature'] = str_replace('Please sign', 'Ask the applicant to sign', $problem);
+        }
+        if ($problems) {
+            throw ValidationException::withMessages($problems);
+        }
+
+        // The free-copy choice is made on the signed form; carry it to the state notices page.
+        $copyRequested = $request->boolean('copy_requested') && $order->authorizationPages()->contains(fn ($a) => ! empty($a['settings']['copy_request_states']));
+        $request->session()->put('release_copy_requested.'.$order->id, $copyRequested);
+
+        $actor = $form->context->actor;
+        $signature = DrawnSignature::store($order, $png, $form->context->author());
+        $witness = $form->context->role === 'staff'
+            ? ($actor?->name ?? 'a staff member').' of Data At Ease'
+            : ($actor?->name ?? 'a user').' of '.$order->company->name;
+
+        $pdf = $reports->signedReleasePdf($order, [
+            'typedName' => trim(preg_replace('/\s+/', ' ', $data['typed_name'])),
+            'signature' => 'data:image/png;base64,'.base64_encode($png),
+            'signedAt' => now(),
+            'witness' => $witness,
+            'ip' => $request->ip(),
+            'copyRequested' => $copyRequested,
+        ]);
+        $doc = Document::storeContents($order, $pdf, 'Signed authorization - '.$order->applicant->fullName().'.pdf', 'application/pdf', 'signed_release', $form->context->author());
+
+        Audit::event('release_signed_on_screen', $order, ['document' => $doc->uuid, 'signature' => $signature->uuid ?? null, 'by' => $form->context->role]);
+        $form->markComplete($current);
+        Audit::event('form_page_completed', $order, ['page' => $current->key, 'by' => $form->context->role]);
+
+        $next = $form->next($current);
+
+        return redirect($form->context->route('page', ['page' => $next?->key ?? $current->key]))
+            ->with('status', 'Signed authorization created and saved to the order.');
     }
 
     // ------------------------------------------------------------------ submit

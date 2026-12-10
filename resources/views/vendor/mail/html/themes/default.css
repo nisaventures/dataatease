@@ -296,7 +296,8 @@ img {
     word-break: break-all;
 }
 
-/* Data@Ease brand */
+/* Data At Ease brand */
 .header a { color: #1d1d24; font-size: 20px; font-weight: 800; letter-spacing: .5px; text-decoration: none; }
-.header a span { color: #D4418E; }
+.header a .brand-word { color: #1d1d24; }
+.header a .brand-word span { color: #D4418E; }
 .inner-body { border-top: 4px solid #D4418E; }

@@ -53,6 +53,11 @@ class ApplicantFormTest extends TestCase
         if ($mode === 'applicant') {
             Notification::assertSentOnDemand(ApplicantFormInvitation::class, function ($n, $channels, $notifiable) use (&$token) {
                 $token = $n->token;
+                $mail = $n->toMail($notifiable);
+                $this->assertSame($n->order->company->name.': Jamie Rivera – Please complete your Employment Screening form', $mail->subject);
+                $this->assertContains('The form takes about 5 minutes to complete.', $mail->outroLines);
+                $this->assertStringContainsString('If you are not Jamie Rivera, please disregard this email', implode(' ', $mail->outroLines));
+                $this->assertStringContainsString('This email was sent by Data At Ease Employment Screening Services.', (string) $mail->render());
 
                 return array_key_exists('jamie@example.com', $notifiable->routes['mail']);
             });
@@ -177,6 +182,37 @@ class ApplicantFormTest extends TestCase
         $this->get("/apply/{$token}")->assertSee('newer link');
     }
 
+    public function test_applicant_signs_on_screen_and_the_signature_is_merged_into_a_pdf(): void
+    {
+        [$order] = $this->placeOrder($this->products(5), 'client');
+        $this->actingAs($this->client, 'client');
+        $base = "/portal/orders/{$order->uuid}/form";
+
+        $this->post("{$base}/welcome");
+        $this->post("{$base}/personal_details", $this->identity());
+        $this->post("{$base}/current_address", $this->address());
+        $this->post("{$base}/fcra_disclosure", ['acknowledge' => 1]);
+
+        $sign = "{$base}/signed_release/sign-release";
+        $this->post($sign, ['typed_name' => 'Jamie Rivera', 'drawn_signature' => $this->drawnSignature()])->assertSessionHasErrors('witness_confirm');
+        $this->post($sign, ['typed_name' => 'Someone Else', 'witness_confirm' => 1, 'drawn_signature' => $this->drawnSignature()])->assertSessionHasErrors('typed_name');
+        $this->post($sign, ['typed_name' => 'Jamie Rivera', 'witness_confirm' => 1, 'drawn_signature' => $this->drawnSignature(blank: true)])->assertSessionHasErrors('drawn_signature');
+        $this->assertSame(0, $order->documents()->where('category', 'signed_release')->count());
+
+        $this->post($sign, ['typed_name' => ' jamie rivera ', 'witness_confirm' => 1, 'copy_requested' => 1, 'drawn_signature' => $this->drawnSignature()])
+            ->assertRedirect("{$base}/state_notices");
+
+        $doc = $order->documents()->where('category', 'signed_release')->sole();
+        $this->assertSame('application/pdf', $doc->mime);
+        $this->assertSame('Signed authorization - Jamie Rivera.pdf', $doc->original_name);
+        $this->assertStringStartsWith('%PDF', Storage::disk($doc->disk)->get($doc->path));
+        $this->assertDatabaseHas('audit_logs', ['event' => 'release_signed_on_screen', 'auditable_id' => $order->id]);
+
+        // The free-copy choice made while signing is carried to the state notices page.
+        $this->get("{$base}/state_notices")->assertOk()->assertSee('name="copy_requested" value="1" checked', false);
+        $this->get("{$base}/signed_release")->assertOk()->assertSee('Signed authorization - Jamie Rivera.pdf');
+    }
+
     public function test_client_fills_on_behalf_with_a_mandatory_signed_release(): void
     {
         [$order] = $this->placeOrder($this->products(5), 'client');
@@ -196,7 +232,8 @@ class ApplicantFormTest extends TestCase
         $this->get("{$base}/authorization")->assertNotFound();
         $this->get("{$base}/signed_release")->assertOk()->assertSeeHtmlInOrder([
             '<p>Because you are completing this form for the applicant, Data At Ease requires an Employment Screening authorization signed by the applicant.</p>',
-            '<p>Please upload a scan or photo of the signed form.', 'Print a blank authorization for the applicant to sign</a>.</p>',
+            '<p>The applicant can sign on this screen, or you can upload a scan or photo of a signed paper copy.', 'Print a blank authorization for the applicant to sign</a>.</p>',
+            'Sign on this screen', 'Upload a signed copy',
         ]);
         $this->post("{$base}/signed_release", ['confirm' => 1])->assertSessionHasErrors('file');
         $this->post("{$base}/signed_release/documents", ['category' => 'signed_release', 'file' => UploadedFile::fake()->create('release.pdf', 200, 'application/pdf')])->assertSessionHasNoErrors();

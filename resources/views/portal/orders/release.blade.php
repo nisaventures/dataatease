@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="light" data-theme-fixed>
 <head>
     @include('partials.head', ['title' => 'Authorization to sign'])
 </head>
@@ -17,6 +17,9 @@
         <section class="print-section">
             <h2>{{ $page['consent']['title'] }}</h2>
             <div class="print-text">{{ str_replace('{company}', $order->company->name, $page['consent']['body']) }}</div>
+            @if (! empty($page['settings']['copy_request_states']))
+                <p class="print-check"><span class="print-box" aria-hidden="true"></span><span>Please send me a free copy of any consumer report obtained about me. (Available to residents of {{ \App\Support\Text::stateList($page['settings']['copy_request_states']) }}.)</span></p>
+            @endif
         </section>
     @endforeach
 
@@ -25,7 +28,7 @@
         <div><span>Signature</span></div>
         <div><span>Date ({{ \App\Support\DateFormat::placeholder() }})</span></div>
     </section>
-    <p class="xsmall">By signing, the applicant confirms they have read the disclosure above and authorize the Employment Screening described.</p>
+    <p class="xsmall mt-1">By signing, the applicant confirms they have read the disclosure above and authorize the Employment Screening described.</p>
 </main>
 </body>
 </html>

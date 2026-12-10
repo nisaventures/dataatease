@@ -693,10 +693,25 @@ document.addEventListener('change', function (e) {
         pad.scrollIntoView({ block: 'center', behavior: 'smooth' });
       }
     });
-    window.addEventListener('resize', resize);
+    // Redraw at the right size when the pad is shown (it may start in a hidden panel) or resized.
+    if (window.ResizeObserver) { new ResizeObserver(function () { if (canvas.offsetWidth) { resize(); } }).observe(canvas); }
+    else { window.addEventListener('resize', resize); }
     resize();
   });
 })();
+
+/* Two ways to do one thing (for example sign on screen or upload): show the chosen panel. */
+document.querySelectorAll('[data-panel-switch]').forEach(function (group) {
+  var scope = group.parentElement;
+  function apply() {
+    var checked = group.querySelector('input[type="radio"]:checked');
+    scope.querySelectorAll('[data-switch-panel]').forEach(function (panel) {
+      panel.hidden = !checked || panel.getAttribute('data-switch-panel') !== checked.value;
+    });
+  }
+  group.addEventListener('change', apply);
+  apply();
+});
 
 /* New order: show the cluster list or the à la carte picker. */
 document.querySelectorAll('[data-mode-switch]').forEach(function (group) {

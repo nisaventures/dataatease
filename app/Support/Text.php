@@ -32,4 +32,13 @@ class Text
 
         return str_ends_with($name, '.') ? $name : $name.'.';
     }
+
+    /** US state codes as names in a list: ['CA', 'MN', 'OK'] → "California, Minnesota and Oklahoma". */
+    public static function stateList(array $codes): string
+    {
+        $names = array_map(fn ($c) => config("screening.us_states.{$c}", $c), array_values($codes));
+        $last = array_pop($names);
+
+        return $names ? implode(', ', $names).' and '.$last : (string) $last;
+    }
 }

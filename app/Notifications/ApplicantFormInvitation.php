@@ -24,14 +24,17 @@ class ApplicantFormInvitation extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         $company = $this->order->company->name;
+        $applicant = $this->order->applicant;
+        $name = $applicant->first_name.' '.$applicant->last_name;
 
         return (new MailMessage)
-            ->subject("{$company}: please complete your Employment Screening form")
-            ->greeting('Hello '.$this->order->applicant->first_name.',')
+            ->subject("{$company}: {$name} – Please complete your Employment Screening form")
+            ->greeting('Hello '.$applicant->first_name.',')
             ->line("{$company} has asked Data At Ease to conduct an Employment Screening as part of your application. Please complete the secure form below.")
             ->action('Open my secure form', route('apply.open', ['token' => $this->token]))
-            ->line('The form takes about 10 minutes to complete. Your answers are saved as you go, so you can stop and return later using the same link.')
-            ->line('This link is personal to you and is valid until '.$this->expiresAt->appDate().'. Please do not forward it.')
+            ->line('The form takes about 5 minutes to complete.')
+            ->line("This secure link was created for {$name} and is valid until {$this->expiresAt->appDate()}. If you are not {$name}, please disregard this email and do not use the link.")
+            ->line('Please do not forward this email or share the link with anyone.')
             ->line('Order ID: '.$this->order->reference)
             ->salutation("Thank you,\nData At Ease");
     }

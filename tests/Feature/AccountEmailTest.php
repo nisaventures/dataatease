@@ -97,7 +97,11 @@ class AccountEmailTest extends TestCase
         $new = StaffUser::factory()->create();
 
         $this->post("/ops/staff/{$staff->id}/password-reset")->assertSessionHas('status');
-        Notification::assertSentTo($staff, ResetPassword::class);
+        Notification::assertSentTo($staff, ResetPassword::class, function ($n) use ($staff) {
+            $mail = $n->toMail($staff);
+
+            return $mail->subject === 'Reset your Data At Ease password' && in_array('This link is valid for 30 minutes.', $mail->outroLines, true);
+        });
 
         $this->post("/ops/staff/{$new->id}/password-reset")->assertSessionHas('status');
         Notification::assertSentTo($new, AccountInvitation::class);

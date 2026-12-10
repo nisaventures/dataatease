@@ -47,6 +47,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
@@ -152,6 +153,18 @@ class AppServiceProvider extends ServiceProvider
             $area = $user instanceof StaffUser ? 'ops' : 'portal';
 
             return route("{$area}.password.reset", ['token' => $token, 'email' => $user->email]);
+        });
+        ResetPassword::toMailUsing(function ($user, string $token) {
+            $area = $user instanceof StaffUser ? 'ops' : 'portal';
+            $minutes = (int) config("auth.passwords.{$user->getTable()}.expire", 60);
+
+            return (new MailMessage)
+                ->subject('Reset your Data At Ease password')
+                ->greeting('Hello '.strtok((string) $user->name, ' ').',')
+                ->line('We received a request to reset the password for your Data At Ease account.')
+                ->action('Choose a new password', route("{$area}.password.reset", ['token' => $token, 'email' => $user->email]))
+                ->line("This link is valid for {$minutes} minutes.")
+                ->line('If you did not ask to reset your password, you can safely ignore this email. Your password will not change.');
         });
     }
 }

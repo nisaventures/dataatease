@@ -22,8 +22,8 @@ return [
         'applicant_reminder' => [
             'label' => 'Applicant reminder', 'audience' => 'applicant',
             'description' => 'Reminds an invited applicant to complete the form before the link expires.',
-            'subject' => '{client}: reminder to complete your Employment Screening form',
-            'body' => "This is a friendly reminder that {client} is waiting for your Employment Screening form.\n\nYour answers so far are saved. Use the button below to continue. The link works until {expires}.",
+            'subject' => '{client}: {applicant} – Reminder to complete your Employment Screening form',
+            'body' => "This is a friendly reminder that {client} is waiting for your Employment Screening form. It takes about 5 minutes to complete.\n\nUse the button below to open the form. The link is valid until {expires}.",
             'action' => 'Open my secure form',
         ],
         'form_submitted' => [
@@ -85,8 +85,8 @@ return [
         'invoice_overdue' => [
             'label' => 'Payment overdue', 'audience' => 'client', 'company' => null, 'permission' => 'invoices.view',
             'description' => 'An invoice is past its due date and still has a balance.',
-            'subject' => 'Payment reminder: invoice {number}',
-            'body' => 'Our records show that invoice {number} was due on {due} and {amount} is still outstanding. If you have already paid, thank you and please ignore this message.',
+            'subject' => 'Payment reminder: Invoice {number}',
+            'body' => 'Our records show that invoice {number} was due on {due} and {amount} is still outstanding. If you have already paid, thank you, and please disregard this message.',
             'action' => 'View the invoice',
         ],
         'due_digest' => [

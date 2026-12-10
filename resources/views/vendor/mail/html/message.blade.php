@@ -21,7 +21,8 @@
 {{-- Footer --}}
 <x-slot:footer>
 <x-mail::footer>
-© {{ date('Y') }} Data At Ease · Employment Screening Services · This email was sent by the Data At Ease platform.
+© {{ date('Y') }} Data At Ease. All rights reserved.<br>
+This email was sent by Data At Ease Employment Screening Services.
 </x-mail::footer>
 </x-slot:footer>
 </x-mail::layout>

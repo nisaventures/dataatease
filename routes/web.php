@@ -362,6 +362,7 @@ $formRoutes = function () {
     Route::get('form', [Application\ApplicationController::class, 'show'])->name('form');
     Route::get('form/{page}', [Application\ApplicationController::class, 'show'])->name('page');
     Route::post('form/{page}', [Application\ApplicationController::class, 'save'])->name('page.save');
+    Route::post('form/{page}/sign-release', [Application\ApplicationController::class, 'signRelease'])->middleware('throttle:20,1')->name('page.release-sign');
     Route::post('form/{page}/entries', [Application\ApplicationController::class, 'storeEntry'])->name('entries.store');
     Route::put('form/{page}/entries/{entry}', [Application\ApplicationController::class, 'updateEntry'])->whereNumber('entry')->name('entries.update');
     Route::delete('form/{page}/entries/{entry}', [Application\ApplicationController::class, 'destroyEntry'])->whereNumber('entry')->name('entries.destroy');

@@ -283,7 +283,7 @@ class CaseController extends Controller
     public function release(string $order): View
     {
         $order = self::find($order);
-        $pages = collect($order->formVersion->pages)->filter(fn ($p) => in_array($p['type'], ['consent', 'signature'], true) && ! empty($p['consent']) && empty($p['settings']['show_for_states']));
+        $pages = $order->authorizationPages();
 
         return view('portal.orders.release', ['order' => $order, 'pages' => $pages, 'backUrl' => route('ops.cases.show', $order)]);
     }

@@ -13,6 +13,7 @@
 </ul>
 <form method="POST" action="{{ $ctx->route('documents.store', ['page' => $page->key]) }}" enctype="multipart/form-data" class="card upload-card mt-2">
     @csrf
+    @isset($releaseMethod)<input type="hidden" name="release_method" value="{{ $releaseMethod }}">@endisset
     <div class="card-body">
         <div class="form-grid">
             @if (count($categories) > 1)

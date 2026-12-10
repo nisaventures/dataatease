@@ -7,7 +7,8 @@
     @else
         <div class="stack mt-2">
             @if ($showCopyRequest)
-                <label class="check"><input type="checkbox" name="copy_requested" value="1" @checked(old('copy_requested'))> California, Minnesota and Oklahoma residents: send me a free copy of my report.</label>
+                <label class="check copy-request"><input type="checkbox" name="copy_requested" value="1" @checked(old('copy_requested', $copyDefault ?? false))>
+                    <span>{{ $ctx->isApplicant() ? 'Please send me a free copy of any consumer report obtained about me.' : 'The applicant asks for a free copy of any consumer report obtained about them.' }}<span class="hint d-block">Available to residents of {{ $copyStates }}.</span></span></label>
             @endif
             <label class="check"><input type="checkbox" name="acknowledge" value="1" required> {{ $ctx->isApplicant() ? 'I have read and understand this.' : 'The applicant has read and understands this.' }}</label>
         </div>

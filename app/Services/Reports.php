@@ -90,6 +90,16 @@ class Reports
         ])->download($this->fileName($order, 'Signed authorization'));
     }
 
+    /** The authorization signed on screen by the applicant, as PDF bytes. */
+    public function signedReleasePdf(Order $order, array $signing): string
+    {
+        return $this->pdf('reports.signed-release', [
+            'order' => $order,
+            'pages' => $order->authorizationPages(),
+            'title' => 'Signed disclosure and authorization',
+        ] + $signing)->output();
+    }
+
     /** Plain-language result for summaries: Clear, Record found, Verified, ... */
     public function outcome(OrderSearch $search): array
     {

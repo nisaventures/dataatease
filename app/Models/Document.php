@@ -54,6 +54,28 @@ class Document extends Model
         ]);
     }
 
+    /** Stores a file the system generated (for example a signed PDF). */
+    public static function storeContents(Model $owner, string $contents, string $name, string $mime, string $category, ?Model $createdBy = null): self
+    {
+        $folder = $owner->getMorphClass().'/'.($owner->uuid ?? $owner->getKey());
+        $path = $folder.'/'.Str::random(40).'.'.strtolower(pathinfo($name, PATHINFO_EXTENSION) ?: 'bin');
+        Storage::disk('local')->put($path, $contents);
+
+        return static::create([
+            'owner_type' => $owner->getMorphClass(),
+            'owner_id' => $owner->getKey(),
+            'category' => $category,
+            'disk' => 'local',
+            'path' => $path,
+            'original_name' => mb_substr($name, 0, 255),
+            'mime' => $mime,
+            'size' => strlen($contents),
+            'sha256' => hash('sha256', $contents),
+            'uploaded_by_type' => $createdBy?->getMorphClass(),
+            'uploaded_by_id' => $createdBy?->getKey(),
+        ]);
+    }
+
     public function owner(): MorphTo
     {
         return $this->morphTo();

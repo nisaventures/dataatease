@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -142,6 +143,19 @@ class Order extends Model
     public function createdBy(): MorphTo
     {
         return $this->morphTo();
+    }
+
+    /**
+     * Disclosure and authorization pages printed on the paper authorization
+     * (pages limited to some states are left out).
+     *
+     * @return Collection<int, array>
+     */
+    public function authorizationPages(): Collection
+    {
+        return collect($this->formVersion?->pages ?? [])
+            ->filter(fn ($p) => in_array($p['type'], ['consent', 'signature'], true) && ! empty($p['consent']) && empty($p['settings']['show_for_states']))
+            ->values();
     }
 
     public function formVersion(): BelongsTo

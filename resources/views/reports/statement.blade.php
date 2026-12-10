@@ -12,7 +12,7 @@
     .sum td { font-weight: bold; border-top: 1.5px solid #1d1d24; }
 </style></head>
 <body>
-<div class="brand">DATA<span>@</span>EASE</div>
+@include('reports._brand')
 <h1>Statement of account</h1>
 <div class="muted">{{ $company->legal_name ?: $company->name }} · Issued {{ $generatedAt->appDate() }} · Last 12 months</div>
 <table>
@@ -22,6 +22,9 @@
         <tr><td>{{ $inv->issue_date?->appDate() }}</td><td>{{ $inv->isCredit() ? 'Credit memo' : 'Invoice' }} {{ $inv->number }}</td><td>{{ $inv->isCredit() ? '' : $inv->due_date?->appDate() }}</td>
             <td class="r">{{ Money::format($inv->total) }}</td><td class="r">{{ (float) $inv->amount_paid ? Money::format($inv->amount_paid) : '' }}</td><td class="r">{{ $inv->isCredit() ? '' : Money::format($inv->balance()) }}</td></tr>
     @endforeach
+    @if ($invoices->isEmpty())
+        <tr><td colspan="6" class="muted">No invoices or credit memos in the last 12 months.</td></tr>
+    @endif
     </tbody>
     <tfoot><tr class="sum"><td colspan="5" class="r">Total outstanding</td><td class="r">{{ Money::format(Money::decimal($ageing['total'] ?? 0)) }}</td></tr></tfoot>
 </table>
@@ -31,5 +34,5 @@
     <tbody><tr>@foreach (['current', '1_30', '31_60', '61_90', '90_plus'] as $b)<td>{{ Money::format(Money::decimal($ageing['buckets'][$b])) }}</td>@endforeach</tr></tbody>
 </table>
 @endif
-<p class="muted" style="margin-top:18px">{{ $profile['business_name'] }}@if ($profile['email']) · {{ $profile['email'] }}@endif</p>
+<p class="muted" style="margin-top:18px">{{ $profile['business_name'] }} · Employment Screening Services @if ($profile['email']) · {{ $profile['email'] }}@endif</p>
 </body></html>

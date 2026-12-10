@@ -36,7 +36,7 @@
 @if ($invoice->isDraft())<div class="draft">DRAFT</div>@endif
 
 <table class="top"><tr>
-    <td><img src="{{ resource_path('reports/logo.png') }}" alt="" style="width:30px; vertical-align: middle;"> <span class="brand">DATA<span>@</span>EASE</span>
+    <td>@include('reports._brand')
         <div class="small muted" style="margin-top:6px; white-space: pre-line;">{{ $profile['business_name'] }}
 {{ $profile['address'] }}
 {{ collect([$profile['email'], $profile['phone']])->filter()->implode(' · ') }}</div></td>

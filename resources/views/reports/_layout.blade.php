@@ -49,7 +49,7 @@
 <body>
 <header>
     <img class="logo" src="{{ resource_path('reports/logo.png') }}" alt="">
-    <div class="brand">DATA<span>@</span>EASE</div>
+    <div class="brand">DATA <span>@</span> EASE</div>
     <div class="sub">Employment Screening Services · dataatease.com</div>
     <div class="doc"><strong>{{ $title }}</strong>Order ID {{ $order->reference }}<br>{{ $applicant->fullName() }}</div>
 </header>

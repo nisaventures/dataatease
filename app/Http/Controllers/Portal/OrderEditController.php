@@ -219,7 +219,7 @@ class OrderEditController extends Controller
     public function release(Request $request, string $order): View
     {
         $order = $this->order($request, $order);
-        $pages = collect($order->formVersion->pages)->filter(fn ($p) => in_array($p['type'], ['consent', 'signature'], true) && ! empty($p['consent']) && empty($p['settings']['show_for_states']));
+        $pages = $order->authorizationPages();
         Audit::event('release_form_printed', $order);
 
         return view('portal.orders.release', ['order' => $order, 'pages' => $pages]);

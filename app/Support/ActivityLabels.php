@@ -10,7 +10,7 @@ final class ActivityLabels
 {
     /** Action groups offered as filters; an event not listed here falls under "Other". */
     public const GROUPS = [
-        'additions' => ['Additions', ['created', 'restored', 'order_placed', 'searches_added', 'user_invited', 'user_created_with_password', 'role_created', 'report_uploaded', 'document_uploaded', 'invoice_draft_created', 'credit_note_drafted']],
+        'additions' => ['Additions', ['created', 'restored', 'order_placed', 'searches_added', 'user_invited', 'user_created_with_password', 'role_created', 'report_uploaded', 'document_uploaded', 'release_signed_on_screen', 'invoice_draft_created', 'credit_note_drafted']],
         'edits' => ['Edits', ['updated', 'applicant_information_changed', 'role_changed', 'role_permissions_changed', 'case_assigned', 'form_page_completed']],
         'deletions' => ['Deletions', ['deleted', 'force_deleted', 'search_removed', 'report_upload_removed']],
         'status' => ['Status changes', ['status_changed', 'invoice_issued', 'form_submitted']],

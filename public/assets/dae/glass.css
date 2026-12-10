@@ -712,7 +712,7 @@ a.card { display: block; color: inherit; text-decoration: none; }
 @media (max-width: 640px) {
   .applicant-card .step-list { display: none; }
   .form-nav .btn-lg { padding-inline: 16px; font-size: 15px; }
-  .form-nav .btn-primary { flex: 1; justify-content: center; }
+  .form-nav .btn-primary { flex: 1; min-width: 0; justify-content: center; white-space: normal; text-align: center; }
 }
 
 /* Searches picker (new order) */
@@ -1008,3 +1008,14 @@ tr.is-kbd-current td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
   .segmented { display: flex; flex-wrap: nowrap; width: 100%; }
   .segmented > * { flex: 1 1 auto; justify-content: center; padding-inline: 6px !important; font-size: 12.5px !important; white-space: nowrap; min-width: 0; }
 }
+
+/* Printed and saved-as-PDF pages: gradient text becomes a solid box in many PDF
+   viewers, so the "@" of the logo is a solid brand color there. */
+.print-page .brand-word .at, .print-page .gtxt { background: none; -webkit-background-clip: initial; background-clip: initial; -webkit-text-fill-color: #D4418E; color: #D4418E; }
+@media print { .brand-word .at, .gtxt { background: none !important; -webkit-background-clip: initial !important; background-clip: initial !important; -webkit-text-fill-color: #D4418E !important; color: #D4418E !important; } }
+.d-block { display: block; }
+.check.copy-request { display: flex; padding: 12px 14px; border: 1px solid var(--accent-border); border-radius: var(--r-md); background: var(--accent-soft); color: var(--ink); }
+.check.copy-request .hint { margin-top: 2px; }
+/* Printed forms: a real tick box the applicant marks by hand */
+.print-check { display: flex; gap: 10px; align-items: flex-start; margin: 14px 0 0; }
+.print-box { flex: none; width: 15px; height: 15px; border: 1.5px solid #111; border-radius: 2px; margin-top: 3px; }
