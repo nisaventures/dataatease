@@ -30,7 +30,7 @@ class DefaultFormTemplateSeeder extends Seeder
             ['personal_details', 'section', 'Personal details', null, 'identity', null, [], false],
             ['current_address', 'section', 'Current address', null, 'address', null, [], false],
             ['fcra_disclosure', 'consent', 'Disclosure', null, null, 'fcra_disclosure', [], false],
-            ['authorization', 'signature', 'Authorization and e-signature', null, null, 'fcra_authorization', [], true],
+            ['authorization', 'signature', 'Screening Authorization', null, null, 'fcra_authorization', [], true],
             ['state_notices', 'consent', 'State notices', null, null, 'state_notices', ['copy_request_states' => ['CA', 'MN', 'OK']], false],
             ['california_notice', 'consent', 'California notice', null, null, 'california_notice', ['show_for_states' => ['CA']], false],
             ['searches', 'product_sections', 'Information for your searches', 'Only the sections the ordered searches need are shown.', null, null, [], false],
