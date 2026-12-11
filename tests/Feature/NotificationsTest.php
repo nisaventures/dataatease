@@ -121,8 +121,7 @@ class NotificationsTest extends TestCase
         $this->assertSame([], $this->sentEvents($this->creator), 'Off by default.');
 
         $this->creator->company->update(['settings' => ['notify_report_reopened' => true] + $this->creator->company->settings]);
-        $this->complete($order->fresh(), 5);
-        $this->complete($order->fresh(), 8);
+        $this->post("/ops/cases/{$order->uuid}/complete")->assertSessionHas('status'); // searches stayed completed
         Notification::fake();
         $this->post("/ops/cases/{$order->uuid}/reopen", ['reason' => 'Second re-check']);
         $this->assertSame(['report_reopened'], $this->sentEvents($this->creator), 'One email for the whole case.');

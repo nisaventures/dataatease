@@ -25,7 +25,8 @@ use RuntimeException;
  *    final, the search is COMPLETED; when every search is completed, so is the case;
  *  - "Save & Keep Ongoing", editing or deleting findings of a completed search
  *    returns it to ONGOING, and the case follows;
- *  - reopening a search or the whole case is recorded with a reason.
+ *  - reopening a search or the case is recorded with a reason; reopening the
+ *    case reopens the package only and leaves completed searches completed.
  * Every action is attributed to the staff member (OP-23a) and audited.
  */
 class CaseProcessing
@@ -135,23 +136,29 @@ class CaseProcessing
         $this->notifier->reportReopened($search->order, $search->product->name);
     }
 
+    /**
+     * Reopens the package only: the case returns to Ongoing so searches can be
+     * added, removed or managed. Completed searches stay completed; a search
+     * that needs more work is reopened on its own (reopenSearch).
+     */
     public function reopenCase(Order $order, StaffUser $staff, string $reason): void
     {
-        $wasCompleted = $order->status === 'completed';
-        $this->notifier->muted = true; // one email for the whole case, not one per search
-        try {
-            DB::transaction(function () use ($order, $staff, $reason) {
-                foreach ($order->searches()->where('status', 'completed')->get() as $search) {
-                    $this->reopenSearch($search, $staff, $reason);
-                }
-                $this->reopenOrderIfCompleted($order->fresh(), $staff, $reason);
-            });
-        } finally {
-            $this->notifier->muted = false;
+        if ($order->status !== 'completed') {
+            return;
         }
-        if ($wasCompleted) {
-            $this->notifier->reportReopened($order, 'the Employment Screening report');
+        DB::transaction(fn () => $this->reopenOrderIfCompleted($order, $staff, $reason));
+        $this->notifier->reportReopened($order, 'the Employment Screening report');
+    }
+
+    /** Completes a reopened case whose searches are all completed (nothing more to change). */
+    public function completeCase(Order $order, StaffUser $staff): bool
+    {
+        $completed = DB::transaction(fn () => $this->completeOrderIfReady($order, $staff));
+        if ($completed) {
+            $this->notifier->orderCompleted($order->fresh());
         }
+
+        return $completed;
     }
 
     /** Super Admin may add searches at any status (OP-14a). */

@@ -97,6 +97,7 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
                 Route::delete('searches/{search}/results/{result}', [Cases\SearchController::class, 'destroyResult'])->whereNumber(['search', 'result'])->middleware('permission:results.delete,staff')->name('search.result.destroy');
                 Route::middleware('permission:cases.reopen,staff')->group(function () {
                     Route::post('reopen', [Cases\CaseController::class, 'reopen'])->name('reopen');
+                    Route::post('complete', [Cases\CaseController::class, 'complete'])->name('complete');
                     Route::post('searches/{search}/reopen', [Cases\SearchController::class, 'reopen'])->whereNumber('search')->name('search.reopen');
                 });
                 Route::middleware('permission:reports.upload,staff')->group(function () {

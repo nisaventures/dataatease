@@ -226,6 +226,39 @@ class CaseProcessingTest extends TestCase
         $this->assertDatabaseHas('search_activity', ['order_search_id' => $oig->id, 'action' => 'reopened', 'note' => 'Client asked for a re-check']);
     }
 
+    public function test_reopening_the_case_keeps_completed_searches_completed(): void
+    {
+        $order = $this->requestedCase([5, 6]);
+        $this->post("/ops/cases/{$order->uuid}/ongoing");
+        $oig = $this->search($order, 5);
+        $sam = $this->search($order, 6);
+        foreach ([$oig, $sam] as $search) {
+            $this->post("/ops/cases/{$order->uuid}/searches/{$search->id}/results", ['save' => 'complete', 'fields' => ['record_found' => 'no']]);
+        }
+        $this->assertSame('completed', $order->fresh()->status);
+
+        $this->post("/ops/cases/{$order->uuid}/reopen", ['reason' => 'Client wants another search'])->assertSessionHas('status');
+
+        $order->refresh();
+        $this->assertSame('ongoing', $order->status);
+        $this->assertSame(1, $order->reopen_count);
+        $this->assertSame(['completed'], $order->searches()->pluck('status')->unique()->values()->all(), 'Searches are not reopened with the case.');
+        $this->assertFalse(SearchActivity::where('action', 'reopened')->exists());
+        $this->get("/ops/cases/{$order->uuid}/report")->assertNotFound();
+
+        // Nothing to change after all: the case can be completed again.
+        $this->get("/ops/cases/{$order->uuid}")->assertOk()->assertSee('Complete case');
+        $this->post("/ops/cases/{$order->uuid}/complete")->assertSessionHas('status', 'Case completed.');
+        $this->assertSame('completed', $order->fresh()->status);
+
+        // With an open search the case cannot be completed by hand.
+        $this->post("/ops/cases/{$order->uuid}/reopen", ['reason' => 'Re-check OIG']);
+        $this->post("/ops/cases/{$order->uuid}/searches/{$oig->id}/reopen", ['reason' => 'Re-check OIG']);
+        $this->post("/ops/cases/{$order->uuid}/complete")->assertSessionHas('warning');
+        $this->assertSame('ongoing', $order->fresh()->status);
+        $this->assertSame('completed', $sam->fresh()->status);
+    }
+
     public function test_staff_add_and_remove_searches_at_any_status_with_a_reason(): void
     {
         $order = $this->requestedCase([5]);

@@ -22,6 +22,9 @@
             @if ($order->status === 'invited')
                 @can('applicants.edit')<a href="{{ route('ops.cases.form.form', ['order' => $order->uuid]) }}" class="btn"><x-icon name="pencil" /> Complete form (emergency)</a>@endcan
             @endif
+            @if ($order->status === 'ongoing' && $order->searches->isNotEmpty() && $order->searches->every(fn ($s) => $s->isCompleted()))
+                @can('cases.reopen')<form method="POST" action="{{ route('ops.cases.complete', $order) }}">@csrf<button type="submit" class="btn btn-primary"><x-icon name="check" /> Complete case</button></form>@endcan
+            @endif
             @if ($order->status === 'completed')
                 <a href="{{ route('ops.cases.report', $order) }}" class="btn btn-primary"><x-icon name="download" /> Full report</a>
                 @can('cases.reopen')<button type="button" class="btn" data-modal-open="reopen-case"><x-icon name="refresh" /> Reopen case</button>@endcan
@@ -72,9 +75,9 @@
     <dialog class="modal" id="reopen-case" aria-labelledby="reopen-case-title">
         <form method="POST" action="{{ route('ops.cases.reopen', $order) }}">
             @csrf
-            <div class="modal-header"><h3 id="reopen-case-title">Reopen the whole case?</h3><button type="button" class="btn btn-ghost btn-icon" data-modal-close aria-label="Close"><x-icon name="x" /></button></div>
+            <div class="modal-header"><h3 id="reopen-case-title">Reopen the case?</h3><button type="button" class="btn btn-ghost btn-icon" data-modal-close aria-label="Close"><x-icon name="x" /></button></div>
             <div class="modal-body">
-                <p class="small mt-0">Every search returns to Ongoing and the reports become unavailable until the case is completed again. The business-day counter continues. The client is told only if their “report reopened” email is switched on.</p>
+                <p class="small mt-0">The case returns to Ongoing so you can add, remove or manage its searches. Completed searches stay completed; to rework one, reopen that search. The full report is unavailable until the case is completed again. The client is told only if their “report reopened” email is switched on.</p>
                 <x-field name="reason" label="Reason" type="textarea" rows="2" id="reopen-case-reason" required />
             </div>
             <div class="modal-footer"><button type="button" class="btn" data-modal-close>Cancel</button><button type="submit" class="btn btn-primary">Reopen case</button></div>

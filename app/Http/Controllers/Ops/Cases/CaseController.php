@@ -172,7 +172,14 @@ class CaseController extends Controller
         $reason = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:500']])['reason'];
         $processing->reopenCase(self::find($order), $request->user('staff'), $reason);
 
-        return back()->with('status', 'Case reopened. All searches are Ongoing again.');
+        return back()->with('status', 'Case reopened. Completed searches stay completed; you can now add, remove or reopen searches.');
+    }
+
+    public function complete(Request $request, string $order, CaseProcessing $processing): RedirectResponse
+    {
+        return $processing->completeCase(self::find($order), $request->user('staff'))
+            ? back()->with('status', 'Case completed.')
+            : back()->with('warning', 'The case can be completed once every search is completed.');
     }
 
     /**
