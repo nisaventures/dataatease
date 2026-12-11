@@ -49,6 +49,12 @@ class Notifier
             : $this->toClient('search_completed', $order, ['search' => $search->product->name]);
     }
 
+    /** The case was completed without a search being completed at that moment. */
+    public function orderCompleted(Order $order): void
+    {
+        $this->toClient('order_completed', $order);
+    }
+
     public function reportReopened(Order $order, string $what): void
     {
         $this->toClient('report_reopened', $order, ['search' => $what]);

@@ -162,6 +162,33 @@ class CaseProcessingTest extends TestCase
         $this->assertFalse(AuditLog::where('new_values', 'like', '%No match in LEIE%')->exists());
     }
 
+    public function test_completing_the_only_search_of_a_requested_case_completes_the_case(): void
+    {
+        // Live case DAE-A-2: the search was completed while the case was still Requested,
+        // then the case was moved to Ongoing and stayed there.
+        $order = $this->requestedCase([5]);
+        $oig = $this->search($order, 5);
+
+        $this->post("/ops/cases/{$order->uuid}/searches/{$oig->id}/results", ['save' => 'complete', 'fields' => ['record_found' => 'no']])->assertSessionHasNoErrors();
+
+        $this->assertSame('completed', $oig->fresh()->status);
+        $order->refresh();
+        $this->assertSame('completed', $order->status);
+        $this->assertNotNull($order->ongoing_at);
+        $this->assertSame(['invited', 'requested', 'ongoing', 'completed'], $order->statusHistory()->reorder('id')->pluck('to')->all());
+        $this->get('/ops/cases?queue=ongoing')->assertDontSee('Jamie Rivera');
+    }
+
+    public function test_move_to_ongoing_completes_a_case_whose_searches_are_all_done(): void
+    {
+        $order = $this->requestedCase([5]);
+        $order->searches()->update(['status' => 'completed', 'completed_at' => now(), 'completed_by' => $this->staff->id]);
+
+        $this->post('/ops/cases/bulk', ['orders' => [$order->uuid], 'action' => 'ongoing'])->assertSessionHas('status');
+
+        $this->assertSame('completed', $order->fresh()->status);
+    }
+
     public function test_editing_completed_findings_needs_a_reason_and_reopens_the_case(): void
     {
         $order = $this->requestedCase([5]);

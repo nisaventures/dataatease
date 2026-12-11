@@ -46,6 +46,10 @@ class CaseProcessing
                 $search->log('started', $staff);
             }
         });
+        // Searches may already have been completed while the case was Requested.
+        if ($this->completeOrderIfReady($order->fresh(), $staff)) {
+            $this->notifier->orderCompleted($order->fresh());
+        }
 
         return true;
     }
@@ -87,6 +91,10 @@ class CaseProcessing
             });
 
             $search->log($wasFinal !== null ? 'edited' : 'entered', $staff, $entry ? $this->entryLabel($search, $entry) : null);
+            if ($search->order->status === 'requested') {
+                $this->moveToOngoing($search->order, $staff); // findings entered: the case is being worked on
+                $search->refresh();
+            }
             if ($search->status === 'requested') {
                 $search->update(['status' => 'ongoing', 'started_at' => now()]);
             }
@@ -183,11 +191,15 @@ class CaseProcessing
         if ($order->searches()->count() <= 1) {
             throw new RuntimeException('A case needs at least one search.');
         }
-        DB::transaction(function () use ($search, $order, $staff, $reason) {
+        $completed = false;
+        DB::transaction(function () use ($search, $order, $staff, $reason, &$completed) {
             $search->log('removed', $staff, $reason);
             Audit::withReason($reason, fn () => $search->delete());
-            $this->completeOrderIfReady($order->fresh(), $staff);
+            $completed = $this->completeOrderIfReady($order->fresh(), $staff);
         });
+        if ($completed) {
+            $this->notifier->orderCompleted($order->fresh());
+        }
     }
 
     public function saveFee(OrderSearch $search, ?string $amount, ?string $note, StaffUser $staff): void
@@ -217,7 +229,14 @@ class CaseProcessing
             : $finals->whereNull('applicant_entry_id')->isNotEmpty();
 
         $this->refreshRecordFound($search);
-        if (! $ready || $search->isCompleted()) {
+        if (! $ready) {
+            return;
+        }
+        if ($search->isCompleted()) {
+            if ($this->completeOrderIfReady($search->order->fresh(), $staff)) {
+                $this->notifier->orderCompleted($search->order->fresh());
+            }
+
             return;
         }
 
@@ -227,13 +246,18 @@ class CaseProcessing
         $this->notifier->searchCompleted($search); // "order completed" instead when it was the last search
     }
 
-    private function completeOrderIfReady(Order $order, StaffUser $staff): void
+    /** Completes the case when every search is completed; true when it did. */
+    private function completeOrderIfReady(Order $order, StaffUser $staff): bool
     {
         $searches = $order->searches()->get();
         if ($order->status === 'ongoing' && $searches->isNotEmpty() && $searches->every(fn ($s) => $s->isCompleted())) {
             $order->forceFill(['completed_at' => now()])->save();
             $order->transitionTo('completed', 'All searches completed', $staff);
+
+            return true;
         }
+
+        return false;
     }
 
     private function returnToOngoing(OrderSearch $search, StaffUser $staff, ?string $reason): void
