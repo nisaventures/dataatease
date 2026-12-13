@@ -21,7 +21,7 @@
 </style></head>
 <body>
 @include('reports._brand')
-<h1>Employment Screening disclosure and authorization</h1>
+<h1>Employment Screening Disclosure and Authorization</h1>
 <div class="muted">Requested by <strong>{{ $order->company->name }}</strong> · Order ID {{ $order->reference }}</div>
 
 @foreach ($pages as $page)
@@ -36,7 +36,7 @@
 
 <div class="signing">
 <table class="sign">
-    <tr><td class="k">Applicant full name (print)</td><td class="v">{{ $typedName }}</td></tr>
+    <tr><td class="k">Applicant Full Name (Print)</td><td class="v">{{ $typedName }}</td></tr>
     <tr><td class="k">Signature</td><td class="sig"><img src="{{ $signature }}" alt="Signature of {{ $typedName }}"></td></tr>
     <tr><td class="k">Date ({{ \App\Support\DateFormat::placeholder() }})</td><td class="v">{{ $signedAt->appDate() }}</td></tr>
 </table>

@@ -148,9 +148,9 @@ class ProductCatalogSeeder extends Seeder
             return [
                 ['key' => 'outcome', 'label' => 'Outcome', 'type' => 'select', 'is_required' => true, 'is_record_flag' => false,
                     'options' => ['Verified', 'Verified with discrepancy', 'Unable to verify']],
-                ['key' => 'discrepancy', 'label' => 'Discrepancy Found', 'type' => 'yes_no', 'is_required' => true, 'is_record_flag' => true],
-                ['key' => 'verified_by', 'label' => 'Verified with (Name and Title)', 'type' => 'text', 'is_required' => false, 'is_record_flag' => false],
-                ['key' => 'details', 'label' => 'Verified Details', 'type' => 'textarea', 'is_required' => false, 'is_record_flag' => false],
+                ['key' => 'discrepancy', 'label' => 'Record Found', 'type' => 'yes_no', 'is_required' => true, 'is_record_flag' => true],
+                ['key' => 'verified_by', 'label' => 'Verified By (Name and Title)', 'type' => 'text', 'is_required' => false, 'is_record_flag' => false],
+                ['key' => 'details', 'label' => 'Details', 'type' => 'textarea', 'is_required' => false, 'is_record_flag' => false],
                 ['key' => 'comment', 'label' => 'Comment', 'type' => 'textarea', 'is_required' => false, 'is_record_flag' => false],
             ];
         }

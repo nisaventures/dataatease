@@ -37,14 +37,14 @@
 
     <div class="grid grid-2 mb-2">
         <div class="card chart-card">
-            <div class="card-header"><h2>Orders by Month</h2></div>
+            <div class="card-header"><h2>Orders By Month</h2></div>
             <div class="card-body">
                 <x-chart :rows="$report['months']" :bars="['placed' => 'Placed', 'completed' => 'Completed']" :line="['avg_days' => 'Avg business days']" line-suffix=" days"
                          summary="Orders placed and completed per month, with average turnaround. The monthly table below has the same figures." />
             </div>
         </div>
         <div class="card chart-card">
-            <div class="card-header"><h2>Value by Month</h2></div>
+            <div class="card-header"><h2>Value By Month</h2></div>
             <div class="card-body">
                 <x-chart :rows="$report['months']" :bars="['value' => 'Completed work', 'invoiced' => 'Invoiced']" :money="true"
                          summary="Value of completed work and net invoiced per month. The monthly table below has the same figures." />

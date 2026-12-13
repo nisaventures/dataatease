@@ -63,7 +63,7 @@
 </tr></table>
 
 <table class="lines">
-    <thead><tr><th>Description</th><th class="r">Qty</th><th class="r">Unit price</th><th class="r">Amount</th></tr></thead>
+    <thead><tr><th>Description</th><th class="r">Qty</th><th class="r">Unit Price</th><th class="r">Amount</th></tr></thead>
     <tbody>
     @foreach ($invoice->lines as $line)
         <tr><td>{{ $line->description }}</td><td class="r">{{ rtrim(rtrim($line->quantity, '0'), '.') }}</td><td class="r">{{ Money::format($line->unit_price) }}</td><td class="r">{{ Money::format($line->amount) }}</td></tr>

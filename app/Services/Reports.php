@@ -55,7 +55,7 @@ class Reports
             return $this->stream($upload, $name);
         }
 
-        return $this->pdf('reports.search', ['order' => $search->order, 'searches' => collect([$search]), 'title' => $search->product->name.' report'])->download($name);
+        return $this->pdf('reports.search', ['order' => $search->order, 'searches' => collect([$search]), 'title' => $search->product->name.' Report'])->download($name);
     }
 
     public function downloadFull(Order $order, Model $by, bool $preferUpload = true): Response

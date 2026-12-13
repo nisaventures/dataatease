@@ -42,8 +42,8 @@ class Text
         return $names ? implode(', ', $names).' and '.$last : (string) $last;
     }
 
-    /** Words kept in lower case inside a title (unless first or last). "as" is capitalized by house style. */
-    private const MINOR = ['a', 'an', 'the', 'and', 'or', 'nor', 'but', 'of', 'to', 'in', 'on', 'at', 'by', 'for', 'per', 'via', 'vs', 'vs.', 'x', 'with', 'from', 'into', 'than'];
+    /** Words kept in lower case inside a title (unless first or last). "as" and "by" are capitalized by house style. */
+    private const MINOR = ['a', 'an', 'the', 'and', 'or', 'nor', 'but', 'of', 'to', 'in', 'on', 'at', 'for', 'per', 'via', 'vs', 'vs.', 'x', 'with', 'from', 'into', 'than'];
 
     /** Verb + particle pairs where the particle is capitalized: Sign In, Set Up, Roll Back. */
     private const PHRASAL = ['sign in', 'sign out', 'sign up', 'log in', 'log out', 'set up', 'check in', 'check out', 'roll back', 'turn on', 'turn off', 'back up', 'opt in', 'opt out', 'fill in', 'fill out', 'follow up', 'look up', 'top up', 'clean up', 'start over'];

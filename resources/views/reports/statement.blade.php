@@ -13,7 +13,7 @@
 </style></head>
 <body>
 @include('reports._brand')
-<h1>Statement of account</h1>
+<h1>Statement of Account</h1>
 <div class="muted">{{ $company->legal_name ?: $company->name }} · Issued {{ $generatedAt->appDate() }} · Last 12 months</div>
 <table>
     <thead><tr><th>Date</th><th>Document</th><th>Due</th><th class="r">Amount</th><th class="r">Paid</th><th class="r">Balance</th></tr></thead>
@@ -30,7 +30,7 @@
 </table>
 @if ($ageing)
 <table style="width:60%">
-    <thead><tr><th>Current</th><th>1–30 days</th><th>31–60</th><th>61–90</th><th>90+</th></tr></thead>
+    <thead><tr><th>Current</th><th>1–30 Days</th><th>31–60</th><th>61–90</th><th>90+</th></tr></thead>
     <tbody><tr>@foreach (['current', '1_30', '31_60', '61_90', '90_plus'] as $b)<td>{{ Money::format(Money::decimal($ageing['buckets'][$b])) }}</td>@endforeach</tr></tbody>
 </table>
 @endif

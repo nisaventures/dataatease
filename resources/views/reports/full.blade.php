@@ -4,7 +4,7 @@
         $outcomes = $searches->mapWithKeys(fn ($s) => [$s->id => $reports->outcome($s)]);
         $flagged = $outcomes->filter(fn ($o) => $o['flag'])->count();
     @endphp
-    <h2>Report summary</h2>
+    <h2>Report Summary</h2>
     @if ($flagged)
         <div class="flagbox"><strong>{{ $flagged }} {{ str('search')->plural($flagged) }} need{{ $flagged === 1 ? 's' : '' }} review.</strong> See the details below before making any decision, and follow the adverse action process if you intend to act on this information.</div>
     @else
@@ -24,7 +24,7 @@
     </table>
 
     <div class="page-break"></div>
-    <h1>Search details</h1>
+    <h1>Search Details</h1>
     @foreach ($searches as $search)
         @include('reports._search-detail')
     @endforeach

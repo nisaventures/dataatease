@@ -1,6 +1,6 @@
 @extends('reports._layout')
 @section('content')
-    <h2>Signed disclosure and authorization</h2>
+    <h2>Signed Disclosure and Authorization</h2>
     <p>The applicant's acceptance of each disclosure and authorization, with the exact wording shown at the time{{ $order->fill_mode !== 'applicant' ? ' (form completed on the applicant\'s behalf with a signed release)' : '' }}.</p>
     @foreach ($consents as $consent)
         <div class="entry">
@@ -10,11 +10,11 @@
                 <tr><td class="k">{{ $consent->typed_name ? 'Electronic signature' : 'Accepted' }}</td><td>{{ $consent->typed_name ? '“'.$consent->typed_name.'”' : 'Yes' }}</td></tr>
                 @php $sigData = \App\Support\DrawnSignature::dataUrl($consent->signature_document_id); @endphp
                 @if ($sigData)<tr><td class="k">Signature</td><td><img src="{{ $sigData }}" alt="Signature" style="max-height: 60px; max-width: 260px;"></td></tr>@endif
-                <tr><td class="k">Date and time</td><td>{{ $consent->signed_at->appDateTime() }} {{ $consent->signed_at->format('T') }}</td></tr>
-                <tr><td class="k">IP address</td><td>{{ $consent->ip_address }}</td></tr>
-                @if ($consent->copy_requested)<tr><td class="k">Copy of report</td><td>Applicant requested a free copy</td></tr>@endif
+                <tr><td class="k">Date and Time</td><td>{{ $consent->signed_at->appDateTime() }} {{ $consent->signed_at->format('T') }}</td></tr>
+                <tr><td class="k">IP Address</td><td>{{ $consent->ip_address }}</td></tr>
+                @if ($consent->copy_requested)<tr><td class="k">Copy of Report</td><td>Applicant requested a free copy</td></tr>@endif
                 @if ($consent->on_behalf_by_id)<tr><td class="k">Entered</td><td>On behalf of the applicant</td></tr>@endif
-                <tr><td class="k">Text fingerprint</td><td class="small">SHA-256 {{ $consent->text_sha256 }}</td></tr>
+                <tr><td class="k">Text Fingerprint</td><td class="small">SHA-256 {{ $consent->text_sha256 }}</td></tr>
             </table>
         </div>
     @endforeach

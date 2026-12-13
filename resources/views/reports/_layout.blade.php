@@ -11,11 +11,11 @@
     @page { margin: 118px 46px 70px 46px; }
     body { font-family: "DejaVu Sans", Helvetica, Arial, sans-serif; font-size: 9.5pt; color: #1d1d24; line-height: 1.45; }
     header { position: fixed; top: -92px; left: 0; right: 0; height: 70px; border-bottom: 2px solid #D4418E; }
-    header .logo { position: absolute; left: 0; top: 4px; width: 34px; }
-    header .brand { position: absolute; left: 44px; top: 4px; font-size: 15pt; font-weight: bold; letter-spacing: .5px; color: #1d1d24; }
+    header .logo { position: absolute; left: 0; top: 0; width: 38px; height: 38px; }
+    header .brand { position: absolute; left: 48px; top: 0; font-size: 15pt; line-height: 1; font-weight: bold; color: #1d1d24; }
     header .brand span { color: #D4418E; }
-    header .sub { position: absolute; left: 44px; top: 30px; font-size: 8pt; color: #555; }
-    header .doc { position: absolute; right: 0; top: 4px; text-align: right; font-size: 8pt; color: #555; }
+    header .sub { position: absolute; left: 48px; top: 27px; font-size: 8pt; line-height: 1; color: #555; }
+    header .doc { position: absolute; right: 0; top: 0; text-align: right; font-size: 8pt; color: #555; }
     header .doc strong { display: block; font-size: 10.5pt; color: #1d1d24; }
     footer { position: fixed; bottom: -48px; left: 0; right: 0; height: 36px; border-top: 1px solid #ccc; font-size: 7pt; color: #666; }
     footer .conf { position: absolute; left: 0; top: 6px; width: 78%; }
@@ -49,8 +49,8 @@
 <body>
 <header>
     <img class="logo" src="{{ resource_path('reports/logo.png') }}" alt="">
-    <div class="brand">DATA <span>@</span> EASE</div>
-    <div class="sub">Employment Screening Services · dataatease.com</div>
+    <div class="brand">DATA<span>@</span>EASE</div>
+    <div class="sub">Employment Screening Services</div>
     <div class="doc"><strong>{{ $title }}</strong>Order ID {{ $order->reference }}<br>{{ $applicant->fullName() }}</div>
 </header>
 <footer>
@@ -62,8 +62,8 @@
         <td>
             <table class="facts">
                 <tr><td class="k">Applicant</td><td><strong>{{ $applicant->fullName() }}</strong></td></tr>
-                @if ($applicant->other_names)<tr><td class="k">Other names</td><td>{{ $applicant->other_names }}</td></tr>@endif
-                <tr><td class="k">Date of birth</td><td>{{ $dob ? \App\Support\DateFormat::maskedYearOnly($dob) : 'Not provided' }}</td></tr>
+                @if ($applicant->other_names)<tr><td class="k">Other Names</td><td>{{ $applicant->other_names }}</td></tr>@endif
+                <tr><td class="k">Date of Birth</td><td>{{ $dob ? \App\Support\DateFormat::maskedYearOnly($dob) : 'Not provided' }}</td></tr>
                 <tr><td class="k">{{ $applicant->national_id_type === 'ssn' ? 'SSN' : 'ID number' }}</td><td>{{ $applicant->maskedNationalId() ?? 'Not provided' }}</td></tr>
             </table>
         </td>
@@ -71,7 +71,7 @@
             <table class="facts">
                 <tr><td class="k">Client</td><td>{{ $order->company->name }}</td></tr>
                 @if ($order->bundle_id && $order->bundle)<tr><td class="k">Cluster</td><td>{{ $order->bundle->name }}</td></tr>@endif
-                @if ($order->client_reference)<tr><td class="k">Client reference</td><td>{{ $order->client_reference }}</td></tr>@endif
+                @if ($order->client_reference)<tr><td class="k">Client Reference</td><td>{{ $order->client_reference }}</td></tr>@endif
                 <tr><td class="k">Ordered</td><td>{{ $order->created_at->appDate() }}</td></tr>
                 <tr><td class="k">{{ $order->completed_at ? 'Completed' : 'Status' }}</td><td>{{ $order->completed_at ? $order->completed_at->appDate() : ($order->status === 'cancelled' ? 'Canceled' : ucfirst($order->status)) }}</td></tr>
             </table>
