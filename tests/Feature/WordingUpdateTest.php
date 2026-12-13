@@ -60,7 +60,7 @@ class WordingUpdateTest extends TestCase
 
         // A server installed before this change.
         $consent = ConsentDocument::where('key', 'fcra_authorization')->firstOrFail();
-        $consent->update(['title' => 'Authorization of background investigation']);
+        DB::table('consent_documents')->where('id', $consent->id)->update(['title' => 'Authorization of background investigation']); // as stored before the Title Case rule
         $old = $consent->publishVersion('I authorize a background check by Data At Ease.', 'Old wording');
         $form = FormTemplate::firstOrFail();
         $pages = $form->snapshotPages();

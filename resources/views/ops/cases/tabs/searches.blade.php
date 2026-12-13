@@ -5,7 +5,7 @@
             <div>
                 <a href="{{ route('ops.cases.search', [$order, $search->id]) }}"><strong>{{ $search->product->name }}</strong></a>
                 <div class="meta">
-                    {{ $search->assignee ? 'Assigned to '.$search->assignee->name : 'Unassigned' }}
+                    {{ $search->assignee ? 'Assigned To '.$search->assignee->name : 'Unassigned' }}
                     @if ($search->completer) · Completed by {{ $search->completer->name }} {{ $search->completed_at?->appDate() }}@endif
                     @if ($search->product->turnaround_days) · Target: {{ $search->product->turnaround_days }} business days @endif
                     @if ($search->reopen_count) · Reopened {{ $search->reopen_count }}× @endif
@@ -21,14 +21,14 @@
 @can('cases.manage')
     @php $addErrors = $errors->getBag('addSearches'); $removeErrors = $errors->getBag('removeSearch'); @endphp
     <details class="card details-card mt-2" id="change-searches" @if ($addErrors->any() || $removeErrors->any()) open @endif>
-        <summary><span><x-icon name="plus" class="icon" /> Add or remove searches</span><span class="small muted">Allowed at any status · Reason required</span></summary>
+        <summary><span><x-icon name="plus" class="icon" /> Add or Remove Searches</span></summary>
         <div class="card-body stack">
             <form method="POST" action="{{ route('ops.cases.searches.add', $order) }}#change-searches">
                 @csrf
                 @if ($addErrors->any())<div class="alert alert-danger" role="alert"><x-icon name="alert" /><span>{{ implode(' ', array_unique($addErrors->all())) }}</span></div>@endif
                 <div class="picker" data-picker>
                     <div class="picker-toolbar">
-                        <label class="search-box picker-search"><span class="sr-only">Find a search</span><x-icon name="search" class="icon" /><input type="search" class="input" placeholder="Find a search to add…" data-picker-filter autocomplete="off"></label>
+                        <label class="search-box picker-search"><span class="sr-only">Find a Search</span><x-icon name="search" class="icon" /><input type="search" class="input" placeholder="Find a search to add…" data-picker-filter autocomplete="off"></label>
                         <span class="picker-count" data-picker-count aria-live="polite">0 selected</span>
                         <button type="button" class="btn btn-sm btn-ghost" data-picker-clear>Clear</button>
                     </div>
@@ -44,17 +44,17 @@
                         </details>
                     @endforeach
                 </div>
-                <x-field name="reason" label="Reason for adding" id="add-reason" required minlength="5" :value="$addErrors->any() ? old('reason') : null" hint="At least 5 characters. Recorded in the case history." />
-                <div class="text-right"><button type="submit" class="btn btn-primary"><x-icon name="plus" /> Add to case</button></div>
+                <x-field name="reason" label="Reason for Adding" id="add-reason" required minlength="5" :value="$addErrors->any() ? old('reason') : null" hint="At least 5 characters. Recorded in the case history." />
+                <div class="text-right"><button type="submit" class="btn btn-primary"><x-icon name="plus" /> Add to Case</button></div>
             </form>
             @if ($order->searches->count() > 1)
                 @if ($removeErrors->any())<div class="alert alert-danger" role="alert"><x-icon name="alert" /><span>{{ implode(' ', array_unique($removeErrors->all())) }}</span></div>@endif
                 <form method="POST" action="{{ route('ops.cases.searches.remove', [$order, 0]) }}" class="row" data-remove-search>
                     @csrf @method('DELETE')
-                    <x-field name="search_id" label="Remove a search" type="select" id="remove-search" required data-remove-target>
+                    <x-field name="search_id" label="Remove a Search" type="select" id="remove-search" required data-remove-target>
                         @foreach ($order->searches as $search)<option value="{{ $search->id }}" data-action="{{ route('ops.cases.searches.remove', [$order, $search->id]) }}">{{ $search->product->name }}</option>@endforeach
                     </x-field>
-                    <x-field name="reason" label="Reason for removing" id="remove-reason" required minlength="5" />
+                    <x-field name="reason" label="Reason for Removing" id="remove-reason" required minlength="5" />
                     <button type="submit" class="btn btn-danger btn-sm"><x-icon name="trash" /> Remove</button>
                 </form>
             @else

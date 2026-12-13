@@ -78,7 +78,7 @@
     @if (! $invoice->isCredit() && ! $invoice->isDraft())
         @if ((float) $invoice->amount_paid)<tr><td>Paid</td><td class="r">-{{ Money::format($invoice->amount_paid) }}</td></tr>@endif
         @foreach ($invoice->creditNotes as $cn)<tr><td>Credit {{ $cn->number }}</td><td class="r">{{ Money::format($cn->total) }}</td></tr>@endforeach
-        <tr><td><strong>Balance due</strong></td><td class="r {{ (float) $invoice->balance() > 0 ? 'due' : 'paid' }}">{{ Money::format($invoice->balance()) }}</td></tr>
+        <tr><td><strong>Balance Due</strong></td><td class="r {{ (float) $invoice->balance() > 0 ? 'due' : 'paid' }}">{{ Money::format($invoice->balance()) }}</td></tr>
     @endif
 </table>
 </div>

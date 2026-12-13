@@ -1,10 +1,10 @@
-<x-layouts.ops title="Consent texts">
+<x-layouts.ops title="Consent Texts">
     <div class="page-header">
         <div>
-            <h1>Consent texts</h1>
+            <h1>Consent Texts</h1>
             <p>Disclosures and authorizations shown to applicants. Every change is a new version; applicants keep the version they signed.</p>
         </div>
-        <div class="page-actions"><button type="button" class="btn btn-primary" data-modal-open="new-consent"><x-icon name="plus" /> New consent text</button></div>
+        <div class="page-actions"><button type="button" class="btn btn-primary" data-modal-open="new-consent"><x-icon name="plus" /> New Consent Text</button></div>
     </div>
 
     <div class="alert alert-warning"><x-icon name="alert" /><span>The starting texts are drafts. Replace each with wording approved by your legal counsel before going live.</span></div>
@@ -12,7 +12,7 @@
     <div class="table-wrap">
         <div class="table-scroll">
             <table class="table">
-                <thead><tr><th>Title</th><th>Jurisdiction</th><th>Signature</th><th>Current version</th><th>Status</th></tr></thead>
+                <thead><tr><th>Title</th><th>Jurisdiction</th><th>Signature</th><th>Current Version</th><th>Status</th></tr></thead>
                 <tbody>
                 @foreach ($documents as $document)
                     <tr>
@@ -32,7 +32,7 @@
     <dialog class="modal" id="new-consent" aria-labelledby="new-consent-title">
         <form method="POST" action="{{ route('ops.consents.store') }}">
             @csrf
-            <div class="modal-header"><h3 id="new-consent-title">New consent text</h3><button type="button" class="btn btn-ghost btn-icon" data-modal-close aria-label="Close"><x-icon name="x" /></button></div>
+            <div class="modal-header"><h3 id="new-consent-title">New Consent Text</h3><button type="button" class="btn btn-ghost btn-icon" data-modal-close aria-label="Close"><x-icon name="x" /></button></div>
             <div class="modal-body">
                 <x-field name="title" label="Title" required />
                 <x-field name="jurisdiction" label="Jurisdiction" value="US" required hint="Country code (US, GB) or country and state (US-CA)." />

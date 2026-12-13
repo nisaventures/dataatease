@@ -1,7 +1,7 @@
 <x-layouts.ops :title="$event['label']">
     <div class="page-header">
         <div>
-            <div class="breadcrumbs"><a href="{{ route('ops.templates.index') }}">Email templates</a> <span>/</span> <span>{{ $event['label'] }}</span></div>
+            <div class="breadcrumbs"><a href="{{ route('ops.templates.index') }}">Email Templates</a> <span>/</span> <span>{{ $event['label'] }}</span></div>
             <h1>{{ $event['label'] }}</h1>
             <p>{{ $event['description'] }}</p>
         </div>
@@ -9,7 +9,7 @@
 
     @if ($clients->isNotEmpty())
         <form method="GET" action="{{ route('ops.templates.edit', $key) }}" class="row mb-2" data-no-loading>
-            <label class="label mb-0" for="client">Wording for</label>
+            <label class="label mb-0" for="client">Applies To</label>
             <select id="client" name="client" class="select" data-autosubmit-select>
                 <option value="">Everyone (standard)</option>
                 @foreach ($clients as $c)<option value="{{ $c->id }}" @selected($company?->id === $c->id)>{{ $c->name }} only</option>@endforeach

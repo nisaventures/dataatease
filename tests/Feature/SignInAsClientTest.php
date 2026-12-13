@@ -69,7 +69,7 @@ class SignInAsClientTest extends TestCase
     {
         $this->signInStaff();
         $company = $this->client->company_id;
-        $this->get("/ops/clients/{$company}")->assertOk()->assertSee('Sign in as client')->assertSee('Read-only preview');
+        $this->get("/ops/clients/{$company}")->assertOk()->assertSee('Sign In As Client')->assertSee('Read-Only Preview');
         $this->get("/ops/clients/{$company}?sign-in=1")->assertSee('data-open-on-load', false);
 
         $this->post("/ops/clients/{$company}/sign-in-as", ['user_id' => $this->client->id])->assertSessionHasErrorsIn('signInAs', ['reason']);

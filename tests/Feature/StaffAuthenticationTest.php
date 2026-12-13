@@ -46,7 +46,7 @@ class StaffAuthenticationTest extends TestCase
         $tfa = app(TwoFactorService::class);
 
         $this->post('/ops/login', ['email' => $staff->email, 'password' => 'Password-123!']);
-        $this->get('/ops/two-factor/setup')->assertOk()->assertSee('Set up two-step verification');
+        $this->get('/ops/two-factor/setup')->assertOk()->assertSee('Set Up Two-Step Verification');
 
         $secret = session('auth.two_factor_setup_secret');
         $this->post('/ops/two-factor/setup', ['code' => $tfa->currentCode($secret)])
@@ -55,7 +55,7 @@ class StaffAuthenticationTest extends TestCase
         $this->assertAuthenticatedAs($staff->fresh(), 'staff');
         $this->assertTrue($staff->fresh()->hasEnabledTwoFactor());
         $this->assertCount(8, $staff->fresh()->recoveryCodes());
-        $this->get('/ops/two-factor/recovery-codes')->assertOk()->assertSee('Save your recovery codes');
+        $this->get('/ops/two-factor/recovery-codes')->assertOk()->assertSee('Save Your Recovery Codes');
     }
 
     public function test_enrolled_staff_must_enter_a_valid_code(): void

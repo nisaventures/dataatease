@@ -31,8 +31,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class CaseController extends Controller
 {
     public const QUEUES = [
-        'requested' => 'Requested', 'ongoing' => 'Ongoing', 'mine' => 'My work', 'due_soon' => 'Due soon',
-        'overdue' => 'Overdue', 'invited' => 'Waiting on applicant', 'completed' => 'Completed', 'all' => 'All',
+        'requested' => 'Requested', 'ongoing' => 'Ongoing', 'mine' => 'My Work', 'due_soon' => 'Due Soon',
+        'overdue' => 'Overdue', 'invited' => 'Waiting on Applicant', 'completed' => 'Completed', 'all' => 'All',
     ];
 
     public static function find(string $uuid): Order
@@ -178,8 +178,8 @@ class CaseController extends Controller
     public function complete(Request $request, string $order, CaseProcessing $processing): RedirectResponse
     {
         return $processing->completeCase(self::find($order), $request->user('staff'))
-            ? back()->with('status', 'Case completed.')
-            : back()->with('warning', 'The case can be completed once every search is completed.');
+            ? back()->with('status', 'Report marked as complete.')
+            : back()->with('warning', 'The report can be marked as complete once every search is completed.');
     }
 
     /**

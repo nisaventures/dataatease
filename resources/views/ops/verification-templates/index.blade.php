@@ -1,7 +1,7 @@
-<x-layouts.ops title="Verification emails">
+<x-layouts.ops title="Verification Emails">
     <div class="page-header">
         <div>
-            <h1>Verification emails</h1>
+            <h1>Verification Emails</h1>
             <p>Ready-made emails to employers, schools, references, and licensing boards. On a case's Applicant tab, each entry offers the templates for its kind; the email opens filled with the applicant's information, ready to check and send.</p>
         </div>
     </div>
@@ -11,7 +11,7 @@
         <form method="POST" action="{{ route('ops.verification-templates.store') }}#new-template" class="card-body stack">
             @csrf
             @include('ops.verification-templates._form', ['t' => new \App\Models\VerificationTemplate, 'prefix' => 'new', 'bag' => 'newTemplate'])
-            <div class="text-right"><button class="btn btn-primary"><x-icon name="plus" /> Add template</button></div>
+            <div class="text-right"><button class="btn btn-primary"><x-icon name="plus" /> Add Template</button></div>
         </form>
     </details>
 
@@ -23,13 +23,13 @@
             </div>
             <div class="card-body">
                 <details @if ($errors->getBag('template'.$t->id)->any()) open @endif>
-                    <summary class="small">Edit or delete</summary>
+                    <summary class="small">Edit or Delete</summary>
                     <form method="POST" action="{{ route('ops.verification-templates.update', $t->id) }}#template-{{ $t->id }}" class="stack mt-1">
                         @csrf @method('PUT')
                         @include('ops.verification-templates._form', ['t' => $t, 'prefix' => 't'.$t->id, 'bag' => 'template'.$t->id])
                         <div class="row-between">
                             <button type="submit" form="delete-template-{{ $t->id }}" class="btn btn-sm btn-danger"><x-icon name="trash" /> Delete</button>
-                            <button class="btn btn-primary btn-sm"><x-icon name="check" /> Save template</button>
+                            <button class="btn btn-primary btn-sm"><x-icon name="check" /> Save Template</button>
                         </div>
                     </form>
                     <form method="POST" action="{{ route('ops.verification-templates.destroy', $t->id) }}" id="delete-template-{{ $t->id }}" data-confirm="Delete the template “{{ $t->name }}”?">@csrf @method('DELETE')</form>

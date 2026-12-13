@@ -5,7 +5,7 @@
             <p>{{ $company->name }} · Employment Screening Dashboard</p>
         </div>
         <div class="page-actions">
-            @if (empty($portalPreview))<a href="{{ route('portal.orders.create') }}" class="btn btn-primary"><x-icon name="plus" /> New order</a>@endif
+            @if (empty($portalPreview))<a href="{{ route('portal.orders.create') }}" class="btn btn-primary"><x-icon name="plus" /> New Order</a>@endif
         </div>
     </div>
 
@@ -26,7 +26,7 @@
     <div class="grid grid-2 mb-2 align-start">
         <section class="card chart-card" id="orders-widget">
             <div class="card-header widget-head">
-                <h3>Orders placed</h3>
+                <h3>Orders Placed</h3>
                 <div class="segmented" role="group" aria-label="Orders period">
                     @foreach (\App\Http\Controllers\Portal\DashboardController::PERIODS as $key => $label)
                         <a href="{{ $filterLink('orders', $key) }}" aria-pressed="{{ $periods['orders'] === $key ? 'true' : 'false' }}">{{ $label }}</a>
@@ -34,13 +34,13 @@
                 </div>
             </div>
             <div class="card-body">
-                <p class="small muted mt-0">{{ ['week' => 'Last 8 weeks', 'month' => 'Last 12 months', 'ytd' => 'This year, by month', 'year' => 'Last 5 years'][$periods['orders']] }} · {{ number_format($ordersOverTime->sum('placed')) }} {{ str('order')->plural($ordersOverTime->sum('placed')) }}</p>
-                <x-chart :rows="$ordersOverTime" :bars="['placed' => 'Orders placed']" summary="Orders placed per period." />
+                <p class="small muted mt-0">{{ ['week' => 'Last 8 weeks', 'month' => 'Last 12 Months', 'ytd' => 'This year, by month', 'year' => 'Last 5 years'][$periods['orders']] }} · {{ number_format($ordersOverTime->sum('placed')) }} {{ str('order')->plural($ordersOverTime->sum('placed')) }}</p>
+                <x-chart :rows="$ordersOverTime" :bars="['placed' => 'Orders Placed']" summary="Orders placed per period." />
             </div>
         </section>
         <section class="card" id="searches-widget">
             <div class="card-header widget-head">
-                <h3>Searches ordered</h3>
+                <h3>Searches Ordered</h3>
                 <div class="segmented" role="group" aria-label="Searches period">
                     @foreach (\App\Http\Controllers\Portal\DashboardController::PERIODS as $key => $label)
                         <a href="{{ $filterLink('searches', $key) }}" aria-pressed="{{ $periods['searches'] === $key ? 'true' : 'false' }}">{{ $label }}</a>
@@ -48,7 +48,7 @@
                 </div>
             </div>
             <div class="card-body">
-                <p class="small muted mt-0">{{ ['week' => 'This week', 'month' => 'This month', 'ytd' => 'Year to date', 'year' => 'Last 12 months'][$periods['searches']] }} (since {{ $searchesByType['from']->appDate() }}) · {{ number_format($searchesByType['total']) }} {{ str('search')->plural($searchesByType['total']) }}</p>
+                <p class="small muted mt-0">{{ ['week' => 'This week', 'month' => 'This Month', 'ytd' => 'Year to Date', 'year' => 'Last 12 Months'][$periods['searches']] }} (since {{ $searchesByType['from']->appDate() }}) · {{ number_format($searchesByType['total']) }} {{ str('search')->plural($searchesByType['total']) }}</p>
                 @forelse ($searchesByType['rows'] as $row)
                     <div class="hbar">
                         <span class="hbar-name">{{ $row['name'] }}</span>
@@ -64,12 +64,12 @@
 
     <div class="grid grid-3">
         <section class="card span-2">
-            <div class="card-header"><h3>Recent orders</h3></div>
+            <div class="card-header"><h3>Recent Orders</h3></div>
             <div class="card-body">
                 @if ($recent->isEmpty())
                     <div class="empty">
                         <x-icon name="folder" />
-                        <h3>No orders yet</h3>
+                        <h3>No Orders Yet</h3>
                         <p>Place an order to invite your first applicant.</p>
                     </div>
                 @else
@@ -85,7 +85,7 @@
             </div>
         </section>
         <section class="card">
-            <div class="card-header"><h3>Needs your attention</h3></div>
+            <div class="card-header"><h3>Needs Your Attention</h3></div>
             <div class="card-body">
                 @forelse ($attention as $item)
                     <a class="attention-item tone-border-{{ $item['tone'] }}" href="{{ empty($portalPreview) ? route('portal.orders.show', $item['order']) : '#main' }}">
@@ -98,7 +98,7 @@
             </div>
         </section>
         <section class="card span-2">
-            <div class="card-header"><h3>Recent activity</h3></div>
+            <div class="card-header"><h3>Recent Activity</h3></div>
             <div class="card-body">
                 @forelse ($activity as $group)
                     <div class="activity-group">
@@ -121,7 +121,7 @@
             </div>
         </section>
         <section class="card">
-            <div class="card-header"><h3>Your company</h3></div>
+            <div class="card-header"><h3>Your Company</h3></div>
             <div class="card-body small">
                 <p class="mb-0"><strong>{{ $company->name }}</strong></p>
                 <p class="muted">{{ collect([$company->city, $company->state, $company->country_code])->filter()->implode(', ') }}</p>

@@ -1,11 +1,11 @@
 <x-layouts.ops title="Products">
     <div class="page-header">
         <div>
-            <h1>Product catalog</h1>
+            <h1>Product Catalog</h1>
             <p>Every search Data At Ease offers. Changes apply to new orders; past orders keep what they were placed with.</p>
         </div>
         <div class="page-actions">
-            <a href="{{ route('ops.products.create') }}" class="btn btn-primary"><x-icon name="plus" /> New product</a>
+            <a href="{{ route('ops.products.create') }}" class="btn btn-primary"><x-icon name="plus" /> New Product</a>
         </div>
     </div>
     @include('ops.products._tabs')
@@ -27,15 +27,15 @@
                     @endforeach
                 </select>
                 <label class="search-box">
-                    <span class="sr-only">Search products</span>
+                    <span class="sr-only">Search Products</span>
                     <x-icon name="search" class="icon" />
-                    <input type="search" name="q" value="{{ $search }}" class="input" placeholder="Search products">
+                    <input type="search" name="q" value="{{ $search }}" class="input" placeholder="Search Products">
                 </label>
             </div>
         </form>
         <div class="table-scroll">
             <table class="table">
-                <thead><tr><th>Product</th><th>Category</th><th>Status</th><th>Applicant information</th><th class="text-right">Result fields</th><th class="text-right">Standard price</th></tr></thead>
+                <thead><tr><th>Product</th><th>Category</th><th>Status</th><th>Applicant Information</th><th class="text-right">Result Fields</th><th class="text-right">Standard Price</th></tr></thead>
                 <tbody>
                 @forelse ($products as $product)
                     <tr>

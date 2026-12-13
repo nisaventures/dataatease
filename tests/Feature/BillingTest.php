@@ -209,7 +209,7 @@ class BillingTest extends TestCase
         $this->app['auth']->forgetGuards();
         $this->actingAs($this->client, 'client');
         $this->get('/portal/invoices')->assertOk()->assertSee($issued->number)->assertDontSee('Draft');
-        $this->get("/portal/invoices/{$issued->id}")->assertOk()->assertSee('OIG exclusion list');
+        $this->get("/portal/invoices/{$issued->id}")->assertOk()->assertSee('OIG Exclusion List');
         $this->get("/portal/invoices/{$draft->id}")->assertNotFound();
         $this->get("/portal/invoices/{$issued->id}/pdf")->assertOk()->assertHeader('content-type', 'application/pdf');
         $this->get('/portal/invoices/statement')->assertOk();

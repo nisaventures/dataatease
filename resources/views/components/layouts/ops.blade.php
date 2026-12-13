@@ -9,30 +9,30 @@
             ['Dashboard', 'dashboard', 'ops.dashboard', null],
         ],
         'Screening' => [
-            ['Work queues', 'inbox', 'ops.cases.index', null, 'cases.view'],
+            ['Work Queues', 'inbox', 'ops.cases.index', null, 'cases.view'],
         ],
         'Clients & catalog' => [
             ['Clients', 'building', 'ops.clients.index', null, 'clients.view'],
             ['Products', 'box', 'ops.products.index', null, 'products.manage'],
-            ['Result wording', 'quote', 'ops.result-templates.index', null, 'products.manage'],
-            ['Verification emails', 'mail', 'ops.verification-templates.index', null, 'products.manage'],
-            ['Form builder', 'form', 'ops.forms.index', null, 'forms.manage'],
-            ['Consent texts', 'shield', 'ops.consents.index', null, 'forms.manage'],
+            ['Result Wording', 'quote', 'ops.result-templates.index', null, 'products.manage'],
+            ['Verification Emails', 'mail', 'ops.verification-templates.index', null, 'products.manage'],
+            ['Form Builder', 'form', 'ops.forms.index', null, 'forms.manage'],
+            ['Consent Texts', 'shield', 'ops.consents.index', null, 'forms.manage'],
         ],
         'Finance & oversight' => [
             ['Billing', 'receipt', 'ops.billing.overview', null, 'billing.view'],
             ['Insights', 'chart', 'ops.insights.overview', null, 'insights.view'],
-            ['Staff quality', 'trending', 'ops.insights.staff', null, 'insights.view'],
+            ['Staff Quality', 'trending', 'ops.insights.staff', null, 'insights.view'],
             ['Activity Explorer', 'activity', 'ops.activity.index', null, 'audit.view'],
         ],
         'Administration' => [
-            ['Staff & roles', 'users', 'ops.staff.index', null, 'staff.manage'],
-            ['System settings', 'settings', 'ops.settings.index', null, 'settings.manage'],
+            ['Staff & Roles', 'users', 'ops.staff.index', null, 'staff.manage'],
+            ['System Settings', 'settings', 'ops.settings.index', null, 'settings.manage'],
             ['Holidays', 'calendar', 'ops.holidays.index', null, 'settings.manage'],
             ['Email', 'mail', 'ops.email.index', null, 'settings.manage'],
-            ['Email templates', 'form', 'ops.templates.index', null, 'settings.manage'],
-            ['Data migration', 'archive', 'ops.migration.index', null, 'settings.manage'],
-            ['Design system', 'palette', 'ops.design-system', null],
+            ['Email Templates', 'form', 'ops.templates.index', null, 'settings.manage'],
+            ['Data Migration', 'archive', 'ops.migration.index', null, 'settings.manage'],
+            ['Design System', 'palette', 'ops.design-system', null],
         ],
     ];
     $navRoutes = collect($nav)->flatten(1)->pluck(2)->filter();
@@ -76,7 +76,7 @@
         </nav>
         <div class="sidebar-footer">
             <button type="button" class="nav-link w-full btn-ghost only-desktop" data-sidebar-toggle title="Collapse sidebar">
-                <x-icon name="sidebar" /><span class="nav-label">Collapse sidebar</span>
+                <x-icon name="sidebar" /><span class="nav-label">Collapse Sidebar</span>
             </button>
         </div>
     </aside>
@@ -89,7 +89,7 @@
             <div class="topbar-spacer"></div>
             @if ($staff->can('cases.view'))
                 <form method="GET" action="{{ route('ops.search') }}" class="global-search only-desktop" role="search" data-no-loading>
-                    <label class="search-box"><span class="sr-only">Search cases and clients</span><x-icon name="search" class="icon" /><input type="search" name="q" class="input" value="{{ request()->routeIs('ops.search') ? request('q') : '' }}" placeholder="Search applicants, Order IDs, clients"></label>
+                    <label class="search-box"><span class="sr-only">Search Cases and Clients</span><x-icon name="search" class="icon" /><input type="search" name="q" class="input" value="{{ request()->routeIs('ops.search') ? request('q') : '' }}" placeholder="Search applicants, Order IDs, clients"></label>
                 </form>
             @endif
             @php $unread = $staff->unreadNotifications()->count(); @endphp
@@ -108,11 +108,11 @@
                     </div>
                     <div class="menu-sep"></div>
                     <a href="{{ route('ops.notifications.preferences') }}" class="menu-item" role="menuitem"><x-icon name="bell" /> My notifications</a>
-                    <button type="button" class="menu-item only-desktop" role="menuitem" data-modal-open="shortcuts-help"><x-icon name="keyboard" /> Keyboard shortcuts</button>
+                    <button type="button" class="menu-item only-desktop" role="menuitem" data-modal-open="shortcuts-help"><x-icon name="keyboard" /> Keyboard Shortcuts</button>
                     <div class="only-mobile menu-header row-between"><span class="small">Appearance</span>@include('partials.theme-switch')</div>
                     <form method="POST" action="{{ route('ops.logout') }}">
                         @csrf
-                        <button type="submit" class="menu-item" role="menuitem"><x-icon name="logout" /> Sign out</button>
+                        <button type="submit" class="menu-item" role="menuitem"><x-icon name="logout" /> Sign Out</button>
                     </form>
                 </div>
             </div>
@@ -128,7 +128,7 @@
             {{ $slot }}
         </main>
         <dialog class="modal" id="shortcuts-help" aria-labelledby="shortcuts-title" data-shortcuts-help>
-            <div class="modal-header"><h3 id="shortcuts-title">Keyboard shortcuts</h3><button type="button" class="btn btn-ghost btn-icon" data-modal-close aria-label="Close"><x-icon name="x" /></button></div>
+            <div class="modal-header"><h3 id="shortcuts-title">Keyboard Shortcuts</h3><button type="button" class="btn btn-ghost btn-icon" data-modal-close aria-label="Close"><x-icon name="x" /></button></div>
             <div class="modal-body">
                 <dl class="kbd-list">
                     <dt><kbd class="kbd">/</kbd></dt><dd>Search on this page</dd>
@@ -136,7 +136,7 @@
                     <dt><kbd class="kbd">Enter</kbd></dt><dd>Open the highlighted row</dd>
                     <dt><kbd class="kbd">x</kbd></dt><dd>Select the highlighted row (bulk actions)</dd>
                     <dt><kbd class="kbd">g</kbd> <kbd class="kbd">d</kbd></dt><dd>Dashboard</dd>
-                    <dt><kbd class="kbd">g</kbd> <kbd class="kbd">q</kbd></dt><dd>Work queues</dd>
+                    <dt><kbd class="kbd">g</kbd> <kbd class="kbd">q</kbd></dt><dd>Work Queues</dd>
                     <dt><kbd class="kbd">g</kbd> <kbd class="kbd">c</kbd></dt><dd>Clients</dd>
                     <dt><kbd class="kbd">g</kbd> <kbd class="kbd">b</kbd></dt><dd>Billing</dd>
                     <dt><kbd class="kbd">g</kbd> <kbd class="kbd">i</kbd></dt><dd>Insights</dd>

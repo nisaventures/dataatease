@@ -39,7 +39,7 @@ class ClustersTest extends TestCase
 
     public function test_client_administrators_create_edit_and_delete_clusters(): void
     {
-        $this->get('/portal/clusters')->assertOk()->assertSee('No clusters yet');
+        $this->get('/portal/clusters')->assertOk()->assertSee('No Clusters Yet');
 
         $this->post('/portal/clusters', ['name' => 'Cluster A', 'products' => []])->assertSessionHasErrorsIn('newCluster', ['products']);
         $this->post('/portal/clusters', ['name' => 'Cluster A', 'description' => 'Healthcare', 'products' => $this->ids([2, 3, 5])])->assertRedirect('/portal/clusters');
@@ -50,7 +50,7 @@ class ClustersTest extends TestCase
         $this->assertSame($this->ids([2, 3, 5]), $cluster->products()->pluck('products.id')->sort()->values()->all());
         $this->post('/portal/clusters', ['name' => 'Cluster A', 'products' => $this->ids([5])])->assertSessionHasErrorsIn('newCluster', ['name']);
 
-        $this->get('/portal/clusters')->assertOk()->assertSee('Cluster A')->assertSee('Education verification')->assertSee('Created by '.$this->admin->name);
+        $this->get('/portal/clusters')->assertOk()->assertSee('Cluster A')->assertSee('Education Verification')->assertSee('Created by '.$this->admin->name);
 
         $this->put("/portal/clusters/{$cluster->id}", ['name' => 'Cluster A+', 'products' => $this->ids([5, 8]), 'is_active' => 1])->assertRedirect();
         $this->assertSame($this->ids([5, 8]), $cluster->products()->pluck('products.id')->sort()->values()->all());
@@ -82,7 +82,7 @@ class ClustersTest extends TestCase
         $cluster = $this->admin->company->bundles()->create(['name' => 'Cluster A', 'is_active' => true, 'created_by_type' => 'client_user', 'created_by_id' => $this->admin->id]);
         $cluster->products()->sync($this->ids([2, 3, 5]));
 
-        $this->get('/portal/orders/new')->assertOk()->assertSee('Use a cluster')->assertSee('À la carte')->assertSee('Cluster A')->assertSee('Manage clusters');
+        $this->get('/portal/orders/new')->assertOk()->assertSee('Use a Cluster')->assertSee('À la carte')->assertSee('Cluster A')->assertSee('Manage Clusters');
 
         // Cluster: its searches only (anything ticked in the other panel is ignored).
         $this->post('/portal/orders', $this->applicant(['search_mode' => 'cluster']))->assertSessionHasErrors('bundle_id');

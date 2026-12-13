@@ -1,7 +1,7 @@
-<x-dynamic-component :component="'layouts.'.$area" title="My notifications">
+<x-dynamic-component :component="'layouts.'.$area" title="My Notifications">
     <div class="page-header">
         <div>
-            <h1>My notifications</h1>
+            <h1>My Notifications</h1>
             <p>Choose how you hear about each event: by email, in the notification bell, or both.</p>
         </div>
     </div>
@@ -10,7 +10,7 @@
         <div class="table-wrap">
             <div class="table-scroll">
                 <table class="table">
-                    <thead><tr><th>Event</th><th>Which {{ $area === 'ops' ? 'cases' : 'orders' }}</th><th class="text-center">Email</th><th class="text-center">In the app</th></tr></thead>
+                    <thead><tr><th>Event</th><th>Which {{ $area === 'ops' ? 'cases' : 'orders' }}</th><th class="text-center">Email</th><th class="text-center">In the App</th></tr></thead>
                     <tbody>
                     @foreach ($events as $key => $event)
                         @continue(isset($event['permission']) && ! $user->can($event['permission']))

@@ -5,7 +5,7 @@
             <p>How the platform sends invitations, password links and notifications. Settings live in the server's <code>.env</code> file.</p>
         </div>
         <div class="page-actions">
-            <form method="POST" action="{{ route('ops.email.test') }}">@csrf<button type="submit" class="btn btn-primary"><x-icon name="mail" /> Send a test email to me</button></form>
+            <form method="POST" action="{{ route('ops.email.test') }}">@csrf<button type="submit" class="btn btn-primary"><x-icon name="mail" /> Send a Test Email to Me</button></form>
         </div>
     </div>
 
@@ -17,7 +17,7 @@
 
     <div class="grid grid-2">
         <section class="card">
-            <div class="card-header"><h3>Current settings</h3></div>
+            <div class="card-header"><h3>Current Settings</h3></div>
             <div class="card-body">
                 <table class="table">
                     <tbody>
@@ -34,7 +34,7 @@
             </div>
         </section>
         <section class="card">
-            <div class="card-header"><h3>Set up with a cPanel mailbox</h3></div>
+            <div class="card-header"><h3>Set Up with a cPanel Mailbox</h3></div>
             <div class="card-body small">
                 <ol class="mt-0">
                     <li>cPanel → Email Accounts: create a mailbox, for example, <code>noreply@</code> on your domain.</li>

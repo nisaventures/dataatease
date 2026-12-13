@@ -5,7 +5,7 @@
     <div class="table-wrap">
         <div class="table-scroll">
             <table class="table">
-                <thead><tr><th>Needed</th><th>Section</th><th>Minimum entries</th><th>Maximum entries</th><th>Years of history</th></tr></thead>
+                <thead><tr><th>Needed</th><th>Section</th><th>Minimum Entries</th><th>Maximum Entries</th><th>Years of History</th></tr></thead>
                 <tbody>
                 @foreach (config('screening.sections') as $key => $section)
                     @continue(in_array($key, ['identity', 'address']))
@@ -27,5 +27,5 @@
         </div>
     </div>
     @if ($errors->has('sections.*'))<div class="alert alert-danger mt-2"><x-icon name="alert" /><span>{{ $errors->first('sections.*') }}</span></div>@endif
-    <div class="text-right mt-2"><button type="submit" class="btn btn-primary"><x-icon name="check" /> Save requirements</button></div>
+    <div class="text-right mt-2"><button type="submit" class="btn btn-primary"><x-icon name="check" /> Save Requirements</button></div>
 </form>

@@ -3,13 +3,17 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Models\Concerns\TitleCased;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** One page of a form template draft. */
 class FormPage extends Model
 {
-    use Auditable;
+    use Auditable, TitleCased;
+
+    /** @var list<string> Stored in Title Case. */
+    protected array $titleCased = ['title'];
 
     protected $fillable = [
         'form_template_id', 'key', 'type', 'title', 'body', 'section_key',

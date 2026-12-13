@@ -1,4 +1,4 @@
-<x-layouts.applicant title="Thank you">
+<x-layouts.applicant title="Thank You">
     <div class="text-center stack">
         <span class="icon-wrap tone-success icon-xl"><x-icon name="check-circle" /></span>
         <h1>Thank you. Your form has been submitted.</h1>

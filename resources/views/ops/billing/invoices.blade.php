@@ -6,7 +6,7 @@
     <div class="table-wrap">
         <form class="table-toolbar" method="GET" action="{{ route('ops.billing.invoices') }}" data-no-loading>
             <div class="segmented" role="group" aria-label="Status">
-                @foreach ([null => 'All', 'draft' => 'Drafts', 'issued' => 'Issued', 'overdue' => 'Overdue', 'partially_paid' => 'Partially paid', 'paid' => 'Paid'] as $key => $label)
+                @foreach ([null => 'All', 'draft' => 'Drafts', 'issued' => 'Issued', 'overdue' => 'Overdue', 'partially_paid' => 'Partially Paid', 'paid' => 'Paid'] as $key => $label)
                     <a href="{{ route('ops.billing.invoices', array_filter(['status' => $key, 'client' => request('client')])) }}" class="btn btn-sm" aria-pressed="{{ $status === ($key ?: null) ? 'true' : 'false' }}">{{ $label }}</a>
                 @endforeach
             </div>

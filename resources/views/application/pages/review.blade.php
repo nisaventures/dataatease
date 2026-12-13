@@ -5,15 +5,15 @@
 <p>Please check your answers. Use <strong>Edit</strong> to change anything before you submit.</p>
 
 <section class="card mt-2">
-    <div class="card-header"><h3>Personal details</h3>@if ($p = $form->pages()->firstWhere('section', 'identity'))<a href="{{ $ctx->route('page', ['page' => $p->key]) }}" class="btn btn-sm">Edit</a>@endif</div>
+    <div class="card-header"><h3>Personal Details</h3>@if ($p = $form->pages()->firstWhere('section', 'identity'))<a href="{{ $ctx->route('page', ['page' => $p->key]) }}" class="btn btn-sm">Edit</a>@endif</div>
     <div class="card-body">
         <dl class="summary">
             <dt>Name</dt><dd>{{ $applicant->fullName() }}</dd>
-            @if ($applicant->other_names)<dt>Other names</dt><dd>{{ $applicant->other_names }}</dd>@endif
-            <dt>Date of birth</dt><dd>{{ $applicant->date_of_birth ? \Carbon\Carbon::parse($applicant->date_of_birth)->appDate() : '—' }}</dd>
+            @if ($applicant->other_names)<dt>Other Names</dt><dd>{{ $applicant->other_names }}</dd>@endif
+            <dt>Date of Birth</dt><dd>{{ $applicant->date_of_birth ? \Carbon\Carbon::parse($applicant->date_of_birth)->appDate() : '—' }}</dd>
             <dt>Email</dt><dd>{{ $applicant->email }}</dd>
             <dt>Phone</dt><dd>{{ $applicant->phone ?: '—' }}</dd>
-            <dt>ID number</dt><dd>{{ $applicant->maskedNationalId() ?? '—' }}</dd>
+            <dt>ID Number</dt><dd>{{ $applicant->maskedNationalId() ?? '—' }}</dd>
         </dl>
     </div>
 </section>

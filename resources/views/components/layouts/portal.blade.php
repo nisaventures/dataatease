@@ -7,7 +7,7 @@
     // [label, icon, route, part, permission]
     $nav = array_filter([
         ['Dashboard', 'dashboard', 'portal.dashboard', null],
-        $preview || $client->can('orders.create') ? ['New order', 'plus', 'portal.orders.create', null] : null,
+        $preview || $client->can('orders.create') ? ['New Order', 'plus', 'portal.orders.create', null] : null,
         ['Orders', 'folder', 'portal.orders.index', null],
         $preview || $client->can('clusters.manage') ? ['Clusters', 'layers', 'portal.clusters.index', null] : null,
         $preview || $client->can('invoices.view') ? ['Invoices', 'receipt', 'portal.invoices.index', null] : null,
@@ -77,7 +77,7 @@
             @endif
             <form method="POST" action="{{ route('portal.logout') }}">
                 @csrf
-                <button type="submit" class="menu-item" role="menuitem"><x-icon name="logout" /> {{ $signedInAs ? 'Return to Operations Console' : 'Sign out' }}</button>
+                <button type="submit" class="menu-item" role="menuitem"><x-icon name="logout" /> {{ $signedInAs ? 'Return to Operations Console' : 'Sign Out' }}</button>
             </form>
         </div>
     </div>

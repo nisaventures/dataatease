@@ -6,13 +6,13 @@
 <x-layouts.ops :title="$search->product->name">
     <div class="page-header">
         <div>
-            <div class="breadcrumbs"><a href="{{ route('ops.cases.index') }}">Work queues</a> <span>/</span> <a href="{{ route('ops.cases.show', $order) }}">{{ $order->applicant->fullName() }} · {{ $order->reference }}</a> <span>/</span> <span>{{ $search->product->name }}</span></div>
+            <div class="breadcrumbs"><a href="{{ route('ops.cases.index') }}">Work Queues</a> <span>/</span> <a href="{{ route('ops.cases.show', $order) }}">{{ $order->applicant->fullName() }} · {{ $order->reference }}</a> <span>/</span> <span>{{ $search->product->name }}</span></div>
             <h1>{{ $search->product->name }}</h1>
             <p class="row"><x-status-badge :status="$search->status" /> <x-days-badge :order="$order" /> <span>{{ $order->company->name }}</span>
                 @if ($search->record_found)<span class="flag"><x-icon name="flag" class="icon" /> Record found</span>@endif</p>
         </div>
         <div class="page-actions">
-            @if ($search->product->source_url)<a href="{{ $search->product->source_url }}" class="btn" target="_blank" rel="noopener noreferrer"><x-icon name="external" /> Official source</a>@endif
+            @if ($search->product->source_url)<a href="{{ $search->product->source_url }}" class="btn" target="_blank" rel="noopener noreferrer"><x-icon name="external" /> Official Source</a>@endif
             @if ($search->isCompleted())
                 <a href="{{ route('ops.cases.search.report', [$order, $search->id]) }}" class="btn btn-primary"><x-icon name="download" /> Automatic PDF</a>
                 @if ($upload)<a href="{{ route('ops.cases.search.report', [$order, $search->id, 'version' => 'uploaded']) }}" class="btn"><x-icon name="download" /> Uploaded PDF</a>@endif
@@ -39,7 +39,7 @@
                             <span class="badge {{ $result?->isFinal() ? 'badge-completed' : ($result ? 'badge-ongoing' : '') }}">{{ $result?->isFinal() ? 'Final' : ($result ? 'Draft' : 'Not started') }}</span>
                         </header>
                         <div class="body">
-                            <details class="mb-2"><summary class="small">What the applicant entered</summary>
+                            <details class="mb-2"><summary class="small">What the Applicant Entered</summary>
                                 <dl class="kv mt-1">
                                     @foreach ($schema->fields() as $key => $field)
                                         @continue(! isset($entry->data[$key]) || $entry->data[$key] === '')
@@ -57,10 +57,10 @@
                 <section class="result-card {{ $results->get(0)?->isFinal() ? 'is-final' : '' }}">
                     <header><strong>Findings</strong><span class="badge {{ $results->get(0)?->isFinal() ? 'badge-completed' : ($results->get(0) ? 'badge-ongoing' : '') }}">{{ $results->get(0)?->isFinal() ? 'Final' : ($results->get(0) ? 'Draft' : 'Not started') }}</span></header>
                     <div class="body">
-                        <details class="mb-2"><summary class="small">Applicant details for this search</summary>
+                        <details class="mb-2"><summary class="small">Applicant Details for This Search</summary>
                             <dl class="kv mt-1">
                                 <dt>Name</dt><dd>{{ $order->applicant->fullName() }}@if ($order->applicant->other_names) (also {{ $order->applicant->other_names }})@endif</dd>
-                                <dt>Date of birth</dt><dd>{{ $order->applicant->date_of_birth ? \App\Support\DateFormat::display($order->applicant->date_of_birth) : '—' }}</dd>
+                                <dt>Date of Birth</dt><dd>{{ $order->applicant->date_of_birth ? \App\Support\DateFormat::display($order->applicant->date_of_birth) : '—' }}</dd>
                                 @foreach ($entriesBySection->get('address', collect()) as $a)<dt>Address</dt><dd>{{ $a->data['line1'] ?? '' }}, {{ $a->data['city'] ?? '' }} {{ $a->data['state'] ?? '' }} {{ $a->data['postal_code'] ?? '' }}</dd>@endforeach
                             </dl>
                         </details>
@@ -75,7 +75,7 @@
                 <div class="card-header"><h3>Assignment</h3></div>
                 <form method="POST" action="{{ route('ops.cases.search.assign', [$order, $search->id]) }}" class="card-body">
                     @csrf @method('PUT')
-                    <x-field name="assignee" label="Assigned to" type="select" id="search-assignee">
+                    <x-field name="assignee" label="Assigned To" type="select" id="search-assignee">
                         <option value="">Unassigned</option>
                         @foreach ($staff as $s)<option value="{{ $s->id }}" @selected($search->assigned_to === $s->id)>{{ $s->name }}</option>@endforeach
                     </x-field>
@@ -84,7 +84,7 @@
             </section>
 
             <section class="card">
-                <div class="card-header"><h3>Activity log</h3><span class="xsmall muted">Super Admin only</span></div>
+                <div class="card-header"><h3>Activity Log</h3><span class="xsmall muted">Super Admin only</span></div>
                 <div class="card-body">
                     <ul class="attribution">
                         @forelse ($search->activity as $a)
@@ -98,7 +98,7 @@
 
             @if ($isVerification)
                 <section class="card" id="attempts">
-                    <div class="card-header"><h3>Contact attempts</h3></div>
+                    <div class="card-header"><h3>Contact Attempts</h3></div>
                     <div class="card-body">
                         <ul class="attribution">
                             @forelse ($search->attempts as $att)
@@ -119,9 +119,9 @@
                                     <x-field name="method" label="Method" type="select" id="att-method">@foreach (\App\Models\SearchAttempt::METHODS as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</x-field>
                                     <x-field name="outcome" label="Outcome" type="select" id="att-outcome">@foreach (\App\Models\SearchAttempt::OUTCOMES as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</x-field>
                                 </div>
-                                <x-field name="contact" label="Contact (name, number or address)" id="att-contact" />
+                                <x-field name="contact" label="Contact (Name, Number or Address)" id="att-contact" />
                                 <x-field name="note" label="Note" type="textarea" rows="2" id="att-note" />
-                                <button type="submit" class="btn btn-sm">Log attempt</button>
+                                <button type="submit" class="btn btn-sm">Log Attempt</button>
                             </form>
                         @endcan
                     </div>
@@ -129,12 +129,12 @@
             @endif
 
             <section class="card">
-                <div class="card-header"><h3>Third-party fee</h3></div>
+                <div class="card-header"><h3>Third-Party Fee</h3></div>
                 <form method="POST" action="{{ route('ops.cases.search.fee', [$order, $search->id]) }}" class="card-body">
                     @csrf @method('PUT')
                     <x-field name="third_party_fee" label="Amount ({{ config('screening.currency') }})" type="number" step="0.01" min="0" :value="$search->third_party_fee" id="fee-amount" hint="Court or agency fee passed through to the client's invoice." />
                     <x-field name="third_party_note" label="Description" :value="$search->third_party_note" id="fee-note" />
-                    @can('cases.manage')<button type="submit" class="btn btn-sm">Save fee</button>@endcan
+                    @can('cases.manage')<button type="submit" class="btn btn-sm">Save Fee</button>@endcan
                 </form>
             </section>
 
@@ -152,7 +152,7 @@
                                 </div>
                                 <label class="check mb-2"><input type="hidden" name="no_charge" value="0"><input type="checkbox" name="no_charge" value="1" @checked($search->billing_status === 'no_charge')> No charge for this search</label>
                                 <x-field name="reason" label="Reason" id="bill-reason" required />
-                                <button type="submit" class="btn btn-sm">Save billing</button>
+                                <button type="submit" class="btn btn-sm">Save Billing</button>
                             </fieldset>
                             @if (in_array($search->billing_status, ['draft', 'invoiced'], true))<p class="muted mb-0 mt-1">Already on an invoice: change the draft line, or use a credit memo.</p>@endif
                         </form>
@@ -164,7 +164,7 @@
 
             @can('reports.upload')
                 <section class="card">
-                    <div class="card-header"><h3>Report PDF upload</h3></div>
+                    <div class="card-header"><h3>Report PDF Upload</h3></div>
                     <div class="card-body stack small">
                         @if (! $search->isCompleted())
                             <p class="muted mb-0">Available once the search is completed. Clients get the automatic PDF unless one is uploaded here.</p>
@@ -176,7 +176,7 @@
                                 <button type="submit" class="btn btn-sm"><x-icon name="upload" /> Upload</button>
                             </form>
                             @if ($upload)
-                                <form method="POST" action="{{ route('ops.cases.search.upload.remove', [$order, $search->id]) }}" data-confirm="Remove the uploaded PDF? The client gets the automatic PDF again.">@csrf @method('DELETE')<button type="submit" class="btn btn-sm btn-ghost"><x-icon name="trash" /> Remove upload</button></form>
+                                <form method="POST" action="{{ route('ops.cases.search.upload.remove', [$order, $search->id]) }}" data-confirm="Remove the uploaded PDF? The client gets the automatic PDF again.">@csrf @method('DELETE')<button type="submit" class="btn btn-sm btn-ghost"><x-icon name="trash" /> Remove Upload</button></form>
                             @endif
                         @endif
                     </div>
@@ -193,7 +193,7 @@
                 <p class="small mt-0">The search returns to Ongoing{{ $order->status === 'completed' ? ', and so does the case' : '' }}. Its report is unavailable until it is completed again.</p>
                 <x-field name="reason" label="Reason" type="textarea" rows="2" id="reopen-search-reason" required />
             </div>
-            <div class="modal-footer"><button type="button" class="btn" data-modal-close>Cancel</button><button type="submit" class="btn btn-primary">Reopen search</button></div>
+            <div class="modal-footer"><button type="button" class="btn" data-modal-close>Cancel</button><button type="submit" class="btn btn-primary">Reopen Search</button></div>
         </form>
     </dialog>
 </x-layouts.ops>

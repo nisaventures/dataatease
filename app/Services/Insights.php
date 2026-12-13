@@ -22,8 +22,8 @@ class Insights
 {
     /** Period presets offered on the page. */
     public const PRESETS = [
-        'this_month' => 'This month', 'last_month' => 'Last month', 'this_quarter' => 'This quarter',
-        'year_to_date' => 'Year to date', 'last_12_months' => 'Last 12 months', 'last_year' => 'Last year',
+        'this_month' => 'This Month', 'last_month' => 'Last Month', 'this_quarter' => 'This Quarter',
+        'year_to_date' => 'Year to Date', 'last_12_months' => 'Last 12 Months', 'last_year' => 'Last Year',
     ];
 
     /** @return array{0: CarbonImmutable, 1: CarbonImmutable} */

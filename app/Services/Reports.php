@@ -86,7 +86,7 @@ class Reports
             'order' => $order,
             'consents' => $order->consents()->with('version.document')->orderBy('signed_at')->get(),
             'release' => $order->documents()->where('category', 'signed_release')->first(),
-            'title' => 'Signed disclosure and authorization',
+            'title' => 'Signed Disclosure and Authorization',
         ])->download($this->fileName($order, 'Signed authorization'));
     }
 
@@ -96,7 +96,7 @@ class Reports
         return $this->pdf('reports.signed-release', [
             'order' => $order,
             'pages' => $order->authorizationPages(),
-            'title' => 'Signed disclosure and authorization',
+            'title' => 'Signed Disclosure and Authorization',
         ] + $signing)->output();
     }
 
@@ -115,7 +115,7 @@ class Reports
         }
 
         return match (true) {
-            $search->record_found === true => ['label' => 'Record found', 'flag' => true],
+            $search->record_found === true => ['label' => 'Record Found', 'flag' => true],
             $search->record_found === false => ['label' => 'Clear', 'flag' => false],
             default => ['label' => 'Completed', 'flag' => false],
         };

@@ -4,9 +4,9 @@
             <option value="{{ $country->code }}" @selected(old('country_code', $template->country_code) === $country->code)>{{ $country->name }}</option>
         @endforeach
     </x-field>
-    <x-field name="state" label="State (optional)" :value="$template->state" hint="Two-letter code, e.g., CA." />
+    <x-field name="state" label="State (Optional)" :value="$template->state" hint="Two-letter code, e.g., CA." />
 </div>
-<x-field name="company_id" label="Client (optional)" type="select" hint="Only this client's orders use the form.">
+<x-field name="company_id" label="Client (Optional)" type="select" hint="Only this client's orders use the form.">
     <option value="">All clients</option>
     @foreach ($companies as $company)
         <option value="{{ $company->id }}" @selected((int) old('company_id', $template->company_id) === $company->id)>{{ $company->name }}</option>

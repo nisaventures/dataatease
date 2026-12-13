@@ -38,7 +38,7 @@ class ProductCatalogueTest extends TestCase
         $this->signInStaff();
         $product = Product::where('legacy_id', 3)->first();
 
-        $this->get('/ops/products?status=all')->assertOk()->assertSee('Employment verification');
+        $this->get('/ops/products?status=all')->assertOk()->assertSee('Employment Verification');
         foreach (['details', 'applicant', 'results', 'history'] as $tab) {
             $this->get("/ops/products/{$product->id}?tab={$tab}")->assertOk();
         }

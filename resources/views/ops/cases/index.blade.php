@@ -1,7 +1,7 @@
-<x-layouts.ops title="Work queues">
+<x-layouts.ops title="Work Queues">
     <div class="page-header">
         <div>
-            <h1>Work queues</h1>
+            <h1>Work Queues</h1>
             <p>Business days are counted from the moment the applicant submits the form, excluding weekends and holidays. Never shown to clients.</p>
         </div>
     </div>
@@ -20,13 +20,13 @@
         <form class="table-toolbar" method="GET" action="{{ route('ops.cases.index') }}" data-no-loading>
             <input type="hidden" name="queue" value="{{ $queue }}">
             <div class="row">
-                <label class="search-box"><span class="sr-only">Search cases</span><x-icon name="search" class="icon" /><input type="search" name="q" value="{{ $search }}" class="input" placeholder="Name, email, Order ID"></label>
+                <label class="search-box"><span class="sr-only">Search Cases</span><x-icon name="search" class="icon" /><input type="search" name="q" value="{{ $search }}" class="input" placeholder="Name, email, Order ID"></label>
                 <label class="sr-only" for="client">Client</label>
                 <select id="client" name="client" class="select" data-autosubmit-select>
                     <option value="">All clients</option>
                     @foreach ($clients as $c)<option value="{{ $c->id }}" @selected((int) request('client') === $c->id)>{{ $c->name }}</option>@endforeach
                 </select>
-                <label class="sr-only" for="assignee">Assigned to</label>
+                <label class="sr-only" for="assignee">Assigned To</label>
                 <select id="assignee" name="assignee" class="select" data-autosubmit-select>
                     <option value="">Anyone</option>
                     @foreach ($staff as $s)<option value="{{ $s->id }}" @selected((int) request('assignee') === $s->id)>{{ $s->name }}</option>@endforeach
@@ -38,7 +38,7 @@
                     @if (in_array($queue, ['requested', 'due_soon', 'overdue', 'all', 'mine'], true))
                         <button type="submit" form="bulk-form" name="action" value="ongoing" class="btn btn-sm btn-primary"><x-icon name="check" /> Move to Ongoing</button>
                     @endif
-                    <label class="sr-only" for="bulk-assignee">Assign to</label>
+                    <label class="sr-only" for="bulk-assignee">Assign To</label>
                     <select id="bulk-assignee" name="assignee" form="bulk-form" class="select select-sm">
                         <option value="">Unassigned</option>
                         @foreach ($staff as $s)<option value="{{ $s->id }}">{{ $s->name }}</option>@endforeach

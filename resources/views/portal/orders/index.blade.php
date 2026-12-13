@@ -7,8 +7,8 @@
         <div class="page-actions">
             <a href="{{ route('portal.orders.export', request()->query()) }}" class="btn"><x-icon name="download" /> Export CSV</a>
             @can('orders.create')
-                <a href="{{ route('portal.orders.bulk') }}" class="btn"><x-icon name="upload" /> Bulk upload</a>
-                <a href="{{ route('portal.orders.create') }}" class="btn btn-primary"><x-icon name="plus" /> New order</a>
+                <a href="{{ route('portal.orders.bulk') }}" class="btn"><x-icon name="upload" /> Bulk Upload</a>
+                <a href="{{ route('portal.orders.create') }}" class="btn btn-primary"><x-icon name="plus" /> New Order</a>
             @endcan
         </div>
     </div>
@@ -23,30 +23,30 @@
             </div>
             <input type="hidden" name="status" value="{{ $status }}">
             <label class="search-box">
-                <span class="sr-only">Search orders</span>
+                <span class="sr-only">Search Orders</span>
                 <x-icon name="search" class="icon" />
                 <input type="search" name="q" value="{{ $search }}" class="input" placeholder="Name, email or Order ID">
             </label>
             <details class="filters w-full" @if (array_filter($filters)) open @endif>
-                <summary class="small">More filters @if ($n = count(array_filter($filters)))<span class="badge badge-accent no-dot">{{ $n }}</span>@endif</summary>
+                <summary class="small">More Filters @if ($n = count(array_filter($filters)))<span class="badge badge-accent no-dot">{{ $n }}</span>@endif</summary>
                 <div class="filters-grid">
-                    <x-field name="from" label="Ordered from" type="date" :value="$filters['from'] ?? null" />
-                    <x-field name="to" label="Ordered until" type="date" :value="$filters['to'] ?? null" />
+                    <x-field name="from" label="Ordered From" type="date" :value="$filters['from'] ?? null" />
+                    <x-field name="to" label="Ordered Until" type="date" :value="$filters['to'] ?? null" />
                     <x-field name="product" label="Search" type="select">
                         <option value="">Any search</option>
                         @foreach ($products as $p)<option value="{{ $p->id }}" @selected((int) ($filters['product'] ?? 0) === $p->id)>{{ $p->name }}</option>@endforeach
                     </x-field>
-                    <x-field name="requester" label="Ordered by" type="select">
+                    <x-field name="requester" label="Ordered By" type="select">
                         <option value="">Anyone</option>
                         @foreach ($requesters as $r)<option value="{{ $r->id }}" @selected((int) ($filters['requester'] ?? 0) === $r->id)>{{ $r->name }}</option>@endforeach
                     </x-field>
                 </div>
-                <div class="row"><button type="submit" class="btn btn-sm btn-primary">Apply filters</button><a href="{{ route('portal.orders.index') }}" class="btn btn-sm btn-ghost">Reset</a></div>
+                <div class="row"><button type="submit" class="btn btn-sm btn-primary">Apply Filters</button><a href="{{ route('portal.orders.index') }}" class="btn btn-sm btn-ghost">Reset</a></div>
             </details>
         </form>
         <div class="table-scroll">
             <table class="table">
-                <thead><tr><th>Order ID</th><th>Applicant</th><th>Searches</th><th>Order date</th><th>Status</th></tr></thead>
+                <thead><tr><th>Order ID</th><th>Applicant</th><th>Searches</th><th>Order Date</th><th>Status</th></tr></thead>
                 <tbody>
                 @forelse ($orders as $order)
                     <tr>
@@ -57,7 +57,7 @@
                         <td><x-status-badge :status="$order->status" /></td>
                     </tr>
                 @empty
-                    <tr><td colspan="5"><div class="empty"><x-icon name="folder" /><h3>No orders yet</h3><p>Place your first order to invite an applicant.</p></div></td></tr>
+                    <tr><td colspan="5"><div class="empty"><x-icon name="folder" /><h3>No Orders Yet</h3><p>Place your first order to invite an applicant.</p></div></td></tr>
                 @endforelse
                 </tbody>
             </table>

@@ -1,6 +1,6 @@
 <div class="grid grid-2">
     <section class="card">
-        <div class="card-header"><h3>Full report</h3></div>
+        <div class="card-header"><h3>Full Report</h3></div>
         <div class="card-body stack">
             @if ($order->status === 'completed')
                 <div class="row">
@@ -17,7 +17,7 @@
                         <button type="submit" class="btn btn-sm"><x-icon name="upload" /> Upload</button>
                     </form>
                     @if ($order->reportUploads->first())
-                        <form method="POST" action="{{ route('ops.cases.report.upload.remove', $order) }}" data-confirm="Remove the uploaded PDF? The client gets the automatic report again.">@csrf @method('DELETE')<button type="submit" class="btn btn-sm btn-ghost"><x-icon name="trash" /> Remove uploaded PDF</button></form>
+                        <form method="POST" action="{{ route('ops.cases.report.upload.remove', $order) }}" data-confirm="Remove the uploaded PDF? The client gets the automatic report again.">@csrf @method('DELETE')<button type="submit" class="btn btn-sm btn-ghost"><x-icon name="trash" /> Remove Uploaded PDF</button></form>
                     @endif
                 @endcan
             @else
@@ -26,7 +26,7 @@
         </div>
     </section>
     <section class="card">
-        <div class="card-header"><h3>Consents and authorization</h3>@if ($order->consents->isNotEmpty())<a href="{{ route('ops.cases.authorization', $order) }}" class="btn btn-sm"><x-icon name="download" /> Signed authorization PDF</a>@endif</div>
+        <div class="card-header"><h3>Consents and Authorization</h3>@if ($order->consents->isNotEmpty())<a href="{{ route('ops.cases.authorization', $order) }}" class="btn btn-sm"><x-icon name="download" /> Signed Authorization PDF</a>@endif</div>
         <div class="card-body small">
             @forelse ($order->consents as $consent)
                 <p class="mt-0">{{ $consent->version?->document?->title }} (v{{ $consent->version?->version }})<br><span class="muted">{{ $consent->typed_name ? 'Signed “'.$consent->typed_name.'”' : 'Accepted' }} · {{ $consent->signed_at->appDateTime() }} · IP {{ $consent->ip_address }}{{ $consent->copy_requested ? ' · Copy of report requested' : '' }}{{ $consent->on_behalf_by_id ? ' · On behalf' : '' }}</span></p>

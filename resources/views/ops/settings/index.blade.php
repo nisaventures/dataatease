@@ -1,7 +1,7 @@
-<x-layouts.ops title="System settings">
+<x-layouts.ops title="System Settings">
     <div class="page-header">
         <div>
-            <h1>System settings</h1>
+            <h1>System Settings</h1>
             <p>Settings that apply to the whole platform: Operations Console, Client Portal and applicant forms.</p>
         </div>
     </div>
@@ -9,7 +9,7 @@
     <form method="POST" action="{{ route('ops.settings.update') }}" class="stack">
         @csrf @method('PUT')
         <section class="card">
-            <div class="card-header"><h3>Date format</h3></div>
+            <div class="card-header"><h3>Date Format</h3></div>
             <div class="card-body stack">
                 <p class="small muted mt-0">How dates are shown and typed everywhere, including the applicant form. Dates are stored in a standard way, so changing this never changes any data.</p>
                 @foreach (\App\Support\DateFormat::OPTIONS as $value => $option)
@@ -27,8 +27,8 @@
             <div class="card-header"><h3>Notifications</h3></div>
             <div class="card-body">
                 <div class="grid grid-2">
-                    <x-field name="reminder_days" label="Applicant reminders (days after the invitation)" :value="$reminderDays" placeholder="2, 5, 9" hint="Comma-separated. Leave empty to switch reminders off. Reminders use the same secure link and stop when the form is submitted or the link expires." />
-                    <x-field name="ops_mailbox" label="Operations mailbox (optional)" type="email" :value="$opsMailbox" hint="Also receives “new case” and “client message” emails. For example: operations@yourdomain.com." />
+                    <x-field name="reminder_days" label="Applicant Reminders (Days After the Invitation)" :value="$reminderDays" placeholder="2, 5, 9" hint="Comma-separated. Leave empty to switch reminders off. Reminders use the same secure link and stop when the form is submitted or the link expires." />
+                    <x-field name="ops_mailbox" label="Operations Mailbox (Optional)" type="email" :value="$opsMailbox" hint="Also receives “new case” and “client message” emails. For example: operations@yourdomain.com." />
                 </div>
                 <div class="setting-row">
                     <div class="setting-text"><strong>Client messages</strong>Lets clients and Data At Ease write to each other on an order in the Client Portal. When off, the messages box is hidden on both sides.</div>
@@ -48,14 +48,14 @@
             </div>
         </section>
         <section class="card">
-            <div class="card-header"><h3>Time zone</h3></div>
+            <div class="card-header"><h3>Time Zone</h3></div>
             <div class="card-body small">
                 <p class="mt-0 mb-0">All times are Atlanta time: <strong>{{ config('app.timezone') }}</strong> (now {{ now()->format('g:i A T') }}). This is fixed for the platform.</p>
             </div>
         </section>
         <section class="card">
-            <div class="card-body"><x-field name="reason" label="Reason for the change" type="textarea" rows="2" required hint="Required. Recorded in the audit history." /></div>
-            <div class="card-footer text-right"><button type="submit" class="btn btn-primary"><x-icon name="check" /> Save settings</button></div>
+            <div class="card-body"><x-field name="reason" label="Reason for the Change" type="textarea" rows="2" required hint="Required. Recorded in the audit history." /></div>
+            <div class="card-footer text-right"><button type="submit" class="btn btn-primary"><x-icon name="check" /> Save Settings</button></div>
         </section>
     </form>
 </x-layouts.ops>

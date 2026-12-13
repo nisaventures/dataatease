@@ -17,7 +17,7 @@
     <div class="card-body">
         <div class="form-grid">
             @if (count($categories) > 1)
-                <x-field name="category" label="Type of document" type="select" required>
+                <x-field name="category" label="Type of Document" type="select" required>
                     @foreach ($categories as $value => $label)
                         <option value="{{ $value }}">{{ $label }}</option>
                     @endforeach

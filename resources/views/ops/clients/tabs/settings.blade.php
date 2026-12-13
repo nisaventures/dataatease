@@ -17,7 +17,7 @@
                         <option value="{{ $value }}" @selected(old('status', $company->status) === $value)>{{ $label }}</option>
                     @endforeach
                 </x-field>
-                <x-field name="max_users" label="Maximum active users" type="number" min="1" max="500" :value="$company->max_users" required />
+                <x-field name="max_users" label="Maximum Active Users" type="number" min="1" max="500" :value="$company->max_users" required />
             </div>
         </section>
         <section class="card">
@@ -32,7 +32,7 @@
         </section>
     </div>
     <section class="card">
-        <div class="card-header"><h3>Email notifications</h3></div>
+        <div class="card-header"><h3>Email Notifications</h3></div>
         <div class="card-body">
             @foreach ($notifications as $key => [$label, $text])
                 <div class="setting-row">
@@ -46,9 +46,9 @@
     @can('clients.manage')
         <section class="card">
             <div class="card-body">
-                <x-field name="reason" label="Reason for the change" type="textarea" rows="2" required hint="Required. Recorded in the audit history." />
+                <x-field name="reason" label="Reason for the Change" type="textarea" rows="2" required hint="Required. Recorded in the audit history." />
             </div>
-            <div class="card-footer text-right"><button type="submit" class="btn btn-primary"><x-icon name="check" /> Save settings</button></div>
+            <div class="card-footer text-right"><button type="submit" class="btn btn-primary"><x-icon name="check" /> Save Settings</button></div>
         </section>
     @endcan
     </fieldset>

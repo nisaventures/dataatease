@@ -29,22 +29,22 @@
     </div>
 
     <div class="grid grid-4 mb-2">
-        <div class="card stat"><div class="stat-label"><span class="stat-icon tone-info"><x-icon name="inbox" /></span> Orders placed</div><div class="stat-value num">{{ number_format($k['placed']) }}</div><div class="stat-foot">{{ number_format($k['completed_orders']) }} completed · {{ number_format($k['completed_searches']) }} searches</div></div>
-        <div class="card stat"><div class="stat-label"><span class="stat-icon tone-accent"><x-icon name="clock" /></span> Avg turnaround</div><div class="stat-value num">{{ $days($k['avg_days']) }}<span class="small muted"> business days</span></div><div class="stat-foot">Submission to completed report</div></div>
-        <div class="card stat"><div class="stat-label"><span class="stat-icon tone-warning"><x-icon name="alert" /></span> Records found</div><div class="stat-value num">{{ $pct($k['record_rate']) }}</div><div class="stat-foot">of completed searches · {{ number_format($k['reopened']) }} reopened</div></div>
-        <div class="card stat"><div class="stat-label"><span class="stat-icon tone-success"><x-icon name="receipt" /></span> Value of completed work</div><div class="stat-value num">{{ $usd($k['value']) }}</div><div class="stat-foot">Invoiced (net): {{ $usd($k['invoiced']) }}</div></div>
+        <div class="card stat"><div class="stat-label"><span class="stat-icon tone-info"><x-icon name="inbox" /></span> Orders Placed</div><div class="stat-value num">{{ number_format($k['placed']) }}</div><div class="stat-foot">{{ number_format($k['completed_orders']) }} completed · {{ number_format($k['completed_searches']) }} searches</div></div>
+        <div class="card stat"><div class="stat-label"><span class="stat-icon tone-accent"><x-icon name="clock" /></span> Avg Turnaround</div><div class="stat-value num">{{ $days($k['avg_days']) }}<span class="small muted"> business days</span></div><div class="stat-foot">Submission to completed report</div></div>
+        <div class="card stat"><div class="stat-label"><span class="stat-icon tone-warning"><x-icon name="alert" /></span> Records Found</div><div class="stat-value num">{{ $pct($k['record_rate']) }}</div><div class="stat-foot">of completed searches · {{ number_format($k['reopened']) }} reopened</div></div>
+        <div class="card stat"><div class="stat-label"><span class="stat-icon tone-success"><x-icon name="receipt" /></span> Value of Completed Work</div><div class="stat-value num">{{ $usd($k['value']) }}</div><div class="stat-foot">Invoiced (net): {{ $usd($k['invoiced']) }}</div></div>
     </div>
 
     <div class="grid grid-2 mb-2">
         <div class="card chart-card">
-            <div class="card-header"><h2>Orders by month</h2></div>
+            <div class="card-header"><h2>Orders by Month</h2></div>
             <div class="card-body">
                 <x-chart :rows="$report['months']" :bars="['placed' => 'Placed', 'completed' => 'Completed']" :line="['avg_days' => 'Avg business days']" line-suffix=" days"
                          summary="Orders placed and completed per month, with average turnaround. The monthly table below has the same figures." />
             </div>
         </div>
         <div class="card chart-card">
-            <div class="card-header"><h2>Value by month</h2></div>
+            <div class="card-header"><h2>Value by Month</h2></div>
             <div class="card-body">
                 <x-chart :rows="$report['months']" :bars="['value' => 'Completed work', 'invoiced' => 'Invoiced']" :money="true"
                          summary="Value of completed work and net invoiced per month. The monthly table below has the same figures." />
@@ -56,7 +56,7 @@
         <div class="table-toolbar"><strong>By client</strong><a href="{{ route('ops.insights.export', ['table' => 'clients'] + $q) }}" class="btn btn-sm"><x-icon name="download" /> CSV</a></div>
         <div class="table-scroll">
             <table class="table">
-                <thead><tr><th>Client</th><th class="text-right">Placed</th><th class="text-right">Completed</th><th class="text-right">Searches</th><th class="text-right">Avg days</th><th class="text-right">Records found</th><th class="text-right">Completed work</th><th class="text-right">Invoiced</th></tr></thead>
+                <thead><tr><th>Client</th><th class="text-right">Placed</th><th class="text-right">Completed</th><th class="text-right">Searches</th><th class="text-right">Avg Days</th><th class="text-right">Records Found</th><th class="text-right">Completed Work</th><th class="text-right">Invoiced</th></tr></thead>
                 <tbody>
                 @forelse ($report['clients'] as $r)
                     <tr>
@@ -81,7 +81,7 @@
         <div class="table-toolbar"><strong>By search type</strong><a href="{{ route('ops.insights.export', ['table' => 'products'] + $q) }}" class="btn btn-sm"><x-icon name="download" /> CSV</a></div>
         <div class="table-scroll">
             <table class="table">
-                <thead><tr><th>Search type</th><th class="text-right">Completed</th><th class="text-right">Records found</th><th>Record-found rate</th><th class="text-right">Avg days</th><th class="text-right">Reopened</th><th class="text-right">Value</th></tr></thead>
+                <thead><tr><th>Search Type</th><th class="text-right">Completed</th><th class="text-right">Records Found</th><th>Record-Found Rate</th><th class="text-right">Avg Days</th><th class="text-right">Reopened</th><th class="text-right">Value</th></tr></thead>
                 <tbody>
                 @forelse ($report['products'] as $r)
                     <tr>
@@ -105,7 +105,7 @@
         <div class="table-toolbar"><strong>By month</strong><a href="{{ route('ops.insights.export', ['table' => 'months'] + $q) }}" class="btn btn-sm"><x-icon name="download" /> CSV</a></div>
         <div class="table-scroll">
             <table class="table">
-                <thead><tr><th>Month</th><th class="text-right">Placed</th><th class="text-right">Completed</th><th class="text-right">Searches</th><th class="text-right">Avg days</th><th class="text-right">Records found</th><th class="text-right">Completed work</th><th class="text-right">Invoiced</th></tr></thead>
+                <thead><tr><th>Month</th><th class="text-right">Placed</th><th class="text-right">Completed</th><th class="text-right">Searches</th><th class="text-right">Avg Days</th><th class="text-right">Records Found</th><th class="text-right">Completed Work</th><th class="text-right">Invoiced</th></tr></thead>
                 <tbody>
                 @foreach ($report['months']->reverse() as $r)
                     <tr>

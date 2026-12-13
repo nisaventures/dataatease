@@ -4,6 +4,6 @@
         @include('ops.clients._profile-fields')
     </fieldset>
     @can('clients.manage')
-        <div class="card-footer text-right"><button type="submit" class="btn btn-primary"><x-icon name="check" /> Save profile</button></div>
+        <div class="card-footer text-right"><button type="submit" class="btn btn-primary"><x-icon name="check" /> Save Profile</button></div>
     @endcan
 </form>

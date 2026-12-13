@@ -21,28 +21,28 @@
                         @include('ops.clients.tabs._bundle-form', $bundleForm($bundle, 'b'.$bundle->id))
                         <div class="row-between">
                             <label class="check"><input type="checkbox" name="is_active" value="1" @checked($bundle->is_active)> Available for ordering</label>
-                            <button type="submit" class="btn btn-primary btn-sm"><x-icon name="check" /> Save cluster</button>
+                            <button type="submit" class="btn btn-primary btn-sm"><x-icon name="check" /> Save Cluster</button>
                         </div>
                     </form>
                     <form method="POST" action="{{ route('ops.clients.bundles.destroy', [$company, $bundle]) }}" class="mt-2" data-confirm="Remove the cluster “{{ $bundle->name }}”? Past orders are not affected.">
                         @csrf @method('DELETE')
-                        <button type="submit" class="btn btn-sm btn-ghost"><x-icon name="trash" /> Remove cluster</button>
+                        <button type="submit" class="btn btn-sm btn-ghost"><x-icon name="trash" /> Remove Cluster</button>
                     </form>
                 @endcan
             </div>
         </details>
     @empty
-        <div class="card"><div class="card-body empty"><x-icon name="layers" /><h3>No clusters yet</h3><p>Create one below so this client can order a standard group of searches in one step.</p></div></div>
+        <div class="card"><div class="card-body empty"><x-icon name="layers" /><h3>No Clusters Yet</h3><p>Create one below so this client can order a standard group of searches in one step.</p></div></div>
     @endforelse
 
     @can('clients.manage')
         <form method="POST" action="{{ route('ops.clients.bundles.store', $company) }}" class="card">
             @csrf
-            <div class="card-header"><h3>New cluster</h3></div>
+            <div class="card-header"><h3>New Cluster</h3></div>
             <div class="card-body">
                 @include('ops.clients.tabs._bundle-form', $bundleForm(new \App\Models\Bundle, 'new'))
             </div>
-            <div class="card-footer text-right"><button type="submit" class="btn btn-primary"><x-icon name="plus" /> Create cluster</button></div>
+            <div class="card-footer text-right"><button type="submit" class="btn btn-primary"><x-icon name="plus" /> Create Cluster</button></div>
         </form>
     @endcan
 </div>

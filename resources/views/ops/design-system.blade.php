@@ -1,20 +1,20 @@
-<x-layouts.ops title="Design system" heading="Liquid Glass design system">
+<x-layouts.ops title="Design System" heading="Liquid Glass Design System">
     <div class="page-header">
         <div>
-            <div class="breadcrumbs"><a href="{{ route('ops.dashboard') }}">Dashboard</a> <span>/</span> <span>Design system</span></div>
+            <div class="breadcrumbs"><a href="{{ route('ops.dashboard') }}">Dashboard</a> <span>/</span> <span>Design System</span></div>
             <h1>Liquid Glass</h1>
             <p>Reusable components shared by the Operations Console, Client Portal and Applicant form. Glass is for navigation; data sits on solid surfaces.</p>
         </div>
         <div class="page-actions">
-            <a href="{{ route('ops.design-system.applicant') }}" class="btn"><x-icon name="form" /> Applicant preview</a>
-            <button type="button" class="btn btn-primary" data-modal-open="demo-modal"><x-icon name="plus" /> Open a modal</button>
+            <a href="{{ route('ops.design-system.applicant') }}" class="btn"><x-icon name="form" /> Applicant Preview</a>
+            <button type="button" class="btn btn-primary" data-modal-open="demo-modal"><x-icon name="plus" /> Open a Modal</button>
         </div>
     </div>
 
     <div class="tabs" role="tablist" aria-label="Design system sections">
         <button class="tab" role="tab" aria-selected="true" aria-controls="ds-foundations" id="t1">Foundations</button>
         <button class="tab" role="tab" aria-selected="false" aria-controls="ds-components" id="t2">Components</button>
-        <button class="tab" role="tab" aria-selected="false" aria-controls="ds-data" id="t3">Data display</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="ds-data" id="t3">Data Display</button>
     </div>
 
     {{-- Foundations --}}
@@ -32,8 +32,8 @@
             <div class="card-body stack">
                 <h1><span class="gtxt">Hire with certainty.</span> Page title · 30 / Bold</h1>
                 <div class="eyebrow mb-0">Eyebrow label · 12 / Semibold / uppercase</div>
-                <h2>Section title · 22 / Bold</h2>
-                <h3>Card title · 17 / Semibold</h3>
+                <h2>Section Title · 22 / Bold</h2>
+                <h3>Card Title · 17 / Semibold</h3>
                 <p class="mb-0">Body text · 15 / Regular. Employment Screenings are processed by Data At Ease staff and reported securely.</p>
                 <p class="small muted mb-0">Secondary text · 13 / Regular</p>
                 <p class="mb-0"><code>Monospace · Reference numbers, codes</code></p>
@@ -58,7 +58,7 @@
         </section>
 
         <section class="card">
-            <div class="card-header"><h3>Status and badges</h3></div>
+            <div class="card-header"><h3>Status and Badges</h3></div>
             <div class="card-body row">
                 <x-status-badge status="invited" />
                 <x-status-badge status="requested" />
@@ -70,17 +70,17 @@
         </section>
 
         <section class="card">
-            <div class="card-header"><h3>Form controls</h3></div>
+            <div class="card-header"><h3>Form Controls</h3></div>
             <div class="card-body grid grid-2">
                 <div>
-                    <x-field name="ds_name" label="Full legal name" required hint="As shown on a government-issued ID." />
+                    <x-field name="ds_name" label="Full Legal Name" required hint="As shown on a government-issued ID." />
                     <x-field name="ds_country" label="Country" type="select">
                         <option>United States</option><option>Canada</option><option>India</option>
                     </x-field>
                     <x-field name="ds_password" label="Password" type="password" />
                 </div>
                 <div>
-                    <x-field name="ds_zip" label="ZIP code" inputmode="numeric" hint="City and state are filled in automatically." />
+                    <x-field name="ds_zip" label="ZIP Code" inputmode="numeric" hint="City and state are filled in automatically." />
                     <x-field name="ds_notes" label="Instructions for Data At Ease" type="textarea" />
                     <label class="check"><input type="checkbox" checked> Currently working here</label>
                 </div>
@@ -88,7 +88,7 @@
         </section>
 
         <section class="card">
-            <div class="card-header"><h3>Alerts, menus and appearance</h3></div>
+            <div class="card-header"><h3>Alerts, Menus and Appearance</h3></div>
             <div class="card-body">
                 <div class="alert alert-info"><x-icon name="info" /> <span>Information alert for helpful context.</span></div>
                 <div class="alert alert-success"><x-icon name="check-circle" /> <span>Search completed and report generated.</span></div>
@@ -98,13 +98,13 @@
                     <div class="dropdown">
                         <button type="button" class="btn" data-dropdown-toggle aria-haspopup="menu" aria-expanded="false">Actions <x-icon name="chevron-down" /></button>
                         <div class="menu glass glass-strong" role="menu">
-                            <button type="button" class="menu-item" role="menuitem"><x-icon name="download" /> Download report</button>
-                            <button type="button" class="menu-item" role="menuitem"><x-icon name="refresh" /> Reopen search</button>
+                            <button type="button" class="menu-item" role="menuitem"><x-icon name="download" /> Download Report</button>
+                            <button type="button" class="menu-item" role="menuitem"><x-icon name="refresh" /> Reopen Search</button>
                             <div class="menu-sep"></div>
-                            <button type="button" class="menu-item" role="menuitem"><x-icon name="upload" /> Upload replacement PDF</button>
+                            <button type="button" class="menu-item" role="menuitem"><x-icon name="upload" /> Upload Replacement PDF</button>
                         </div>
                     </div>
-                    <button type="button" class="btn" data-toast-demo>Show a toast</button>
+                    <button type="button" class="btn" data-toast-demo>Show a Toast</button>
                     @include('partials.theme-switch')
                 </div>
             </div>
@@ -124,7 +124,7 @@
             </div>
             <div class="table-scroll">
                 <table class="table">
-                    <thead><tr><th>Search</th><th>Status</th><th>Result</th><th>Completed by</th><th class="text-right">Business days</th></tr></thead>
+                    <thead><tr><th>Search</th><th>Status</th><th>Result</th><th>Completed By</th><th class="text-right">Business Days</th></tr></thead>
                     <tbody>
                         <tr><td class="cell-primary">Education verification<span class="cell-sub">State University · B.S.</span></td><td><x-status-badge status="completed" /></td><td>Verified</td><td>Staff A · Dec 3</td><td class="text-right">2</td></tr>
                         <tr><td class="cell-primary">Employment verification<span class="cell-sub">2 employers</span></td><td><x-status-badge status="ongoing" /></td><td class="muted">In progress</td><td class="muted">Staff B</td><td class="text-right">3</td></tr>
@@ -149,7 +149,7 @@
             <section class="card">
                 <div class="card-body empty">
                     <x-icon name="inbox" />
-                    <h3>Nothing in this queue</h3>
+                    <h3>Nothing in This Queue</h3>
                     <p>Empty states explain what will appear here and what to do next.</p>
                 </div>
             </section>
@@ -157,11 +157,11 @@
     </div>
 
     <dialog class="modal" id="demo-modal" aria-labelledby="demo-modal-title">
-        <div class="modal-header"><h3 id="demo-modal-title">Reopen this search?</h3><button type="button" class="btn btn-ghost btn-icon" data-modal-close aria-label="Close"><x-icon name="x" /></button></div>
+        <div class="modal-header"><h3 id="demo-modal-title">Reopen This Search?</h3><button type="button" class="btn btn-ghost btn-icon" data-modal-close aria-label="Close"><x-icon name="x" /></button></div>
         <div class="modal-body">
             <p>The search returns to Ongoing and the case follows. A reason is required and is recorded in the audit history.</p>
             <x-field name="ds_reason" label="Reason" type="textarea" required />
         </div>
-        <div class="modal-footer"><button type="button" class="btn" data-modal-close>Cancel</button><button type="button" class="btn btn-primary" data-modal-close>Reopen search</button></div>
+        <div class="modal-footer"><button type="button" class="btn" data-modal-close>Cancel</button><button type="button" class="btn btn-primary" data-modal-close>Reopen Search</button></div>
     </dialog>
 </x-layouts.ops>

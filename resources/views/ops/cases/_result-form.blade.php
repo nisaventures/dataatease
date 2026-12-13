@@ -61,7 +61,7 @@
             </div>
         @endforeach
         @if ($search->isCompleted() && $result)
-            <div class="span-full"><x-field name="reason" label="Reason for changing completed findings" :id="$prefix.'-reason'" required hint="Saving changes to a completed search is recorded with this reason." /></div>
+            <div class="span-full"><x-field name="reason" label="Reason for Changing Completed Findings" :id="$prefix.'-reason'" required hint="Saving changes to a completed search is recorded with this reason." /></div>
         @endif
     </fieldset>
     @if ($canSave && $order->status !== 'invited')
@@ -72,7 +72,7 @@
     @endif
 </form>
 @if ($result && auth('staff')->user()->can('results.delete'))
-    <details class="mt-1"><summary class="xsmall muted">Delete these findings</summary>
+    <details class="mt-1"><summary class="xsmall muted">Delete These Findings</summary>
         <form method="POST" action="{{ route('ops.cases.search.result.destroy', [$order, $search->id, $result->id]) }}" class="row mt-1">
             @csrf @method('DELETE')
             <input type="text" name="reason" class="input w-auto-grow" placeholder="Reason (required)" required minlength="5" aria-label="Reason for deleting">

@@ -131,7 +131,7 @@ class CaseProcessingTest extends TestCase
         $emp = $this->search($order, 3);
         [$acme, $globex] = $order->entries()->orderBy('id')->get()->all();
 
-        $this->get("/ops/cases/{$order->uuid}")->assertOk()->assertSee('OIG exclusion list');
+        $this->get("/ops/cases/{$order->uuid}")->assertOk()->assertSee('OIG Exclusion List');
         $this->get("/ops/cases/{$order->uuid}/searches/{$oig->id}")->assertOk()->assertSee('Save &amp; Complete', false);
 
         // Save & Complete needs the required fields; Save & Keep Ongoing does not.
@@ -247,8 +247,8 @@ class CaseProcessingTest extends TestCase
         $this->get("/ops/cases/{$order->uuid}/report")->assertNotFound();
 
         // Nothing to change after all: the case can be completed again.
-        $this->get("/ops/cases/{$order->uuid}")->assertOk()->assertSee('Complete case');
-        $this->post("/ops/cases/{$order->uuid}/complete")->assertSessionHas('status', 'Case completed.');
+        $this->get("/ops/cases/{$order->uuid}")->assertOk()->assertSee('Mark Report As Complete');
+        $this->post("/ops/cases/{$order->uuid}/complete")->assertSessionHas('status', 'Report marked as complete.');
         $this->assertSame('completed', $order->fresh()->status);
 
         // With an open search the case cannot be completed by hand.
@@ -344,7 +344,7 @@ class CaseProcessingTest extends TestCase
 
         $this->app['auth']->forgetGuards();
         $page = $this->actingAs($this->client, 'client')->get("/portal/orders/{$order->uuid}");
-        $page->assertSee('Clear')->assertSee('No match')->assertSee('Full report (PDF)')->assertDontSee($this->staff->name);
+        $page->assertSee('Clear')->assertSee('No match')->assertSee('Full Report (PDF)')->assertDontSee($this->staff->name);
         $auto = $this->actingAs($this->client, 'client')->get("/portal/orders/{$order->uuid}/report")->assertOk();
         $this->assertStringStartsWith('%PDF', $auto->getContent());
 

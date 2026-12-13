@@ -155,7 +155,7 @@ class ClientPortalTest extends TestCase
         $this->assertSame('right@example.com', $order->applicant->fresh()->email);
         Notification::assertSentOnDemand(ApplicantFormInvitation::class, fn ($n, $c, $notifiable) => array_key_exists('right@example.com', $notifiable->routes['mail']));
         $this->app['auth']->forgetGuards();
-        $this->get("/apply/{$oldToken}")->assertSee('newer link');
+        $this->get("/apply/{$oldToken}")->assertSee('Newer Link');
     }
 
     public function test_blank_release_form_can_be_printed(): void
@@ -224,7 +224,7 @@ class ClientPortalTest extends TestCase
 
         $page = $this->get("/portal/orders/{$order->uuid}")->assertOk();
         $page->assertDontSee('<h3>Consents</h3>', false)->assertDontSee('Secret Staffname')
-            ->assertSee('Search completed')->assertSee('Search added')->assertSee('OFAC sanctions list')->assertSee('Submitted to Data At Ease')
+            ->assertSee('Search completed')->assertSee('Search added')->assertSee('OFAC Sanctions List')->assertSee('Submitted to Data At Ease')
             ->assertDontSee('Search reopened')->assertDontSee('Re-check the spelling'); // the client's reopen notice setting is off
 
         $order->company->update(['settings' => ['notify_report_reopened' => true] + $order->company->settings]);
@@ -257,9 +257,9 @@ class ClientPortalTest extends TestCase
         $timeline = OrderController::timeline($order->fresh(['statusHistory', 'company']));
         $lines = $timeline->map(fn ($e) => $e['title'].($e['detail'] ? ' · '.$e['detail'] : ''))->all();
         $name = $this->admin->name;
-        foreach (["Applicant's email changed · jamie.new@example.com · by {$name}", "Search added · OFAC sanctions list · by {$name}",
-            "Search removed · OFAC sanctions list · by {$name}", 'Search completed · OIG exclusion list (LEIE)',
-            "Search report downloaded · OIG exclusion list (LEIE) · by {$name}", 'Ongoing · Moved to Ongoing', 'Order placed'] as $expected) {
+        foreach (["Applicant's email changed · jamie.new@example.com · by {$name}", "Search added · OFAC Sanctions List · by {$name}",
+            "Search removed · OFAC Sanctions List · by {$name}", 'Search completed · OIG Exclusion List (LEIE)',
+            "Search report downloaded · OIG Exclusion List (LEIE) · by {$name}", 'Ongoing · Moved to Ongoing', 'Order placed'] as $expected) {
             $this->assertContains($expected, $lines);
         }
         $this->assertStringNotContainsString('Secret Staffname', implode("\n", $lines));
@@ -292,9 +292,9 @@ class ClientPortalTest extends TestCase
 
         // Case history: grouped by what changed.
         $titles = CaseController::historyGroups($second)->pluck('title')->all();
-        $this->assertContains('Search: OIG exclusion list (LEIE)', $titles);
+        $this->assertContains('Search: OIG Exclusion List (LEIE)', $titles);
         $this->assertContains('Case', $titles);
-        $this->get("/ops/cases/{$second->uuid}?tab=history")->assertOk()->assertSee('Search: OIG exclusion list (LEIE)');
+        $this->get("/ops/cases/{$second->uuid}?tab=history")->assertOk()->assertSee('Search: OIG Exclusion List (LEIE)');
     }
 
     public function test_clients_and_applicants_never_see_consent_version_numbers(): void
@@ -313,10 +313,10 @@ class ClientPortalTest extends TestCase
     public function test_orders_list_shows_order_id_first_and_search_names(): void
     {
         $order = $this->requestedOrder([3, 5]);
-        $html = $this->get('/portal/orders')->assertOk()->assertSee('OIG exclusion list (LEIE)')->assertSee('Employment verification')->getContent();
+        $html = $this->get('/portal/orders')->assertOk()->assertSee('OIG Exclusion List (LEIE)')->assertSee('Employment Verification')->getContent();
         $headers = [];
         preg_match_all('/<th>(.*?)<\/th>/', $html, $headers);
-        $this->assertSame(['Order ID', 'Applicant', 'Searches', 'Order date', 'Status'], $headers[1]);
+        $this->assertSame(['Order ID', 'Applicant', 'Searches', 'Order Date', 'Status'], $headers[1]);
         $csv = $this->get('/portal/orders/export')->streamedContent();
         $this->assertStringStartsWith("\u{FEFF}\"Order ID\",", $csv);
         $this->assertStringContainsString('Order date', $csv);

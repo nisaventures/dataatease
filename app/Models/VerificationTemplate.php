@@ -3,13 +3,17 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Models\Concerns\TitleCased;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /** A ready-made verification email (employer, school, reference, licence board). */
 class VerificationTemplate extends Model
 {
-    use Auditable;
+    use Auditable, TitleCased;
+
+    /** @var list<string> Stored in Title Case. */
+    protected array $titleCased = ['name'];
 
     /** Kinds of applicant entry a template can be used for. */
     public const SECTIONS = ['employment' => 'Employment', 'education' => 'Education', 'reference' => 'Professional reference', 'licence' => 'Professional license'];

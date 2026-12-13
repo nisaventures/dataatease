@@ -13,11 +13,11 @@
             @csrf
             @if ($newErrors->any())<div class="alert alert-danger" role="alert"><x-icon name="alert" /><span>{{ implode(' ', $newErrors->all()) }}</span></div>@endif
             <div class="grid grid-2">
-                <x-field name="name" label="Cluster name" required maxlength="120" :value="$newErrors->any() ? old('name') : null" placeholder="e.g., Cluster A – Healthcare" />
-                <x-field name="description" label="Description (optional)" maxlength="255" :value="$newErrors->any() ? old('description') : null" placeholder="e.g., For nursing staff" />
+                <x-field name="name" label="Cluster Name" required maxlength="120" :value="$newErrors->any() ? old('name') : null" placeholder="e.g., Cluster A – Healthcare" />
+                <x-field name="description" label="Description (Optional)" maxlength="255" :value="$newErrors->any() ? old('description') : null" placeholder="e.g., For nursing staff" />
             </div>
             @include('portal._search-picker', ['products' => $products, 'selected' => $newErrors->any() ? old('products', []) : []])
-            <div class="text-right"><button class="btn btn-primary"><x-icon name="plus" /> Create cluster</button></div>
+            <div class="text-right"><button class="btn btn-primary"><x-icon name="plus" /> Create Cluster</button></div>
         </form>
     </details>
 
@@ -37,19 +37,19 @@
                     <p class="small muted mb-0">This cluster has a fixed price agreed upon with Data At Ease. Please contact Data At Ease to change it.</p>
                 @else
                     <details @if ($bag->any()) open @endif>
-                        <summary class="small">Edit or delete</summary>
+                        <summary class="small">Edit or Delete</summary>
                         <form method="POST" action="{{ route('portal.clusters.update', $cluster->id) }}#cluster-{{ $cluster->id }}" class="stack mt-1">
                             @csrf @method('PUT')
                             @if ($bag->any())<div class="alert alert-danger" role="alert"><x-icon name="alert" /><span>{{ implode(' ', $bag->all()) }}</span></div>@endif
                             <div class="grid grid-2">
-                                <x-field name="name" :id="'c'.$cluster->id.'-name'" label="Cluster name" required maxlength="120" :value="$bag->any() ? old('name') : $cluster->name" />
-                                <x-field name="description" :id="'c'.$cluster->id.'-description'" label="Description (optional)" maxlength="255" :value="$bag->any() ? old('description') : $cluster->description" />
+                                <x-field name="name" :id="'c'.$cluster->id.'-name'" label="Cluster Name" required maxlength="120" :value="$bag->any() ? old('name') : $cluster->name" />
+                                <x-field name="description" :id="'c'.$cluster->id.'-description'" label="Description (Optional)" maxlength="255" :value="$bag->any() ? old('description') : $cluster->description" />
                             </div>
                             @include('portal._search-picker', ['products' => $products, 'selected' => $bag->any() ? old('products', []) : $cluster->products->pluck('id')->all(), 'openFirst' => false])
                             <label class="check"><input type="hidden" name="is_active" value="0"><input type="checkbox" name="is_active" value="1" @checked($cluster->is_active)> Offer this cluster when placing orders</label>
                             <div class="row-between">
                                 <button type="submit" form="delete-cluster-{{ $cluster->id }}" class="btn btn-sm btn-danger"><x-icon name="trash" /> Delete</button>
-                                <button class="btn btn-primary btn-sm"><x-icon name="check" /> Save cluster</button>
+                                <button class="btn btn-primary btn-sm"><x-icon name="check" /> Save Cluster</button>
                             </div>
                         </form>
                         <form method="POST" action="{{ route('portal.clusters.destroy', $cluster->id) }}" id="delete-cluster-{{ $cluster->id }}" data-confirm="Delete the cluster “{{ $cluster->name }}”? Orders already placed are not affected.">@csrf @method('DELETE')</form>
@@ -58,6 +58,6 @@
             </div>
         </section>
     @empty
-        <div class="card"><div class="card-body empty"><x-icon name="layers" /><h3>No clusters yet</h3><p>Create your first cluster above.</p></div></div>
+        <div class="card"><div class="card-body empty"><x-icon name="layers" /><h3>No Clusters Yet</h3><p>Create your first cluster above.</p></div></div>
     @endforelse
 </x-layouts.portal>

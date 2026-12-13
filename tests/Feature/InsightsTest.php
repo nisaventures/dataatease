@@ -92,8 +92,8 @@ class InsightsTest extends TestCase
         $this->assertNotEmpty($status->items());
         $this->assertSame(['status_changed'], collect($status->items())->pluck('event')->unique()->values()->all());
         $this->assertSame([$this->staff->id], collect($status->items())->pluck('actor_id')->unique()->values()->all());
-        $this->get('/ops/activity?action=group:deletions')->assertOk()->assertSee('No activity found');
-        $this->get('/ops/activity?from='.now()->addDay()->format('m/d/Y'))->assertOk()->assertSee('No activity found');
+        $this->get('/ops/activity?action=group:deletions')->assertOk()->assertSee('No Activity Found');
+        $this->get('/ops/activity?from='.now()->addDay()->format('m/d/Y'))->assertOk()->assertSee('No Activity Found');
 
         $csv = $this->get('/ops/activity/export?case='.$jamie->reference)->assertOk()->assertHeader('content-type', 'text/csv; charset=UTF-8')->streamedContent();
         $this->assertStringContainsString('Old values', $csv);
@@ -137,7 +137,7 @@ class InsightsTest extends TestCase
         $billing->issue($billing->createDraft($this->client->company, today()->toImmutable(), today()->toImmutable(), $this->staff), $this->staff);
 
         $page = $this->get('/ops/insights?period=this_month')->assertOk();
-        $page->assertSee('$42.50')->assertSee('100.0%')->assertSee($this->client->company->name)->assertSee('County criminal');
+        $page->assertSee('$42.50')->assertSee('100.0%')->assertSee($this->client->company->name)->assertSee('County Criminal');
         $report = $page->viewData('report');
         $this->assertSame(2, $report['kpis']['placed']);
         $this->assertSame(1, $report['kpis']['completed_orders']);
@@ -147,7 +147,7 @@ class InsightsTest extends TestCase
 
         $this->get('/ops/insights?client='.$this->client->company_id.'&from='.today()->format('m/d/Y').'&until='.today()->format('m/d/Y'))->assertOk()->assertSee('Showing '.$this->client->company->name);
         $csv = $this->get('/ops/insights/export/products?period=this_month')->assertOk()->streamedContent();
-        $this->assertStringContainsString('County criminal', $csv);
+        $this->assertStringContainsString('County Criminal', $csv);
         $this->assertStringContainsString('32.50', $csv);
         $this->get('/ops/insights/export/clients?period=last_year')->assertOk();
         $this->get('/ops/insights/export/months')->assertOk();
@@ -173,7 +173,7 @@ class InsightsTest extends TestCase
         $this->assertSame(1, $alexRow['reopened']);
         $this->assertSame(1, $alexRow['corrected']);
         $this->assertSame(50.0, $alexRow['reopen_rate']);
-        $this->assertSame(['OIG exclusion list (LEIE)' => 1, 'County criminal, 7 years' => 1], $alexRow['by_type']->sortKeys()->reverse()->all() + []);
+        $this->assertSame(['OIG Exclusion List (LEIE)' => 1, 'County Criminal, 7 Years' => 1], $alexRow['by_type']->sortKeys()->reverse()->all() + []);
         $owner = $rows->firstWhere('staff.id', $this->staff->id);
         $this->assertSame(1, $owner['completed']);
         $this->assertSame(1, $owner['corrections_made']);
@@ -213,12 +213,12 @@ class InsightsTest extends TestCase
         $this->post('/ops/result-templates', ['title' => 'No record', 'body' => 'No records were found.', 'is_active' => 1])->assertSessionHas('status');
         $this->post('/ops/result-templates', ['title' => 'County clear', 'body' => 'County search clear.', 'product_id' => $this->product(18)->id, 'is_active' => 1]);
         $this->post('/ops/result-templates', ['title' => 'OIG only', 'body' => 'OIG wording.', 'product_id' => $this->product(5)->id, 'is_active' => 1]);
-        $this->get('/ops/result-templates')->assertOk()->assertSee('County clear');
+        $this->get('/ops/result-templates')->assertOk()->assertSee('County Clear');
 
         $order = $this->placeCase([18]);
         $search = $order->searches()->first();
         $page = $this->get("/ops/cases/{$order->uuid}/searches/{$search->id}")->assertOk();
-        $this->assertSame(['County clear', 'No record', 'No record found', 'Record found', 'Unable to verify'], $page->viewData('wording')->pluck('title')->all());
+        $this->assertSame(['County Clear', 'No Record', 'No Record Found', 'Record Found', 'Unable to Verify'], $page->viewData('wording')->pluck('title')->all());
 
         $t = ResultTemplate::where('title', 'OIG only')->first();
         $this->put("/ops/result-templates/{$t->id}", ['title' => 'OIG only', 'body' => 'Changed.', 'is_active' => 0])->assertSessionHas('status');
@@ -237,9 +237,9 @@ class InsightsTest extends TestCase
 
         $this->app['auth']->forgetGuards();
         $page = $this->actingAs($this->client, 'client')->get('/portal')->assertOk();
-        $page->assertSee('Orders placed')->assertSee('Searches ordered')->assertDontSee('Invoiced this year')
+        $page->assertSee('Orders Placed')->assertSee('Searches Ordered')->assertDontSee('Invoiced This Year')
             ->assertDontSee('business day')->assertDontSee('turnaround');
-        $this->assertSame(['name' => 'OIG exclusion list (LEIE)', 'count' => 2], $page->viewData('searchesByType')['rows']->first());
+        $this->assertSame(['name' => 'OIG Exclusion List (LEIE)', 'count' => 2], $page->viewData('searchesByType')['rows']->first());
         $this->assertSame(2, $page->viewData('ordersOverTime')->sum('placed'));
         $this->assertCount(12, $page->viewData('ordersOverTime'));
 
@@ -247,6 +247,6 @@ class InsightsTest extends TestCase
             $this->assertCount($bars, $this->get('/portal?orders='.$period)->assertOk()->viewData('ordersOverTime'));
         }
         $this->assertSame(3, $this->get('/portal?searches=week')->viewData('searchesByType')['total']);
-        $this->get('/portal?searches=nonsense')->assertOk()->assertSee('This month');
+        $this->get('/portal?searches=nonsense')->assertOk()->assertSee('This Month');
     }
 }

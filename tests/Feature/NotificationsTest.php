@@ -212,14 +212,14 @@ class NotificationsTest extends TestCase
 
         $this->actingAs($this->colleague, 'client')->get("/portal/notifications/{$id}")->assertNotFound();
 
-        $this->actingAs($this->creator, 'client')->get('/portal/notifications/settings')->assertOk()->assertSee('Order completed');
+        $this->actingAs($this->creator, 'client')->get('/portal/notifications/settings')->assertOk()->assertSee('Order Completed');
         $this->put('/portal/notifications/settings', ['prefs' => ['order_completed' => ['email' => 0, 'in_app' => 1, 'scope' => 'all']]])->assertRedirect();
         $this->assertFalse($this->creator->fresh()->wantsNotification('order_completed', 'email'));
         $this->assertSame('all', $this->creator->fresh()->notificationScope('order_completed'));
 
         $this->app['auth']->forgetGuards();
         $this->actingAs($this->staff, 'staff')->get('/ops/notifications')->assertOk();
-        $this->get('/ops/notifications/settings')->assertOk()->assertSee('New case to start')->assertDontSee('Order completed');
+        $this->get('/ops/notifications/settings')->assertOk()->assertSee('New Case to Start')->assertDontSee('Order completed');
     }
 
     public function test_system_settings_show_reminders_and_scheduler(): void

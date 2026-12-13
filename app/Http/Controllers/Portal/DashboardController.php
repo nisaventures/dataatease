@@ -68,7 +68,7 @@ class DashboardController extends Controller
     }
 
     /** Periods offered by the dashboard filters. */
-    public const PERIODS = ['week' => 'Weekly', 'month' => 'Monthly', 'ytd' => 'Year to date', 'year' => 'Yearly'];
+    public const PERIODS = ['week' => 'Weekly', 'month' => 'Monthly', 'ytd' => 'Year to Date', 'year' => 'Yearly'];
 
     /**
      * Orders placed, as bars (Section 13; counts only, no turnaround, CP-16):

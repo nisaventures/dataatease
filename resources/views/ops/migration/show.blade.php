@@ -1,6 +1,6 @@
 @php use App\Services\Legacy\LegacyImporter; @endphp
 <x-layouts.ops :title="$run->label()">
-    <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{{ route('ops.migration.index') }}">Data migration</a><span aria-hidden="true">/</span><span>{{ $run->label() }}</span></nav>
+    <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{{ route('ops.migration.index') }}">Data Migration</a><span aria-hidden="true">/</span><span>{{ $run->label() }}</span></nav>
     <div class="page-header">
         <div>
             <h1>{{ $run->label() }} @include('ops.migration._status', ['run' => $run])</h1>
@@ -18,7 +18,7 @@
         <div class="table-toolbar"><strong>Reconciliation</strong><span class="small muted">Rows in the previous system and what happened to them</span></div>
         <div class="table-scroll">
             <table class="table">
-                <thead><tr><th>Data</th><th class="text-right">In previous system</th><th class="text-right">{{ $run->isDryRun() ? 'Would import' : 'Imported' }}</th><th class="text-right">Already imported</th><th class="text-right">Left out</th><th class="text-right">Problems</th></tr></thead>
+                <thead><tr><th>Data</th><th class="text-right">In Previous System</th><th class="text-right">{{ $run->isDryRun() ? 'Would import' : 'Imported' }}</th><th class="text-right">Already Imported</th><th class="text-right">Left Out</th><th class="text-right">Problems</th></tr></thead>
                 <tbody>
                 @foreach ($run->counts ?? [] as $key => $c)
                     <tr>
@@ -40,7 +40,7 @@
             <div class="table-toolbar"><strong>Spot checks</strong><span class="small muted">Cases spread across the import, compared with the previous system. Open a few and compare them with the old screens.</span></div>
             <div class="table-scroll">
                 <table class="table">
-                    <thead><tr><th>Old order</th><th>Name (old → new)</th><th class="text-right">Searches (old → new)</th><th>Status</th><th class="text-right">Findings</th><th class="text-right">Applicant details</th><th>SSN</th></tr></thead>
+                    <thead><tr><th>Old Order</th><th>Name (old → new)</th><th class="text-right">Searches (old → new)</th><th>Status</th><th class="text-right">Findings</th><th class="text-right">Applicant Details</th><th>SSN</th></tr></thead>
                     <tbody>
                     @foreach ($run->spot_checks as $s)
                         <tr>
@@ -66,7 +66,7 @@
         </div>
         <div class="table-scroll">
             <table class="table">
-                <thead><tr><th>Area</th><th>Legacy row</th><th>Problem</th></tr></thead>
+                <thead><tr><th>Area</th><th>Legacy Row</th><th>Problem</th></tr></thead>
                 <tbody>
                 @forelse ($problems->take(500) as $p)
                     <tr><td class="nowrap">{{ LegacyImporter::ENTITIES[$p['entity']] ?? $p['entity'] }}</td><td class="nowrap small">{{ $p['table'] }}@if ($p['id']) #{{ $p['id'] }}@endif</td><td class="small">{{ $p['message'] }}</td></tr>
@@ -81,7 +81,7 @@
 
     @if (! $run->isDryRun() && $run->status === 'finished')
         <section class="card tone-border-danger">
-            <div class="card-header"><h2>Roll back this import</h2></div>
+            <div class="card-header"><h2>Roll Back This Import</h2></div>
             <div class="card-body stack">
                 <p class="small mt-0">Deletes every client, user, order, applicant, finding, document and message this import created, so you can fix the old data and import again. Use it only before going live.</p>
                 @if ($blocker)
@@ -89,8 +89,8 @@
                 @else
                     <form method="POST" action="{{ route('ops.migration.rollback', $run) }}" class="row">
                         @csrf
-                        <x-field name="confirm" label="Type ROLL BACK to confirm" autocomplete="off" />
-                        <button class="btn btn-danger"><x-icon name="trash" /> Roll back</button>
+                        <x-field name="confirm" label="Type ROLL BACK to Confirm" autocomplete="off" />
+                        <button class="btn btn-danger"><x-icon name="trash" /> Roll Back</button>
                     </form>
                 @endif
             </div>

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Models\Concerns\TitleCased;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -17,7 +18,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class Product extends Model
 {
-    use Auditable, SoftDeletes;
+    use Auditable, SoftDeletes, TitleCased;
+
+    /** @var list<string> Stored in Title Case. */
+    protected array $titleCased = ['name'];
 
     protected $fillable = [
         'code', 'name', 'category', 'description', 'status', 'per_entry',

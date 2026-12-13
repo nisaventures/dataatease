@@ -5,9 +5,9 @@
     <form method="POST" action="{{ $area->route('password.update') }}">
         @csrf
         <input type="hidden" name="token" value="{{ $token }}">
-        <x-field name="email" label="Email address" type="email" :value="$email" autocomplete="username" required />
-        <x-field name="password" label="New password" type="password" autocomplete="new-password" required />
-        <x-field name="password_confirmation" label="Confirm new password" type="password" autocomplete="new-password" required />
+        <x-field name="email" label="Email Address" type="email" :value="$email" autocomplete="username" required />
+        <x-field name="password" label="New Password" type="password" autocomplete="new-password" required />
+        <x-field name="password_confirmation" label="Confirm New Password" type="password" autocomplete="new-password" required />
         <button type="submit" class="btn btn-primary btn-lg btn-block">{{ $invite ? 'Save password' : 'Change password' }}</button>
     </form>
 </x-layouts.auth>

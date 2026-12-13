@@ -13,16 +13,16 @@
         </div>
         @if ($order->status === 'completed' && auth('client')->user()->can('reports.download'))
             <div class="page-actions">
-                <a href="{{ route('portal.orders.report', $order) }}" class="btn btn-primary"><x-icon name="download" /> Full report (PDF)</a>
-                <a href="{{ route('portal.orders.authorization', $order) }}" class="btn"><x-icon name="file" /> Signed authorization</a>
+                <a href="{{ route('portal.orders.report', $order) }}" class="btn btn-primary"><x-icon name="download" /> Full Report (PDF)</a>
+                <a href="{{ route('portal.orders.authorization', $order) }}" class="btn"><x-icon name="file" /> Signed Authorization</a>
             </div>
         @endif
         @if ($order->isAwaitingForm())
             @can('orders.create')
                 <div class="page-actions">
-                    <form method="POST" action="{{ route('portal.orders.invitation', $order) }}">@csrf<button type="submit" class="btn"><x-icon name="mail" /> {{ $invitation ? 'Resend invitation' : 'Send invitation' }}</button></form>
-                    <a href="{{ route('portal.orders.form.form', ['order' => $order->uuid]) }}" class="btn btn-primary"><x-icon name="pencil" /> Complete on behalf</a>
-                    <a href="{{ route('portal.orders.release', $order) }}" class="btn" target="_blank" rel="noopener"><x-icon name="file" /> Print release form</a>
+                    <form method="POST" action="{{ route('portal.orders.invitation', $order) }}">@csrf<button type="submit" class="btn"><x-icon name="mail" /> {{ $invitation ? 'Resend invitation' : 'Send Invitation' }}</button></form>
+                    <a href="{{ route('portal.orders.form.form', ['order' => $order->uuid]) }}" class="btn btn-primary"><x-icon name="pencil" /> Complete on Behalf</a>
+                    <a href="{{ route('portal.orders.release', $order) }}" class="btn" target="_blank" rel="noopener"><x-icon name="file" /> Print Release Form</a>
                 </div>
             @endcan
         @endif
@@ -42,7 +42,7 @@
                             @csrf @method('PUT')
                             <label class="sr-only" for="new-email">Applicant's email</label>
                             <input id="new-email" type="email" name="email" class="input w-auto-grow" value="{{ old('email', $applicant->email) }}" required>
-                            <button type="submit" class="btn btn-primary"><x-icon name="mail" /> Save and send</button>
+                            <button type="submit" class="btn btn-primary"><x-icon name="mail" /> Save and Send</button>
                             @error('email')<span class="field-error w-full">{{ $message }}</span>@enderror
                         </form>
                     </details>
@@ -65,7 +65,7 @@
                                         <span class="{{ $outcome['flag'] ? 'flag' : 'muted' }}">@if ($outcome['flag'])<x-icon name="flag" class="icon" /> @endif{{ $outcome['label'] }}</span>
                                         · Completed {{ $search->completed_at?->appDate() }}
                                     </div>
-                                    <details class="mt-1"><summary class="small">View findings</summary>
+                                    <details class="mt-1"><summary class="small">View Findings</summary>
                                         @foreach ($search->results->where('state', 'final') as $result)
                                             <dl class="summary mt-1">
                                                 @if ($title = $reports->entryTitle($result->entry))<dt>For</dt><dd><strong>{{ $title }}</strong></dd>@endif
@@ -99,7 +99,7 @@
                             @csrf
                             <div class="picker" data-picker>
                                 <div class="picker-toolbar">
-                                    <label class="search-box picker-search"><span class="sr-only">Find a search</span><x-icon name="search" class="icon" /><input type="search" class="input" placeholder="Find a search…" data-picker-filter autocomplete="off"></label>
+                                    <label class="search-box picker-search"><span class="sr-only">Find a Search</span><x-icon name="search" class="icon" /><input type="search" class="input" placeholder="Find a search…" data-picker-filter autocomplete="off"></label>
                                     <span class="picker-count" data-picker-count aria-live="polite">0 selected</span>
                                     <button type="button" class="btn btn-sm btn-ghost" data-picker-clear>Clear</button>
                                 </div>
@@ -115,7 +115,7 @@
                                     </details>
                                 @endforeach
                             </div>
-                            <div class="text-right"><button type="submit" class="btn btn-primary"><x-icon name="plus" /> Add to order</button></div>
+                            <div class="text-right"><button type="submit" class="btn btn-primary"><x-icon name="plus" /> Add to Order</button></div>
                         </form>
                     </details>
                 @endif
@@ -126,7 +126,7 @@
             @endif
             @if (! $order->isAwaitingForm())
                 <section class="card">
-                    <div class="card-header"><h3>Applicant information</h3>
+                    <div class="card-header"><h3>Applicant Information</h3>
                         <span class="row">
                             @if ($order->submitted_at)<span class="small muted">Submitted {{ $order->submitted_at->appDateTime() }}</span>@endif
                             @if ($canEditInfo)<a href="{{ route('portal.orders.edit-section', [$order, 'identity']) }}" class="btn btn-sm"><x-icon name="pencil" /> Edit</a>@endif
@@ -135,8 +135,8 @@
                     <div class="card-body">
                         <dl class="summary">
                             <dt>Name</dt><dd>{{ $applicant->fullName() }}</dd>
-                            @if ($applicant->other_names)<dt>Other names</dt><dd>{{ $applicant->other_names }}</dd>@endif
-                            <dt>Date of birth</dt><dd>{{ $applicant->date_of_birth ? \Carbon\Carbon::parse($applicant->date_of_birth)->appDate() : '—' }}</dd>
+                            @if ($applicant->other_names)<dt>Other Names</dt><dd>{{ $applicant->other_names }}</dd>@endif
+                            <dt>Date of Birth</dt><dd>{{ $applicant->date_of_birth ? \Carbon\Carbon::parse($applicant->date_of_birth)->appDate() : '—' }}</dd>
                             <dt>Email</dt><dd>{{ $applicant->email }}</dd>
                             <dt>Phone</dt><dd>{{ $applicant->phone ?: '—' }}</dd>
                             <dt>SSN / ID</dt><dd>{{ $applicant->maskedNationalId() ?? '—' }}</dd>
@@ -175,7 +175,7 @@
                     </ul>
                     <form method="POST" action="{{ route('portal.orders.messages', $order) }}" class="mt-2">
                         @csrf
-                        <x-field name="body" label="New message" type="textarea" rows="3" required />
+                        <x-field name="body" label="New Message" type="textarea" rows="3" required />
                         <div class="text-right"><button type="submit" class="btn btn-sm btn-primary"><x-icon name="mail" /> Send</button></div>
                     </form>
                 </div>

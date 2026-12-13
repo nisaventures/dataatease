@@ -44,13 +44,13 @@ class InsightsController extends Controller
 
         return match ($table) {
             'clients' => Csv::download($name,
-                ['Client', 'Orders placed', 'Orders completed', 'Searches completed', 'Avg business days (order)', 'Record found %', 'Value of completed work', 'Invoiced (net)'],
+                ['Client', 'Orders Placed', 'Orders completed', 'Searches completed', 'Avg business days (order)', 'Record found %', 'Value of Completed Work', 'Invoiced (net)'],
                 $report['clients']->map(fn ($r) => [$r['name'], $r['placed'], $r['completed'], $r['searches'], $r['avg_days'], $r['record_rate'], $money($r['value']), $money($r['invoiced'])])),
             'products' => Csv::download($name,
-                ['Search type', 'Completed', 'Records found', 'Record found %', 'Avg business days', 'Reopened', 'Value'],
+                ['Search Type', 'Completed', 'Records Found', 'Record found %', 'Avg business days', 'Reopened', 'Value'],
                 $report['products']->map(fn ($r) => [$r['name'], $r['completed'], $r['records'], $r['record_rate'], $r['avg_days'], $r['reopened'], $money($r['value'])])),
             default => Csv::download($name,
-                ['Month', 'Orders placed', 'Orders completed', 'Searches completed', 'Avg business days (order)', 'Record found %', 'Value of completed work', 'Invoiced (net)'],
+                ['Month', 'Orders Placed', 'Orders completed', 'Searches completed', 'Avg business days (order)', 'Record found %', 'Value of Completed Work', 'Invoiced (net)'],
                 $report['months']->map(fn ($r) => [$r['month'], $r['placed'], $r['completed'], $r['searches'], $r['avg_days'], $r['record_rate'], $money($r['value']), $money($r['invoiced'])])),
         };
     }

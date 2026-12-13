@@ -19,7 +19,7 @@ class Invoice extends Model
 {
     use Auditable, SoftDeletes;
 
-    public const STATUSES = ['draft' => 'Draft', 'issued' => 'Issued', 'partially_paid' => 'Partially paid', 'paid' => 'Paid', 'void' => 'Void'];
+    public const STATUSES = ['draft' => 'Draft', 'issued' => 'Issued', 'partially_paid' => 'Partially Paid', 'paid' => 'Paid', 'void' => 'Void'];
 
     protected $fillable = ['number', 'type', 'company_id', 'credit_for_invoice_id', 'status', 'period_start', 'period_end', 'issue_date', 'due_date',
         'currency', 'subtotal', 'tax_rate', 'tax', 'total', 'amount_paid', 'notes', 'created_by', 'issued_by', 'issued_at', 'overdue_notified_at'];

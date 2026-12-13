@@ -2,8 +2,8 @@
 <x-layouts.ops :title="'Verification email – '.$applicant->fullName()">
     <div class="page-header">
         <div>
-            <div class="breadcrumbs"><a href="{{ route('ops.cases.index') }}">Work queues</a> <span>/</span> <a href="{{ route('ops.cases.show', [$order, 'tab' => 'applicant']) }}">{{ $order->reference }}</a> <span>/</span> <span>Verification email</span></div>
-            <h1>Verification email</h1>
+            <div class="breadcrumbs"><a href="{{ route('ops.cases.index') }}">Work Queues</a> <span>/</span> <a href="{{ route('ops.cases.show', [$order, 'tab' => 'applicant']) }}">{{ $order->reference }}</a> <span>/</span> <span>Verification email</span></div>
+            <h1>Verification Email</h1>
             <p>{{ $schema->label() }}: <strong>{{ $schema->summary($entry->data) }}</strong> · {{ $applicant->fullName() }} · {{ $order->company->name }}</p>
         </div>
     </div>
@@ -26,15 +26,15 @@
                 @endif
                 <div class="grid grid-2">
                     <x-field name="to" label="To" type="email" required :value="old('to', $to)" placeholder="hr@employer.com" hint="The employer's, school's or board's verification address." />
-                    <x-field name="cc" label="Cc (optional)" type="email" :value="old('cc')" />
+                    <x-field name="cc" label="Cc (Optional)" type="email" :value="old('cc')" />
                 </div>
                 <x-field name="subject" label="Subject" required maxlength="255" :value="old('subject', $draft['subject'])" />
-                <x-field name="body" label="Email text" type="textarea" rows="16" required :value="old('body', $draft['body'])" hint="Check and edit before sending. Empty placeholders mean the applicant did not give that detail." />
+                <x-field name="body" label="Email Text" type="textarea" rows="16" required :value="old('body', $draft['body'])" hint="Check and edit before sending. Empty placeholders mean the applicant did not give that detail." />
                 <p class="small muted mb-0">Sent from Data At Ease's email address. Replies go to <strong>{{ $replyTo }}</strong>. The send is logged as a contact attempt on this entry and in the case history.</p>
             </div>
             <div class="card-footer row-between">
                 <a href="{{ route('ops.cases.show', [$order, 'tab' => 'applicant']) }}" class="btn btn-ghost">Cancel</a>
-                <button class="btn btn-primary"><x-icon name="mail" /> Send email</button>
+                <button class="btn btn-primary"><x-icon name="mail" /> Send Email</button>
             </div>
         </form>
 
@@ -44,8 +44,8 @@
                 <div class="card-body">
                     <dl class="kv">
                         <dt>Name</dt><dd>{{ $applicant->fullName() }}</dd>
-                        @if ($applicant->other_names)<dt>Other names</dt><dd>{{ $applicant->other_names }}</dd>@endif
-                        <dt>Date of birth</dt><dd>{{ $applicant->date_of_birth ? \App\Support\DateFormat::display($applicant->date_of_birth) : '—' }}</dd>
+                        @if ($applicant->other_names)<dt>Other Names</dt><dd>{{ $applicant->other_names }}</dd>@endif
+                        <dt>Date of Birth</dt><dd>{{ $applicant->date_of_birth ? \App\Support\DateFormat::display($applicant->date_of_birth) : '—' }}</dd>
                         <dt>{{ $applicant->national_id_type === 'ssn' ? 'SSN' : 'ID number' }}</dt>
                         <dd><span id="full-id" class="reveal">{{ $applicant->maskedNationalId() ?? '—' }}</span>
                             @if ($applicant->national_id_last4)<button type="button" class="btn btn-sm btn-ghost" data-reveal-id="{{ route('ops.cases.reveal-id', $order) }}" aria-controls="full-id"><x-icon name="eye" /> Show</button>@endif</dd>

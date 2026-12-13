@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\ConsentDocument;
 use App\Models\Product;
+use App\Support\Text;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
@@ -116,7 +117,7 @@ class ProductCatalogSeeder extends Seeder
 
             $product = Product::updateOrCreate(['legacy_id' => $legacyId], [
                 'code' => Str::slug($name, '_'),
-                'name' => $name,
+                'name' => Text::title($name),
                 'category' => $category,
                 'status' => $status,
                 'per_entry' => in_array($legacyId, self::VERIFICATIONS, true),
@@ -147,15 +148,15 @@ class ProductCatalogSeeder extends Seeder
             return [
                 ['key' => 'outcome', 'label' => 'Outcome', 'type' => 'select', 'is_required' => true, 'is_record_flag' => false,
                     'options' => ['Verified', 'Verified with discrepancy', 'Unable to verify']],
-                ['key' => 'discrepancy', 'label' => 'Discrepancy found', 'type' => 'yes_no', 'is_required' => true, 'is_record_flag' => true],
-                ['key' => 'verified_by', 'label' => 'Verified with (name and title)', 'type' => 'text', 'is_required' => false, 'is_record_flag' => false],
-                ['key' => 'details', 'label' => 'Verified details', 'type' => 'textarea', 'is_required' => false, 'is_record_flag' => false],
+                ['key' => 'discrepancy', 'label' => 'Discrepancy Found', 'type' => 'yes_no', 'is_required' => true, 'is_record_flag' => true],
+                ['key' => 'verified_by', 'label' => 'Verified with (Name and Title)', 'type' => 'text', 'is_required' => false, 'is_record_flag' => false],
+                ['key' => 'details', 'label' => 'Verified Details', 'type' => 'textarea', 'is_required' => false, 'is_record_flag' => false],
                 ['key' => 'comment', 'label' => 'Comment', 'type' => 'textarea', 'is_required' => false, 'is_record_flag' => false],
             ];
         }
 
         $fields = [
-            ['key' => 'record_found', 'label' => 'Record found', 'type' => 'yes_no', 'is_required' => true, 'is_record_flag' => true],
+            ['key' => 'record_found', 'label' => 'Record Found', 'type' => 'yes_no', 'is_required' => true, 'is_record_flag' => true],
             ['key' => 'details', 'label' => 'Details', 'type' => 'textarea', 'is_required' => false, 'is_record_flag' => false],
             ['key' => 'comment', 'label' => 'Comment', 'type' => 'textarea', 'is_required' => false, 'is_record_flag' => false],
         ];
@@ -163,8 +164,8 @@ class ProductCatalogSeeder extends Seeder
         if ($category === 'drug') {
             $fields[0] = ['key' => 'result', 'label' => 'Result', 'type' => 'select', 'is_required' => true, 'is_record_flag' => false,
                 'options' => ['Negative', 'Positive', 'Dilute', 'Cancelled']];
-            $fields[] = ['key' => 'positive', 'label' => 'Non-negative result', 'type' => 'yes_no', 'is_required' => true, 'is_record_flag' => true];
-            $fields[] = ['key' => 'collected_on', 'label' => 'Collection date', 'type' => 'date', 'is_required' => false, 'is_record_flag' => false];
+            $fields[] = ['key' => 'positive', 'label' => 'Non-Negative Result', 'type' => 'yes_no', 'is_required' => true, 'is_record_flag' => true];
+            $fields[] = ['key' => 'collected_on', 'label' => 'Collection Date', 'type' => 'date', 'is_required' => false, 'is_record_flag' => false];
         }
 
         return $fields;

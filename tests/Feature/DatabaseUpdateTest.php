@@ -26,7 +26,7 @@ class DatabaseUpdateTest extends TestCase
         $this->signInStaff();
         $this->simulateOldDatabase();
 
-        $this->get('/ops')->assertStatus(503)->assertSee('Database update needed')->assertSee('Update database now');
+        $this->get('/ops')->assertStatus(503)->assertSee('Database Update Needed')->assertSee('Update Database Now');
         $this->post('/ops/system/update')->assertRedirect('/ops');
 
         SchemaStatus::flush();
@@ -41,11 +41,11 @@ class DatabaseUpdateTest extends TestCase
         $this->simulateOldDatabase(dropTable: false);
 
         $this->get('/ops/login')->assertOk(); // sign-in keeps working
-        $this->actingAs(ClientUser::factory()->create(), 'client')->get('/portal')->assertStatus(503)->assertSee('We are updating Data At Ease')->assertDontSee('Update database now');
+        $this->actingAs(ClientUser::factory()->create(), 'client')->get('/portal')->assertStatus(503)->assertSee('We Are Updating Data At Ease')->assertDontSee('Update Database Now');
 
         $this->app['auth']->forgetGuards();
         $this->signInStaff('Operations');
-        $this->get('/ops')->assertStatus(503)->assertDontSee('Update database now');
+        $this->get('/ops')->assertStatus(503)->assertDontSee('Update Database Now');
         $this->post('/ops/system/update')->assertForbidden();
     }
 }

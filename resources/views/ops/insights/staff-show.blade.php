@@ -4,10 +4,10 @@
     $d = $detail;
 @endphp
 <x-layouts.ops :title="$member->name.' – Staff quality'">
-    <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{{ route('ops.insights.staff', $q) }}">Staff quality</a><span aria-hidden="true">/</span><span>{{ $member->name }}</span></nav>
+    <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{{ route('ops.insights.staff', $q) }}">Staff Quality</a><span aria-hidden="true">/</span><span>{{ $member->name }}</span></nav>
     <div class="page-header">
         <div><h1>{{ $member->name }}</h1><p>Quality and productivity for the chosen period.</p></div>
-        <div class="page-actions">@can('audit.view')<a href="{{ route('ops.activity.index', ['actor' => 'staff:'.$member->id, 'from' => $from->toDateString(), 'until' => $until->toDateString()]) }}" class="btn"><x-icon name="activity" /> Their activity</a>@endcan</div>
+        <div class="page-actions">@can('audit.view')<a href="{{ route('ops.activity.index', ['actor' => 'staff:'.$member->id, 'from' => $from->toDateString(), 'until' => $until->toDateString()]) }}" class="btn"><x-icon name="activity" /> Their Activity</a>@endcan</div>
     </div>
 
     <div class="table-wrap mb-2">@include('ops.insights._period', ['route' => 'ops.insights.staff.show', 'routeParams' => ['staff' => $member->id]])</div>
@@ -23,7 +23,7 @@
         <div class="table-toolbar"><strong>By search type</strong></div>
         <div class="table-scroll">
             <table class="table">
-                <thead><tr><th>Search type</th><th class="text-right">Completed</th><th class="text-right">Reopened later</th><th class="text-right">Corrected later</th><th class="text-right">Avg business days</th></tr></thead>
+                <thead><tr><th>Search Type</th><th class="text-right">Completed</th><th class="text-right">Reopened Later</th><th class="text-right">Corrected Later</th><th class="text-right">Avg Business Days</th></tr></thead>
                 <tbody>
                 @forelse ($d['by_type'] as $r)
                     <tr><td class="cell-primary">{{ $r['name'] }}</td><td class="text-right num">{{ $r['completed'] }}</td><td class="text-right num">{{ $r['reopened'] }}</td><td class="text-right num">{{ $r['corrected'] }}</td><td class="text-right num">{{ $days($r['avg_days']) }}</td></tr>
@@ -39,7 +39,7 @@
         <div class="table-toolbar"><strong>Reopened or corrected afterwards</strong><span class="small muted">Searches this person completed that someone later reopened or corrected</span></div>
         <div class="table-scroll">
             <table class="table">
-                <thead><tr><th>Order ID</th><th>Search</th><th>Completed</th><th>What happened</th><th>Reason</th></tr></thead>
+                <thead><tr><th>Order ID</th><th>Search</th><th>Completed</th><th>What Happened</th><th>Reason</th></tr></thead>
                 <tbody>
                 @forelse ($d['issues'] as $i)
                     <tr>

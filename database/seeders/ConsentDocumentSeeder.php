@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\ConsentDocument;
+use App\Support\Text;
 use Illuminate\Database\Seeder;
 
 /**
@@ -35,7 +36,7 @@ class ConsentDocumentSeeder extends Seeder
 
         foreach ($documents as $key => [$title, $jurisdiction, $signature, $body]) {
             $document = ConsentDocument::updateOrCreate(['key' => $key], [
-                'title' => $title,
+                'title' => Text::title($title),
                 'jurisdiction' => $jurisdiction,
                 'requires_signature' => $signature,
                 'is_active' => true,

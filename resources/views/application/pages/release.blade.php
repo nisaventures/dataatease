@@ -17,12 +17,12 @@
     </form>
 @else
     <fieldset class="mode-switch mb-2" data-panel-switch>
-        <legend class="label">How will the applicant sign?</legend>
+        <legend class="label">How Will the Applicant Sign?</legend>
         <div class="option-grid">
             <label class="option"><input type="radio" name="release_method" value="sign" @checked(old('release_method', 'sign') === 'sign')>
-                <span class="option-text"><span class="option-title">Sign on this screen</span><span class="option-sub">The applicant is with you and signs with a finger, stylus or mouse.</span></span></label>
+                <span class="option-text"><span class="option-title">Sign on This Screen</span><span class="option-sub">The applicant is with you and signs with a finger, stylus or mouse.</span></span></label>
             <label class="option"><input type="radio" name="release_method" value="upload" @checked(old('release_method') === 'upload')>
-                <span class="option-text"><span class="option-title">Upload a signed copy</span><span class="option-sub">The applicant signed the printed authorization.</span></span></label>
+                <span class="option-text"><span class="option-title">Upload a Signed Copy</span><span class="option-sub">The applicant signed the printed authorization.</span></span></label>
         </div>
     </fieldset>
 
@@ -44,10 +44,10 @@
                     <span class="label">Applicant</span>
                     <strong>{{ $applicantName }}</strong>
                 </div>
-                <x-field name="typed_name" label="Applicant's full name" required autocomplete="off" inputClass="signature-input"
+                <x-field name="typed_name" label="Applicant's Full Name" required autocomplete="off" inputClass="signature-input"
                          hint="Typed by the applicant, exactly as shown above: {{ \App\Support\Text::sentenceEnd($applicantName) }}" />
                 <div class="field {{ $errors->has('drawn_signature') ? 'has-error' : '' }}">
-                    <span class="label" id="sign-pad-label">Applicant's signature<span class="req" aria-hidden="true">*</span></span>
+                    <span class="label" id="sign-pad-label">Applicant's Signature<span class="req" aria-hidden="true">*</span></span>
                     <div class="sign-pad" data-sign-pad>
                         <canvas class="sign-canvas" aria-labelledby="sign-pad-label" aria-describedby="sign-pad-hint" role="img"></canvas>
                         <span class="sign-line" aria-hidden="true"></span>

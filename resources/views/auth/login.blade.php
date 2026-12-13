@@ -1,10 +1,10 @@
-<x-layouts.auth :area="$area" title="Sign in">
+<x-layouts.auth :area="$area" title="Sign In">
     <h2 @class(["mb-2" => $area->tagline === ""])>Welcome back</h2>
     @if ($area->tagline !== '')<p class="lede">{{ $area->tagline }}.</p>@endif
 
     <form method="POST" action="{{ $area->route('login.store') }}" novalidate>
         @csrf
-        <x-field name="email" label="Email address" type="email" autocomplete="username" required autofocus />
+        <x-field name="email" label="Email Address" type="email" autocomplete="username" required autofocus />
         <x-field name="password" label="Password" type="password" autocomplete="current-password" required />
 
         <div class="row-between mb-2">
@@ -12,6 +12,6 @@
             <a class="small" href="{{ $area->route('password.request') }}">Forgot password?</a>
         </div>
 
-        <button type="submit" class="btn btn-primary btn-lg btn-block">Sign in</button>
+        <button type="submit" class="btn btn-primary btn-lg btn-block">Sign In</button>
     </form>
 </x-layouts.auth>

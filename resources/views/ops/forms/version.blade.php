@@ -1,7 +1,7 @@
 <x-layouts.ops :title="$template->name.' v'.$version->version">
     <div class="page-header">
         <div>
-            <div class="breadcrumbs"><a href="{{ route('ops.forms.index') }}">Form builder</a> <span>/</span> <a href="{{ route('ops.forms.edit', $template) }}">{{ $template->name }}</a> <span>/</span> <span>v{{ $version->version }}</span></div>
+            <div class="breadcrumbs"><a href="{{ route('ops.forms.index') }}">Form Builder</a> <span>/</span> <a href="{{ route('ops.forms.edit', $template) }}">{{ $template->name }}</a> <span>/</span> <span>v{{ $version->version }}</span></div>
             <h1>{{ $template->name }} · Version {{ $version->version }}</h1>
             <p>Published {{ $version->published_at->appDateTime() }} by {{ $version->publisher?->name ?? 'System' }} · {{ $version->change_note }}</p>
         </div>

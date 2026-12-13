@@ -1,7 +1,7 @@
 <x-layouts.ops title="Holidays">
     <div class="page-header">
         <div>
-            <h1>Holiday calendar</h1>
+            <h1>Holiday Calendar</h1>
             <p>Days excluded from the internal business-day counter. Only staff see the counter; clients never do.</p>
         </div>
         <div class="page-actions">
@@ -39,7 +39,7 @@
         <div class="stack">
             <form method="POST" action="{{ route('ops.holidays.store') }}" class="card">
                 @csrf
-                <div class="card-header"><h3>Add a day</h3></div>
+                <div class="card-header"><h3>Add a Day</h3></div>
                 <div class="card-body">
                     <x-field name="date" label="Date" type="date" required />
                     <x-field name="name" label="Name" required />

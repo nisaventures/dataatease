@@ -1,11 +1,11 @@
 @php use App\Support\Money; @endphp
-<x-layouts.ops title="Ready to bill">
+<x-layouts.ops title="Ready to Bill">
     <div class="page-header"><div><h1>Billing</h1><p>Completed searches, third-party fees, and clusters not yet invoiced, at the prices set when each order was placed.</p></div></div>
     @include('ops.billing._tabs')
 
     <form method="GET" action="{{ route('ops.billing.unbilled') }}" class="row mb-2" data-no-loading>
-        <x-field name="from" label="Billing period from" type="date" :value="$from->toDateString()" />
-        <x-field name="until" label="Completed up to" type="date" :value="$until->toDateString()" />
+        <x-field name="from" label="Billing Period From" type="date" :value="$from->toDateString()" />
+        <x-field name="until" label="Completed Up To" type="date" :value="$until->toDateString()" />
         <button type="submit" class="btn">Show</button>
     </form>
 
@@ -40,10 +40,10 @@
                 </div>
             </details>
         @empty
-            <div class="card"><div class="card-body empty"><x-icon name="check-circle" /><h3>Nothing to bill</h3><p>All completed work up to {{ $until->appDate() }} is invoiced.</p></div></div>
+            <div class="card"><div class="card-body empty"><x-icon name="check-circle" /><h3>Nothing to Bill</h3><p>All completed work up to {{ $until->appDate() }} is invoiced.</p></div></div>
         @endforelse
         @if ($rows->isNotEmpty() && auth('staff')->user()->can('billing.manage'))
-            <div class="text-right"><button type="submit" class="btn btn-primary"><x-icon name="receipt" /> Create draft invoices for the selected clients</button></div>
+            <div class="text-right"><button type="submit" class="btn btn-primary"><x-icon name="receipt" /> Create Draft Invoices for the Selected Clients</button></div>
         @endif
     </form>
 </x-layouts.ops>

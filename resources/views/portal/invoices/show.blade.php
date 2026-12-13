@@ -12,7 +12,7 @@
         <div class="table-wrap span-2">
             <div class="table-scroll">
                 <table class="table">
-                    <thead><tr><th>Description</th><th class="text-right">Qty</th><th class="text-right">Unit price</th><th class="text-right">Amount</th></tr></thead>
+                    <thead><tr><th>Description</th><th class="text-right">Qty</th><th class="text-right">Unit Price</th><th class="text-right">Amount</th></tr></thead>
                     <tbody>
                     @foreach ($invoice->lines as $line)
                         <tr><td>{{ $line->description }}</td><td class="text-right num">{{ rtrim(rtrim($line->quantity, '0'), '.') }}</td><td class="text-right num">{{ Money::format($line->unit_price) }}</td><td class="text-right num">{{ Money::format($line->amount) }}</td></tr>
@@ -21,7 +21,7 @@
                     <tfoot class="totals">
                         @if ((float) $invoice->tax_rate)<tr><td colspan="3" class="text-right">Tax</td><td class="text-right num">{{ Money::format($invoice->tax) }}</td></tr>@endif
                         <tr class="grand"><td colspan="3" class="text-right">Total</td><td class="text-right num">{{ Money::format($invoice->total) }}</td></tr>
-                        @unless ($invoice->isCredit())<tr><td colspan="3" class="text-right">Balance due</td><td class="text-right num"><strong>{{ Money::format($invoice->balance()) }}</strong></td></tr>@endunless
+                        @unless ($invoice->isCredit())<tr><td colspan="3" class="text-right">Balance Due</td><td class="text-right num"><strong>{{ Money::format($invoice->balance()) }}</strong></td></tr>@endunless
                     </tfoot>
                 </table>
             </div>
@@ -36,7 +36,7 @@
                     </div>
                 </section>
                 @if ($profile['payment_instructions'])
-                    <section class="card"><div class="card-header"><h3>How to pay</h3></div><div class="card-body small pre-wrap">{{ $profile['payment_instructions'] }}</div></section>
+                    <section class="card"><div class="card-header"><h3>How to Pay</h3></div><div class="card-body small pre-wrap">{{ $profile['payment_instructions'] }}</div></section>
                 @endif
             @endunless
         </div>

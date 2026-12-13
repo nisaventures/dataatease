@@ -5,7 +5,7 @@
             <p>Updates about your {{ $area === 'ops' ? 'cases' : 'orders' }}. Choose what you receive under <a href="{{ route($area.'.notifications.preferences') }}">My notifications</a>.</p>
         </div>
         <div class="page-actions">
-            <form method="POST" action="{{ route($area.'.notifications.read-all') }}">@csrf<button type="submit" class="btn"><x-icon name="check" /> Mark all as read</button></form>
+            <form method="POST" action="{{ route($area.'.notifications.read-all') }}">@csrf<button type="submit" class="btn"><x-icon name="check" /> Mark All As Read</button></form>
         </div>
     </div>
     <section class="card">

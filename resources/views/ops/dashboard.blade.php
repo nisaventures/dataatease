@@ -5,12 +5,12 @@
             <p>{{ now()->format('l') }}, {{ now()->appDate() }} · Atlanta time {{ now()->format('g:i A T') }}</p>
         </div>
         @can('cases.view')
-            <div class="page-actions"><a href="{{ route('ops.cases.index') }}" class="btn btn-primary"><x-icon name="inbox" /> Work queues</a></div>
+            <div class="page-actions"><a href="{{ route('ops.cases.index') }}" class="btn btn-primary"><x-icon name="inbox" /> Work Queues</a></div>
         @endcan
     </div>
 
     <div class="grid grid-4 mb-2">
-        @foreach (['requested' => 'Waiting to start', 'ongoing' => 'In progress', 'invited' => 'Waiting on applicant', 'completed' => 'Completed (all time)'] as $status => $caption)
+        @foreach (['requested' => 'Waiting to start', 'ongoing' => 'In progress', 'invited' => 'Waiting on Applicant', 'completed' => 'Completed (all time)'] as $status => $caption)
             <a class="card stat is-interactive" href="{{ route('ops.cases.index', ['queue' => $status]) }}">
                 <x-status-badge :status="$status" />
                 <div class="stat-value mt-1">{{ number_format($counts[$status] ?? 0) }}</div>
@@ -20,14 +20,14 @@
     </div>
     <div class="grid grid-4 mb-2">
         <a class="card stat is-interactive" href="{{ route('ops.cases.index', ['queue' => 'overdue']) }}"><div class="stat-label"><span class="stat-icon tone-danger"><x-icon name="alert" /></span> Overdue</div><div class="stat-value">{{ $overdue->count() }}</div><div class="stat-foot">Past the target turnaround</div></a>
-        <a class="card stat is-interactive" href="{{ route('ops.cases.index', ['queue' => 'due_soon']) }}"><div class="stat-label"><span class="stat-icon tone-warning"><x-icon name="clock" /></span> Due soon</div><div class="stat-value">{{ $dueSoon }}</div><div class="stat-foot">Within a day of the target</div></a>
-        <div class="card stat"><div class="stat-label"><span class="stat-icon tone-info"><x-icon name="activity" /></span> Average age</div><div class="stat-value">{{ $avgDays ?: 0 }}</div><div class="stat-foot">Business days, open cases</div></div>
-        <div class="card stat"><div class="stat-label"><span class="stat-icon tone-accent"><x-icon name="flag" /></span> Records found</div><div class="stat-value">{{ $recordsThisMonth }}</div><div class="stat-foot">In searches completed this month · {{ $completedThisMonth }} cases completed</div></div>
+        <a class="card stat is-interactive" href="{{ route('ops.cases.index', ['queue' => 'due_soon']) }}"><div class="stat-label"><span class="stat-icon tone-warning"><x-icon name="clock" /></span> Due Soon</div><div class="stat-value">{{ $dueSoon }}</div><div class="stat-foot">Within a day of the target</div></a>
+        <div class="card stat"><div class="stat-label"><span class="stat-icon tone-info"><x-icon name="activity" /></span> Average Age</div><div class="stat-value">{{ $avgDays ?: 0 }}</div><div class="stat-foot">Business days, open cases</div></div>
+        <div class="card stat"><div class="stat-label"><span class="stat-icon tone-accent"><x-icon name="flag" /></span> Records Found</div><div class="stat-value">{{ $recordsThisMonth }}</div><div class="stat-foot">In searches completed this month · {{ $completedThisMonth }} cases completed</div></div>
     </div>
 
     <div class="grid grid-3">
         <section class="card span-2">
-            <div class="card-header"><h3>Oldest overdue cases</h3><a href="{{ route('ops.cases.index', ['queue' => 'overdue']) }}" class="btn btn-sm btn-ghost">All overdue</a></div>
+            <div class="card-header"><h3>Oldest Overdue Cases</h3><a href="{{ route('ops.cases.index', ['queue' => 'overdue']) }}" class="btn btn-sm btn-ghost">All Overdue</a></div>
             @if ($overdue->isEmpty())
                 <div class="card-body"><div class="empty"><x-icon name="check-circle" /><p>Nothing is overdue.</p></div></div>
             @else
@@ -49,7 +49,7 @@
             </div>
         </section>
         <section class="card span-2">
-            <div class="card-header row-between"><h3>Recent activity</h3>@can('audit.view')<a href="{{ route('ops.activity.index') }}" class="small">Activity Explorer</a>@endcan</div>
+            <div class="card-header row-between"><h3>Recent Activity</h3>@can('audit.view')<a href="{{ route('ops.activity.index') }}" class="small">Activity Explorer</a>@endcan</div>
             <div class="card-body">
                 @forelse ($activity as $group)
                     <div class="activity-group">

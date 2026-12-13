@@ -1,7 +1,7 @@
 <x-layouts.ops :title="$schema->label()">
     <div class="page-header">
         <div>
-            <div class="breadcrumbs"><a href="{{ route('ops.cases.index') }}">Work queues</a> <span>/</span> <a href="{{ route('ops.cases.show', [$order, 'tab' => 'applicant']) }}">{{ $order->applicant->fullName() }} · {{ $order->reference }}</a> <span>/</span> <span>{{ $schema->label() }}</span></div>
+            <div class="breadcrumbs"><a href="{{ route('ops.cases.index') }}">Work Queues</a> <span>/</span> <a href="{{ route('ops.cases.show', [$order, 'tab' => 'applicant']) }}">{{ $order->applicant->fullName() }} · {{ $order->reference }}</a> <span>/</span> <span>{{ $schema->label() }}</span></div>
             <h1>{{ $schema->label() }}</h1>
             <p>Changes are recorded with your name and reason. The applicant's original answers are kept.</p>
         </div>
@@ -14,7 +14,7 @@
             @if ($editing && $schema->isRepeatable())<input type="hidden" name="entry_id" value="{{ $editing->id }}">@endif
             <div class="card-body">
                 @include('application._fields')
-                <x-field name="reason" label="Reason for the change" required id="section-reason" />
+                <x-field name="reason" label="Reason for the Change" required id="section-reason" />
             </div>
             <div class="card-footer row-between">
                 <a href="{{ $schema->isRepeatable() && $section !== 'identity' ? route('ops.cases.applicant', [$order, $section]) : route('ops.cases.show', [$order, 'tab' => 'applicant']) }}" class="btn btn-ghost">Cancel</a>
@@ -43,7 +43,7 @@
             @endforelse
         </ul>
         <div class="row-between mt-2">
-            <a href="{{ route('ops.cases.show', [$order, 'tab' => 'applicant']) }}" class="btn btn-ghost">Back to the case</a>
+            <a href="{{ route('ops.cases.show', [$order, 'tab' => 'applicant']) }}" class="btn btn-ghost">Back to the Case</a>
             <a href="{{ route('ops.cases.applicant', [$order, $section, 'entry' => 'new']) }}" class="btn btn-primary"><x-icon name="plus" /> Add {{ $noun }}</a>
         </div>
     @endif

@@ -2,7 +2,7 @@
     @csrf @method('PUT')
     <section class="card"><div class="card-body">@include('ops.products._details-fields')</div></section>
     <section class="card">
-        <div class="card-header"><h3>Consents and disclosures</h3></div>
+        <div class="card-header"><h3>Consents and Disclosures</h3></div>
         <div class="card-body">
             <p class="small muted mt-0">The applicant must accept these before the search can run. Their wording is managed under Consent texts.</p>
             @php $selected = old('consents', $product->consents->pluck('id')->all()); @endphp
@@ -15,8 +15,8 @@
     </section>
     <section class="card">
         <div class="card-body">
-            <x-field name="reason" label="Reason (required when the standard price changes)" type="textarea" rows="2" />
+            <x-field name="reason" label="Reason (Required When the Standard Price Changes)" type="textarea" rows="2" />
         </div>
-        <div class="card-footer text-right"><button type="submit" class="btn btn-primary"><x-icon name="check" /> Save details</button></div>
+        <div class="card-footer text-right"><button type="submit" class="btn btn-primary"><x-icon name="check" /> Save Details</button></div>
     </section>
 </form>

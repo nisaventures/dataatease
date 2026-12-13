@@ -20,18 +20,18 @@
 
     <form method="POST" action="{{ route('ops.products.fields.store', $product) }}" class="card">
         @csrf
-        <div class="card-header"><h3>Add a field</h3></div>
+        <div class="card-header"><h3>Add a Field</h3></div>
         <div class="card-body">@include('ops.products._field-form', ['field' => new \App\Models\ProductResultField(['type' => 'text']), 'prefix' => 'new'])</div>
-        <div class="card-footer text-right"><button type="submit" class="btn btn-primary"><x-icon name="plus" /> Add field</button></div>
+        <div class="card-footer text-right"><button type="submit" class="btn btn-primary"><x-icon name="plus" /> Add Field</button></div>
     </form>
 
     @foreach ($product->resultFields as $field)
         <dialog class="modal" id="field-{{ $field->id }}" aria-labelledby="field-{{ $field->id }}-title">
             <form method="POST" action="{{ route('ops.products.fields.update', [$product, $field]) }}">
                 @csrf @method('PUT')
-                <div class="modal-header"><h3 id="field-{{ $field->id }}-title">Edit field</h3><button type="button" class="btn btn-ghost btn-icon" data-modal-close aria-label="Close"><x-icon name="x" /></button></div>
+                <div class="modal-header"><h3 id="field-{{ $field->id }}-title">Edit Field</h3><button type="button" class="btn btn-ghost btn-icon" data-modal-close aria-label="Close"><x-icon name="x" /></button></div>
                 <div class="modal-body">@include('ops.products._field-form', ['prefix' => 'f'.$field->id])</div>
-                <div class="modal-footer"><button type="button" class="btn" data-modal-close>Cancel</button><button type="submit" class="btn btn-primary">Save field</button></div>
+                <div class="modal-footer"><button type="button" class="btn" data-modal-close>Cancel</button><button type="submit" class="btn btn-primary">Save Field</button></div>
             </form>
         </dialog>
     @endforeach

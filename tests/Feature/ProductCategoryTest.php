@@ -27,7 +27,7 @@ class ProductCategoryTest extends TestCase
     public function test_add_rename_reorder_and_hide_categories(): void
     {
         $this->signInStaff();
-        $this->get('/ops/products/categories')->assertOk()->assertSee('Criminal &amp; civil records', false)->assertSee('System category');
+        $this->get('/ops/products/categories')->assertOk()->assertSee('Criminal &amp; Civil Records', false)->assertSee('System Category');
 
         // Add one; it can be chosen for products.
         $this->post('/ops/products/categories', ['name' => 'Healthcare checks'])->assertRedirect()->assertSessionHas('status');

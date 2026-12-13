@@ -30,7 +30,7 @@ use RuntimeException;
 class Billing
 {
     public const STATUS_LABELS = ['unbilled' => 'Unbilled', 'draft' => 'On draft invoice', 'invoiced' => 'Invoiced',
-        'reopened_after_invoice' => 'Reopened after invoice', 'no_charge' => 'No charge'];
+        'reopened_after_invoice' => 'Reopened After Invoice', 'no_charge' => 'No charge'];
 
     public static function profile(): array
     {

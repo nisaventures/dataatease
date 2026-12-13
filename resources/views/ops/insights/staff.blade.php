@@ -2,10 +2,10 @@
     $q = array_filter(['period' => $preset === 'custom' ? null : $preset, 'from' => $preset === 'custom' ? $from->toDateString() : null, 'until' => $preset === 'custom' ? $until->toDateString() : null]);
     $days = fn ($d) => $d === null ? '—' : number_format($d, 1);
 @endphp
-<x-layouts.ops title="Staff quality">
+<x-layouts.ops title="Staff Quality">
     <div class="page-header">
         <div>
-            <h1>Staff quality</h1>
+            <h1>Staff Quality</h1>
             <p>Searches each staff member completed, by type; how many were later reopened or had their findings corrected; and the average business days from the applicant's submission to completion. Never shown to clients.</p>
         </div>
         <div class="page-actions"><a href="{{ route('ops.insights.staff.export', $q) }}" class="btn"><x-icon name="download" /> Export CSV</a></div>
@@ -16,7 +16,7 @@
         @include('ops.insights._period', ['route' => 'ops.insights.staff'])
         <div class="table-scroll">
             <table class="table">
-                <thead><tr><th>Staff member</th><th class="text-right">Completed</th><th>By search type</th><th class="text-right">Reopened later</th><th class="text-right">Corrected later</th><th>Reopen rate</th><th class="text-right">Corrections made</th><th class="text-right">Avg days</th></tr></thead>
+                <thead><tr><th>Staff Member</th><th class="text-right">Completed</th><th>By Search Type</th><th class="text-right">Reopened Later</th><th class="text-right">Corrected Later</th><th>Reopen Rate</th><th class="text-right">Corrections Made</th><th class="text-right">Avg Days</th></tr></thead>
                 <tbody>
                 @forelse ($rows as $r)
                     <tr>
@@ -30,7 +30,7 @@
                         <td class="text-right num">{{ $days($r['avg_days']) }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="8"><div class="empty"><x-icon name="trending" /><h3>No completed searches</h3><p>Nobody completed a search in this period.</p></div></td></tr>
+                    <tr><td colspan="8"><div class="empty"><x-icon name="trending" /><h3>No Completed Searches</h3><p>Nobody completed a search in this period.</p></div></td></tr>
                 @endforelse
                 </tbody>
             </table>

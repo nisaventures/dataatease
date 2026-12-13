@@ -1,4 +1,4 @@
-<x-layouts.ops title="Staff & roles">
+<x-layouts.ops title="Staff & Roles">
     <div class="page-header">
         <div>
             <h1>Staff &amp; roles</h1>
@@ -11,7 +11,7 @@
         <div class="table-wrap">
             <div class="table-scroll">
                 <table class="table">
-                    <thead><tr><th>Name</th><th>Role</th><th>Status</th><th>Two-step login</th><th>Last sign-in</th><th><span class="sr-only">Actions</span></th></tr></thead>
+                    <thead><tr><th>Name</th><th>Role</th><th>Status</th><th>Two-Step Login</th><th>Last Sign-In</th><th><span class="sr-only">Actions</span></th></tr></thead>
                     <tbody>
                     @foreach ($staff as $member)
                         <tr>
@@ -30,13 +30,13 @@
 
         <form method="POST" action="{{ route('ops.staff.store') }}" class="card">
             @csrf
-            <div class="card-header"><h3>Invite a team member</h3></div>
+            <div class="card-header"><h3>Invite a Team Member</h3></div>
             <div class="card-body">
                 <div class="grid grid-2">
-                    <x-field name="name" label="Full name" required autocomplete="off" />
-                    <x-field name="email" label="Work email" type="email" required autocomplete="off" />
+                    <x-field name="name" label="Full Name" required autocomplete="off" />
+                    <x-field name="email" label="Work Email" type="email" required autocomplete="off" />
                     <x-field name="phone" label="Phone" type="tel" />
-                    <x-field name="role" label="Role" type="select" required hint="See Roles & permissions for what each role can do.">
+                    <x-field name="role" label="Role" type="select" required hint="See Roles & Permissions for what each role can do.">
                         @foreach ($roles as $role)
                             <option value="{{ $role }}" @selected(old('role', 'Operations') === $role)>{{ $role }}</option>
                         @endforeach
@@ -44,7 +44,7 @@
                 </div>
                 <p class="small muted mb-0">They receive a link to choose a password, then set up an authenticator app before their first sign-in.</p>
             </div>
-            <div class="card-footer text-right"><button type="submit" class="btn btn-primary"><x-icon name="mail" /> Send invitation</button></div>
+            <div class="card-footer text-right"><button type="submit" class="btn btn-primary"><x-icon name="mail" /> Send Invitation</button></div>
         </form>
     </div>
 </x-layouts.ops>

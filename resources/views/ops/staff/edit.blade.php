@@ -13,8 +13,8 @@
             <div class="card-header"><h3>Account</h3></div>
             <div class="card-body">
                 <div class="grid grid-2">
-                    <x-field name="name" label="Full name" :value="$member->name" required />
-                    <x-field name="email" label="Work email" type="email" :value="$member->email" required />
+                    <x-field name="name" label="Full Name" :value="$member->name" required />
+                    <x-field name="email" label="Work Email" type="email" :value="$member->email" required />
                     <x-field name="phone" label="Phone" type="tel" :value="$member->phone" />
                     <x-field name="role" label="Role" type="select" required>
                         @foreach ($roles as $role)
@@ -26,13 +26,13 @@
                         <option value="0" @selected(old('is_active', (int) $member->is_active) == 0)>Inactive – cannot sign in</option>
                     </x-field>
                 </div>
-                <x-field name="reason" label="Reason for the change" type="textarea" rows="2" required hint="Required. Recorded in the audit history." />
+                <x-field name="reason" label="Reason for the Change" type="textarea" rows="2" required hint="Required. Recorded in the audit history." />
             </div>
             <div class="card-footer text-right"><button type="submit" class="btn btn-primary"><x-icon name="check" /> Save</button></div>
         </form>
 
         <section class="card">
-            <div class="card-header"><h3>Sign-in</h3></div>
+            <div class="card-header"><h3>Sign-In</h3></div>
             <div class="card-body stack">
                 <div class="small">
                     <div>Two-step login: <strong>{{ $member->two_factor_confirmed_at ? 'Set up '.$member->two_factor_confirmed_at->appDate() : 'Not set up yet' }}</strong></div>
@@ -40,13 +40,13 @@
                 </div>
                 <form method="POST" action="{{ route('ops.staff.password-reset', $member) }}">
                     @csrf
-                    <button type="submit" class="btn btn-sm w-full"><x-icon name="mail" /> Send password reset link</button>
+                    <button type="submit" class="btn btn-sm w-full"><x-icon name="mail" /> Send Password Reset Link</button>
                 </form>
                 @if ($member->two_factor_confirmed_at && ! $member->is(auth('staff')->user()))
                     <form method="POST" action="{{ route('ops.staff.two-factor-reset', $member) }}">
                         @csrf
-                        <x-field name="reason" label="Reason for resetting two-step login" type="textarea" rows="2" id="tf-reason" required />
-                        <button type="submit" class="btn btn-sm btn-danger w-full"><x-icon name="key" /> Reset two-step login</button>
+                        <x-field name="reason" label="Reason for Resetting Two-Step Login" type="textarea" rows="2" id="tf-reason" required />
+                        <button type="submit" class="btn btn-sm btn-danger w-full"><x-icon name="key" /> Reset Two-Step Login</button>
                     </form>
                 @endif
             </div>

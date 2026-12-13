@@ -6,7 +6,7 @@
         </div>
         @can('clients.manage')
             <div class="page-actions">
-                <a href="{{ route('ops.clients.create') }}" class="btn btn-primary"><x-icon name="plus" /> Add client</a>
+                <a href="{{ route('ops.clients.create') }}" class="btn btn-primary"><x-icon name="plus" /> Add Client</a>
             </div>
         @endcan
     </div>
@@ -20,14 +20,14 @@
             </div>
             <input type="hidden" name="status" value="{{ $status }}">
             <label class="search-box">
-                <span class="sr-only">Search clients</span>
+                <span class="sr-only">Search Clients</span>
                 <x-icon name="search" class="icon" />
                 <input type="search" name="q" value="{{ $search }}" class="input" placeholder="Search by name or email">
             </label>
         </form>
         <div class="table-scroll">
             <table class="table">
-                <thead><tr><th>Client</th><th>Location</th><th>Status</th><th class="text-right">Users</th><th>Two-step login</th><th><span class="sr-only">Actions</span></th></tr></thead>
+                <thead><tr><th>Client</th><th>Location</th><th>Status</th><th class="text-right">Users</th><th>Two-Step Login</th><th><span class="sr-only">Actions</span></th></tr></thead>
                 <tbody>
                 @forelse ($companies as $company)
                     <tr>

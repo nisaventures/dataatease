@@ -1,10 +1,10 @@
-<x-layouts.ops title="Reopened after invoice">
+<x-layouts.ops title="Reopened After Invoice">
     <div class="page-header"><div><h1>Billing</h1><p>Searches reopened after they were invoiced. Decide whether the additional work should be billed.</p></div></div>
     @include('ops.billing._tabs')
     <div class="table-wrap">
         <div class="table-scroll">
             <table class="table">
-                <thead><tr><th>Search</th><th>Client</th><th>Original invoice</th><th>Status</th><th><span class="sr-only">Decision</span></th></tr></thead>
+                <thead><tr><th>Search</th><th>Client</th><th>Original Invoice</th><th>Status</th><th><span class="sr-only">Decision</span></th></tr></thead>
                 <tbody>
                 @forelse ($items as $item)
                     @php $s = $item['search']; @endphp
@@ -19,7 +19,7 @@
                                     @csrf
                                     <input type="text" name="reason" class="input" placeholder="Reason" required minlength="5" aria-label="Reason">
                                     <button type="submit" name="decision" value="rebill" class="btn btn-sm btn-primary" @disabled(! $s->isCompleted()) title="{{ $s->isCompleted() ? '' : 'Available once the search is completed again' }}">Bill again</button>
-                                    <button type="submit" name="decision" value="no_charge" class="btn btn-sm">No further charge</button>
+                                    <button type="submit" name="decision" value="no_charge" class="btn btn-sm">No Further Charge</button>
                                 </form>
                             @endcan
                         </td>

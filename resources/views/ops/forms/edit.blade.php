@@ -4,7 +4,7 @@
 <x-layouts.ops :title="$template->name">
     <div class="page-header">
         <div>
-            <div class="breadcrumbs"><a href="{{ route('ops.forms.index') }}">Form builder</a> <span>/</span> <span>{{ $template->name }}</span></div>
+            <div class="breadcrumbs"><a href="{{ route('ops.forms.index') }}">Form Builder</a> <span>/</span> <span>{{ $template->name }}</span></div>
             <h1>{{ $template->name }}</h1>
             <p>{{ $template->locationLabel() }} @if ($template->is_default)· Default @endif · {{ $template->versions->first() ? 'Published v'.$template->versions->first()->version : 'Not published yet' }}</p>
         </div>
@@ -22,7 +22,7 @@
     <div class="grid grid-3">
         <div class="stack span-2">
             <section class="card">
-                <div class="card-header"><h3>Pages (draft)</h3><span class="small muted">Shown to the applicant in this order</span></div>
+                <div class="card-header"><h3>Pages (Draft)</h3><span class="small muted">Shown to the applicant in this order</span></div>
                 <ul class="page-list">
                     @forelse ($template->pages as $page)
                         <li>
@@ -53,22 +53,22 @@
 
             <form method="POST" action="{{ route('ops.forms.pages.store', $template) }}" class="card">
                 @csrf
-                <div class="card-header"><h3>Add a page</h3></div>
+                <div class="card-header"><h3>Add a Page</h3></div>
                 <div class="card-body">@include('ops.forms._page-form', ['page' => new \App\Models\FormPage(['type' => 'content', 'is_required' => true]), 'prefix' => 'new'])</div>
-                <div class="card-footer text-right"><button type="submit" class="btn btn-primary"><x-icon name="plus" /> Add page</button></div>
+                <div class="card-footer text-right"><button type="submit" class="btn btn-primary"><x-icon name="plus" /> Add Page</button></div>
             </form>
         </div>
 
         <div class="stack">
             <section class="card">
-                <div class="card-header"><h3>Who fills the form</h3></div>
+                <div class="card-header"><h3>Who Fills the Form</h3></div>
                 <div class="card-body small">
                     <p class="mt-0">Normally the applicant. Client staff can fill it on the applicant's behalf, with a signed release upload. Data At Ease staff can complete it in an emergency.</p>
                     <p class="mb-0">Pages marked <strong>applicant only</strong> (such as the e-signature) are never shown to someone filling on behalf; the signed release replaces them.</p>
                 </div>
             </section>
             <section class="card">
-                <div class="card-header"><h3>Published versions</h3></div>
+                <div class="card-header"><h3>Published Versions</h3></div>
                 <div class="card-body">
                     @if ($template->versions->isEmpty())
                         <p class="small muted mb-0">Not published yet.</p>
@@ -91,9 +91,9 @@
         <dialog class="modal" id="page-{{ $page->id }}" aria-labelledby="page-{{ $page->id }}-title">
             <form method="POST" action="{{ route('ops.forms.pages.update', [$template, $page]) }}">
                 @csrf @method('PUT')
-                <div class="modal-header"><h3 id="page-{{ $page->id }}-title">Edit page</h3><button type="button" class="btn btn-ghost btn-icon" data-modal-close aria-label="Close"><x-icon name="x" /></button></div>
+                <div class="modal-header"><h3 id="page-{{ $page->id }}-title">Edit Page</h3><button type="button" class="btn btn-ghost btn-icon" data-modal-close aria-label="Close"><x-icon name="x" /></button></div>
                 <div class="modal-body">@include('ops.forms._page-form', ['prefix' => 'p'.$page->id])</div>
-                <div class="modal-footer"><button type="button" class="btn" data-modal-close>Cancel</button><button type="submit" class="btn btn-primary">Save page</button></div>
+                <div class="modal-footer"><button type="button" class="btn" data-modal-close>Cancel</button><button type="submit" class="btn btn-primary">Save Page</button></div>
             </form>
         </dialog>
     @endforeach
@@ -101,7 +101,7 @@
     <dialog class="modal" id="form-settings" aria-labelledby="form-settings-title">
         <form method="POST" action="{{ route('ops.forms.update', $template) }}">
             @csrf @method('PUT')
-            <div class="modal-header"><h3 id="form-settings-title">Form settings</h3><button type="button" class="btn btn-ghost btn-icon" data-modal-close aria-label="Close"><x-icon name="x" /></button></div>
+            <div class="modal-header"><h3 id="form-settings-title">Form Settings</h3><button type="button" class="btn btn-ghost btn-icon" data-modal-close aria-label="Close"><x-icon name="x" /></button></div>
             <div class="modal-body">
                 <x-field name="name" label="Name" :value="$template->name" id="s-name" required />
                 @include('ops.forms._scope-fields')
@@ -114,10 +114,10 @@
     <dialog class="modal" id="publish" aria-labelledby="publish-title">
         <form method="POST" action="{{ route('ops.forms.publish', $template) }}">
             @csrf
-            <div class="modal-header"><h3 id="publish-title">Publish version {{ ($template->versions->first()?->version ?? 0) + 1 }}</h3><button type="button" class="btn btn-ghost btn-icon" data-modal-close aria-label="Close"><x-icon name="x" /></button></div>
+            <div class="modal-header"><h3 id="publish-title">Publish Version {{ ($template->versions->first()?->version ?? 0) + 1 }}</h3><button type="button" class="btn btn-ghost btn-icon" data-modal-close aria-label="Close"><x-icon name="x" /></button></div>
             <div class="modal-body">
                 <p class="small mt-0">New applications use this version immediately, with the consent wording as it is now. Applications already started stay on the version they began with.</p>
-                <x-field name="change_note" label="What changed" type="textarea" rows="2" id="publish-note" required />
+                <x-field name="change_note" label="What Changed" type="textarea" rows="2" id="publish-note" required />
             </div>
             <div class="modal-footer"><button type="button" class="btn" data-modal-close>Cancel</button><button type="submit" class="btn btn-primary">Publish</button></div>
         </form>

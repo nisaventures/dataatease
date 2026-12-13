@@ -3,7 +3,7 @@
 <div class="picker" data-picker>
     <div class="picker-toolbar">
         <label class="search-box picker-search">
-            <span class="sr-only">Find a search</span>
+            <span class="sr-only">Find a Search</span>
             <x-icon name="search" class="icon" />
             <input type="search" class="input" placeholder="Find a search, e.g., county, OIG, drug…" data-picker-filter autocomplete="off">
         </label>

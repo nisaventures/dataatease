@@ -58,7 +58,7 @@ class ActivityController extends Controller
         Audit::event('activity_exported', null, ['rows' => $count, 'filters' => array_filter($request->only(['from', 'until', 'actor', 'client', 'case', 'applicant', 'product', 'action', 'record', 'q']))]);
 
         return Csv::download('activity-'.now()->format('Y-m-d-His').'.csv',
-            ['Date', 'Time', 'Who', 'User type', 'Action', 'Record', 'Record ID', 'Client', 'Case', 'Search type', 'Changes', 'Old values', 'New values', 'Reason', 'IP address'],
+            ['Date', 'Time', 'Who', 'User type', 'Action', 'Record', 'Record ID', 'Client', 'Case', 'Search Type', 'Changes', 'Old values', 'New values', 'Reason', 'IP address'],
             function () use ($query) {
                 $n = 0;
                 foreach ($query->lazyByIdDesc(1000, 'id') as $log) {

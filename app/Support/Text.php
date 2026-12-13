@@ -41,4 +41,67 @@ class Text
 
         return $names ? implode(', ', $names).' and '.$last : (string) $last;
     }
+
+    /** Words kept in lower case inside a title (unless first or last). "as" is capitalized by house style. */
+    private const MINOR = ['a', 'an', 'the', 'and', 'or', 'nor', 'but', 'of', 'to', 'in', 'on', 'at', 'by', 'for', 'per', 'via', 'vs', 'vs.', 'x', 'with', 'from', 'into', 'than'];
+
+    /** Verb + particle pairs where the particle is capitalized: Sign In, Set Up, Roll Back. */
+    private const PHRASAL = ['sign in', 'sign out', 'sign up', 'log in', 'log out', 'set up', 'check in', 'check out', 'roll back', 'turn on', 'turn off', 'back up', 'opt in', 'opt out', 'fill in', 'fill out', 'follow up', 'look up', 'top up', 'clean up', 'start over'];
+
+    /**
+     * House Title Case for headings, tabs, labels, buttons and names:
+     * "School, college or university" → "School, College or University",
+     * "ZIP / postal code" → "ZIP / Postal Code". Acronyms, numbers and words
+     * with capitals inside (cPanel, Medi-Cal) are kept as written.
+     */
+    public static function title(?string $text): string
+    {
+        $text = (string) $text;
+        $tokens = preg_split('/(\s+)/u', $text, -1, PREG_SPLIT_DELIM_CAPTURE);
+        $words = array_keys(array_filter($tokens, fn ($t) => trim($t) !== ''));
+        $count = count($words);
+        foreach ($words as $n => $i) {
+            $token = $tokens[$i];
+            if (str_starts_with($token, '{') || str_starts_with($token, '&') || str_starts_with($token, '<')) {
+                continue;
+            }
+            $prev = $n > 0 ? $tokens[$words[$n - 1]] : '';
+            $first = $n === 0 || preg_match('/[:·–—(]$/u', $prev) || in_array($prev, ['·', '–', '—', '/'], true)
+                || in_array(mb_strtolower(trim($prev, ',')).' '.mb_strtolower(trim($token, ',.?')), self::PHRASAL, true);
+            $tokens[$i] = self::titleWord($token, (bool) $first, $n === $count - 1);
+        }
+
+        return str_replace('Data at Ease', 'Data At Ease', implode('', $tokens));
+    }
+
+    private static function titleWord(string $word, bool $first, bool $last): string
+    {
+        if (! preg_match('/^([^\pL]*)(.*?)([^\pL.]*)$/u', $word, $m) || $m[2] === '' || in_array(mb_strtolower($m[2]), ['e.g.', 'i.e.', 'etc.'], true)) {
+            return $word;
+        }
+        $parts = preg_split('/([\/-])/u', $m[2], -1, PREG_SPLIT_DELIM_CAPTURE);
+        $last_i = count($parts) - 1;
+        foreach ($parts as $i => $part) {
+            if ($part === '' || $part === '/' || $part === '-') {
+                continue;
+            }
+            $parts[$i] = self::capitalize($part, $first && $i === 0, $last && $i === $last_i);
+        }
+
+        return $m[1].implode('', $parts).$m[3];
+    }
+
+    private static function capitalize(string $part, bool $first, bool $last): string
+    {
+        $rest = mb_substr($part, 1);
+        if (preg_match('/\d/u', $part) || $rest !== mb_strtolower($rest) || str_contains($part, '@') || str_starts_with($part, 'http') || str_starts_with($part, '$')) {
+            return $part; // acronyms, numbers, cPanel, Medi-Cal
+        }
+        $lower = mb_strtolower($part);
+        if (in_array($lower, self::MINOR, true) && ! $first && ! $last) {
+            return $lower;
+        }
+
+        return mb_strtoupper(mb_substr($part, 0, 1)).$rest;
+    }
 }

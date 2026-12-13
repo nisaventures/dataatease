@@ -4,7 +4,7 @@
     <div class="table-wrap">
         <div class="table-scroll">
             <table class="table">
-                <thead><tr><th>Search</th><th>Category</th><th class="text-right">Standard price</th><th class="text-right">Client price ({{ config('screening.currency') }})</th></tr></thead>
+                <thead><tr><th>Search</th><th>Category</th><th class="text-right">Standard Price</th><th class="text-right">Client Price ({{ config('screening.currency') }})</th></tr></thead>
                 <tbody>
                 @foreach ($products as $product)
                     <tr>
@@ -25,9 +25,9 @@
     @can('pricing.manage')
         <section class="card">
             <div class="card-body">
-                <x-field name="reason" label="Reason for the price change" type="textarea" rows="2" required hint="Required. Recorded with every price that changes." />
+                <x-field name="reason" label="Reason for the Price Change" type="textarea" rows="2" required hint="Required. Recorded with every price that changes." />
             </div>
-            <div class="card-footer text-right"><button type="submit" class="btn btn-primary"><x-icon name="check" /> Save prices</button></div>
+            <div class="card-footer text-right"><button type="submit" class="btn btn-primary"><x-icon name="check" /> Save Prices</button></div>
         </section>
     @endcan
 </form>

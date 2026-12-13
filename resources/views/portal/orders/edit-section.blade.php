@@ -40,7 +40,7 @@
             @endforelse
         </ul>
         <div class="row-between mt-2">
-            <a href="{{ route('portal.orders.show', $order) }}" class="btn btn-ghost">Back to the order</a>
+            <a href="{{ route('portal.orders.show', $order) }}" class="btn btn-ghost">Back to the Order</a>
             <a href="{{ route('portal.orders.edit-section', [$order, $section, 'entry' => 'new']) }}" class="btn btn-primary"><x-icon name="plus" /> Add {{ $noun }}</a>
         </div>
     @endif

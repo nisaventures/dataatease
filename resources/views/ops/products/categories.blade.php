@@ -1,7 +1,7 @@
-<x-layouts.ops title="Search categories">
+<x-layouts.ops title="Search Categories">
     <div class="page-header">
         <div>
-            <h1>Product catalog</h1>
+            <h1>Product Catalog</h1>
             <p>Search categories are the groups searches are listed under: in the product catalog, on the client's order pages, and when building clusters. Renaming a category updates it everywhere at once.</p>
         </div>
     </div>
@@ -11,16 +11,16 @@
     <div class="grid grid-2 mb-2 align-start">
         <form method="POST" action="{{ route('ops.products.categories.store') }}" class="card">
             @csrf
-            <div class="card-header"><h2>Add a category</h2></div>
+            <div class="card-header"><h2>Add a Category</h2></div>
             <div class="card-body stack">
-                <x-field name="name" id="new-category-name" label="Category name" required maxlength="60" :value="$newErrors->any() ? old('name') : null" placeholder="e.g., Healthcare checks" />
+                <x-field name="name" id="new-category-name" label="Category Name" required maxlength="60" :value="$newErrors->any() ? old('name') : null" placeholder="e.g., Healthcare checks" />
                 @if ($newErrors->has('name'))<p class="field-error">{{ $newErrors->first('name') }}</p>@endif
-                <x-field name="sort" id="new-category-sort" label="Position (optional)" type="number" min="0" max="9999" hint="Lower numbers are listed first. Leave empty to add it at the end." />
+                <x-field name="sort" id="new-category-sort" label="Position (Optional)" type="number" min="0" max="9999" hint="Lower numbers are listed first. Leave empty to add it at the end." />
             </div>
-            <div class="card-footer"><button class="btn btn-primary"><x-icon name="plus" /> Add category</button></div>
+            <div class="card-footer"><button class="btn btn-primary"><x-icon name="plus" /> Add Category</button></div>
         </form>
         <div class="card">
-            <div class="card-header"><h2>How it works</h2></div>
+            <div class="card-header"><h2>How It Works</h2></div>
             <div class="card-body stack small">
                 <p>Choose a product's category on its <strong>Details</strong> tab under Products.</p>
                 <p><strong>Hidden</strong> categories can no longer be chosen for products, but products already in them keep showing under them.</p>
@@ -39,7 +39,7 @@
                     @php $bag = $errors->getBag('category'.$c->id); $used = (int) ($counts[$c->key] ?? 0); @endphp
                     <tr id="category-{{ $c->id }}">
                         <td class="num">{{ $c->sort }}</td>
-                        <td class="cell-primary">{{ $c->name }}@if ($c->is_system)<span class="cell-sub">System category</span>@endif</td>
+                        <td class="cell-primary">{{ $c->name }}@if ($c->is_system)<span class="cell-sub">System Category</span>@endif</td>
                         <td class="text-right num">@if ($used)<a href="{{ route('ops.products.index', ['category' => $c->key, 'status' => 'all']) }}">{{ $used }}</a>@else 0 @endif</td>
                         <td><span class="badge {{ $c->is_active ? 'badge-completed' : '' }}">{{ $c->is_active ? 'In use' : 'Hidden' }}</span></td>
                         <td class="nowrap">
@@ -47,7 +47,7 @@
                                 <summary class="small">Edit</summary>
                                 <form method="POST" action="{{ route('ops.products.categories.update', $c) }}#category-{{ $c->id }}" class="stack mt-1">
                                     @csrf @method('PUT')
-                                    <x-field name="name" :id="'c-name-'.$c->id" label="Category name" :value="$bag->any() ? old('name') : $c->name" required maxlength="60" />
+                                    <x-field name="name" :id="'c-name-'.$c->id" label="Category Name" :value="$bag->any() ? old('name') : $c->name" required maxlength="60" />
                                     @if ($bag->has('name'))<p class="field-error">{{ $bag->first('name') }}</p>@endif
                                     <x-field name="sort" :id="'c-sort-'.$c->id" label="Position" type="number" min="0" max="9999" :value="$bag->any() ? old('sort') : $c->sort" />
                                     <label class="check"><input type="hidden" name="is_active" value="0"><input type="checkbox" name="is_active" value="1" @checked($c->is_active)> Can be chosen for products</label>

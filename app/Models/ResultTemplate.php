@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Models\Concerns\TitleCased;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,7 +11,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** Standard wording for findings (Section 13 "Result templates"), for one search type or all. */
 class ResultTemplate extends Model
 {
-    use Auditable;
+    use Auditable, TitleCased;
+
+    /** @var list<string> Stored in Title Case. */
+    protected array $titleCased = ['title'];
 
     protected $fillable = ['product_id', 'title', 'body', 'is_active', 'sort', 'created_by'];
 

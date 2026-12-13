@@ -21,7 +21,7 @@ class FormPageController extends Controller
             $key = "{$base}_{$i}";
         }
 
-        // New pages go before "Review and submit" when there is one.
+        // New pages go before "Review and Submit" when there is one.
         $review = $form->pages()->where('type', 'review')->first();
         $sort = $review && $data['type'] !== 'review' ? $review->sort - 1 : (int) $form->pages()->max('sort') + 10;
 

@@ -8,7 +8,7 @@
     </div>
     @foreach ($keep as $k => $v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endforeach
     <details class="filters" @if ($preset === 'custom') open @endif>
-        <summary class="small">Custom dates</summary>
+        <summary class="small">Custom Dates</summary>
         <div class="row">
             <x-field name="from" label="From" type="date" :value="$from->toDateString()" />
             <x-field name="until" label="Until" type="date" :value="$until->toDateString()" />

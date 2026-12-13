@@ -61,7 +61,7 @@ class VerificationEmailTest extends TestCase
 
         $this->get("/ops/cases/{$this->order->uuid}?tab=applicant")->assertOk()
             ->assertSee(route('ops.cases.verification-email', [$this->order, $employer->id, 'template' => VerificationTemplate::where('section', 'employment')->value('id')]), false)
-            ->assertSee('Education verification request');
+            ->assertSee('Education Verification Request');
 
         $page = $this->get("/ops/cases/{$this->order->uuid}/entries/{$employer->id}/verification-email")->assertOk();
         $draft = $page->viewData('draft');

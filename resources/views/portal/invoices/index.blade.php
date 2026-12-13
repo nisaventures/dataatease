@@ -5,8 +5,8 @@
         <div class="page-actions"><a href="{{ route('portal.invoices.statement') }}" class="btn"><x-icon name="download" /> Statement (PDF)</a></div>
     </div>
     <div class="grid grid-3 mb-2">
-        <div class="card stat"><div class="stat-label"><span class="stat-icon tone-info"><x-icon name="receipt" /></span> Balance due</div><div class="stat-value num">{{ Money::format(Money::decimal($balance['total'] ?? 0)) }}</div><div class="stat-foot">Across open invoices</div></div>
-        <div class="card stat"><div class="stat-label"><span class="stat-icon tone-danger"><x-icon name="alert" /></span> Past due</div><div class="stat-value num">{{ Money::format(Money::decimal(($balance['total'] ?? 0) - ($balance['buckets']['current'] ?? 0))) }}</div><div class="stat-foot">Please arrange payment</div></div>
+        <div class="card stat"><div class="stat-label"><span class="stat-icon tone-info"><x-icon name="receipt" /></span> Balance Due</div><div class="stat-value num">{{ Money::format(Money::decimal($balance['total'] ?? 0)) }}</div><div class="stat-foot">Across open invoices</div></div>
+        <div class="card stat"><div class="stat-label"><span class="stat-icon tone-danger"><x-icon name="alert" /></span> Past Due</div><div class="stat-value num">{{ Money::format(Money::decimal(($balance['total'] ?? 0) - ($balance['buckets']['current'] ?? 0))) }}</div><div class="stat-foot">Please arrange payment</div></div>
     </div>
     <div class="table-wrap">
         <div class="table-scroll">

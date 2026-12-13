@@ -1,14 +1,14 @@
-<x-layouts.ops title="Email templates">
+<x-layouts.ops title="Email Templates">
     <div class="page-header">
         <div>
-            <h1>Email templates</h1>
+            <h1>Email Templates</h1>
             <p>The wording of every notification email. Change it for everyone, or for one client. Emails never include personal details or attachments.</p>
         </div>
     </div>
     <div class="table-wrap">
         <div class="table-scroll">
             <table class="table">
-                <thead><tr><th>Email</th><th>Sent to</th><th>Wording</th><th><span class="sr-only">Edit</span></th></tr></thead>
+                <thead><tr><th>Email</th><th>Sent To</th><th>Wording</th><th><span class="sr-only">Edit</span></th></tr></thead>
                 <tbody>
                 @foreach ($events as $key => $event)
                     @php $custom = $overrides->get($key, collect()); @endphp

@@ -1,14 +1,14 @@
-<x-layouts.ops title="Data migration">
+<x-layouts.ops title="Data Migration">
     <div class="page-header">
         <div>
-            <h1>Data migration</h1>
+            <h1>Data Migration</h1>
             <p>Import clients, users, orders, applicants, findings, and documents from the previous Data At Ease system. Start with a test run, which shows exactly what would be imported without saving anything.</p>
         </div>
     </div>
 
     <div class="grid grid-2 mb-2 align-start">
         <section class="card">
-            <div class="card-header row-between"><h2>Previous system database</h2>@if (! $problem)<span class="badge badge-completed">Connected</span>@else<span class="badge badge-requested">Not connected</span>@endif</div>
+            <div class="card-header row-between"><h2>Previous System Database</h2>@if (! $problem)<span class="badge badge-completed">Connected</span>@else<span class="badge badge-requested">Not connected</span>@endif</div>
             <div class="card-body stack">
                 @if ($problem)
                     <div class="alert alert-warning"><x-icon name="alert" /><span>{{ $problem }}</span></div>
@@ -22,7 +22,7 @@
                     <p class="small mt-0">Database <code>{{ $database }}</code>. Read only: nothing in it is changed.</p>
                     <dl class="kv">
                         @foreach ($tables as $t)<dt>{{ $t['label'] }}</dt><dd class="num">{{ $t['count'] === null ? 'table missing' : number_format($t['count']) }}</dd>@endforeach
-                        <dt>Search findings</dt><dd class="num">{{ number_format($findings) }}</dd>
+                        <dt>Search Findings</dt><dd class="num">{{ number_format($findings) }}</dd>
                     </dl>
                 @endif
             </div>
@@ -32,15 +32,15 @@
             @csrf
             <div class="card-header"><h2>Run</h2></div>
             <div class="card-body stack">
-                <x-field name="files" label="Upload folder of the previous system" :value="old('files', $defaultFiles)" placeholder="/home/USER/legacy-upload" hint="Full path on this server. Leave empty to import without documents (you can run again later)." />
+                <x-field name="files" label="Upload Folder of the Previous System" :value="old('files', $defaultFiles)" placeholder="/home/USER/legacy-upload" hint="Full path on this server. Leave empty to import without documents (you can run again later)." />
                 <div class="form-grid">
-                    <x-field name="stale_days" label="Unstarted requests older than (days)" type="number" min="0" max="3650" :value="old('stale_days', 90)" hint="Imported as canceled." />
-                    <x-field name="skip_clients" label="Leave out clients (old numbers)" :value="old('skip_clients')" placeholder="1, 11" hint="For example, the Test Company." />
+                    <x-field name="stale_days" label="Unstarted Requests Older than (Days)" type="number" min="0" max="3650" :value="old('stale_days', 90)" hint="Imported as canceled." />
+                    <x-field name="skip_clients" label="Leave Out Clients (Old Numbers)" :value="old('skip_clients')" placeholder="1, 11" hint="For example, the Test Company." />
                 </div>
-                <x-field name="confirm" label="To import for real, type IMPORT" :value="old('confirm')" autocomplete="off" hint="Not needed for a test run." />
+                <x-field name="confirm" label="To Import for Real, Type IMPORT" :value="old('confirm')" autocomplete="off" hint="Not needed for a test run." />
             </div>
             <div class="card-footer row">
-                <button name="mode" value="dry_run" class="btn" @disabled($problem)><x-icon name="refresh" /> Test run</button>
+                <button name="mode" value="dry_run" class="btn" @disabled($problem)><x-icon name="refresh" /> Test Run</button>
                 <button name="mode" value="import" class="btn btn-primary" @disabled($problem)><x-icon name="download" /> Import</button>
                 <span class="small muted">Can take a few minutes. Keep this page open.</span>
             </div>
@@ -51,7 +51,7 @@
         <div class="table-toolbar"><strong>Runs</strong><span class="small muted">Each run keeps its reconciliation report</span></div>
         <div class="table-scroll">
             <table class="table">
-                <thead><tr><th>Run</th><th>Status</th><th>Started</th><th class="text-right">Orders imported</th><th class="text-right">Already there</th><th class="text-right">Problems</th></tr></thead>
+                <thead><tr><th>Run</th><th>Status</th><th>Started</th><th class="text-right">Orders Imported</th><th class="text-right">Already There</th><th class="text-right">Problems</th></tr></thead>
                 <tbody>
                 @forelse ($runs as $run)
                     <tr>
@@ -71,7 +71,7 @@
     </div>
 
     <section class="card">
-        <div class="card-header"><h2>Invite imported client users</h2></div>
+        <div class="card-header"><h2>Invite Imported Client Users</h2></div>
         <div class="card-body stack">
             <p class="small mt-0">Passwords from the previous system are not carried over. Each imported user receives an email to choose a new password (the link is valid for 72 hours; send again if it expires).
                 <strong>{{ $pendingUsers }}</strong> of {{ $importedUsers }} imported users have not signed in yet.</p>
@@ -83,7 +83,7 @@
                     <option value="">All imported clients</option>
                     @foreach ($clients as $c)<option value="{{ $c->id }}">{{ $c->name }}</option>@endforeach
                 </select>
-                <button class="btn btn-primary" @disabled(! $pendingUsers)><x-icon name="mail" /> Send invitations</button>
+                <button class="btn btn-primary" @disabled(! $pendingUsers)><x-icon name="mail" /> Send Invitations</button>
             </form>
         </div>
     </section>

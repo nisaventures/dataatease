@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Models\Concerns\TitleCased;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -15,7 +16,10 @@ use Throwable;
  */
 class ProductCategory extends Model
 {
-    use Auditable;
+    use Auditable, TitleCased;
+
+    /** @var list<string> Stored in Title Case. */
+    protected array $titleCased = ['name'];
 
     private const CACHE = 'product-categories';
 

@@ -23,7 +23,7 @@ use Illuminate\View\View;
  */
 class ProductController extends Controller
 {
-    public const TABS = ['details' => 'Details', 'applicant' => 'Applicant information', 'results' => 'Result form', 'history' => 'History'];
+    public const TABS = ['details' => 'Details', 'applicant' => 'Applicant Information', 'results' => 'Result Form', 'history' => 'History'];
 
     public function index(Request $request): View
     {
@@ -63,7 +63,7 @@ class ProductController extends Controller
 
             // Every search starts with the standard "record found" result form and the FCRA consents.
             foreach ([
-                ['key' => 'record_found', 'label' => 'Record found', 'type' => 'yes_no', 'is_required' => true, 'is_record_flag' => true, 'sort' => 10],
+                ['key' => 'record_found', 'label' => 'Record Found', 'type' => 'yes_no', 'is_required' => true, 'is_record_flag' => true, 'sort' => 10],
                 ['key' => 'details', 'label' => 'Details', 'type' => 'textarea', 'is_required' => false, 'is_record_flag' => false, 'sort' => 20],
                 ['key' => 'comment', 'label' => 'Comment', 'type' => 'textarea', 'is_required' => false, 'is_record_flag' => false, 'sort' => 30],
             ] as $field) {

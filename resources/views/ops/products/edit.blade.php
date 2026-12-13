@@ -35,7 +35,7 @@
                     : 'Clients can order it immediately, and it can be added to clusters.' }}</p>
                 <x-field name="reason" label="Reason" type="textarea" rows="2" id="status-reason" required />
             </div>
-            <div class="modal-footer"><button type="button" class="btn" data-modal-close>Cancel</button><button type="submit" class="btn btn-primary">{{ $target === 'retired' ? 'Retire product' : 'Activate product' }}</button></div>
+            <div class="modal-footer"><button type="button" class="btn" data-modal-close>Cancel</button><button type="submit" class="btn btn-primary">{{ $target === 'retired' ? 'Retire Product' : 'Activate product' }}</button></div>
         </form>
     </dialog>
 </x-layouts.ops>

@@ -150,7 +150,7 @@ class ApplicantFormTest extends TestCase
         $this->assertTrue(AuditLog::where('event', 'consent_signed')->where('actor_type', 'applicant')->exists());
 
         // The link no longer opens the form.
-        $this->get("/apply/{$token}")->assertOk()->assertSee('already been submitted');
+        $this->get("/apply/{$token}")->assertOk()->assertSee('Already Been Submitted');
         $this->get('/apply/form/welcome')->assertForbidden();
     }
 
@@ -172,14 +172,14 @@ class ApplicantFormTest extends TestCase
     {
         [$order, $token] = $this->placeOrder($this->products(5));
 
-        $this->get('/apply/'.str_repeat('A', 48))->assertOk()->assertSee('not valid');
+        $this->get('/apply/'.str_repeat('A', 48))->assertOk()->assertSee('Not Valid');
 
         $this->travel(15)->days();
-        $this->get("/apply/{$token}")->assertSee('expired');
+        $this->get("/apply/{$token}")->assertSee('Expired');
         $this->travelBack();
 
         ApplicantInvitation::issue($order);
-        $this->get("/apply/{$token}")->assertSee('newer link');
+        $this->get("/apply/{$token}")->assertSee('Newer Link');
     }
 
     public function test_applicant_signs_on_screen_and_the_signature_is_merged_into_a_pdf(): void
@@ -233,7 +233,7 @@ class ApplicantFormTest extends TestCase
         $this->get("{$base}/signed_release")->assertOk()->assertSeeHtmlInOrder([
             '<p>Because you are completing this form for the applicant, Data At Ease requires an Employment Screening authorization signed by the applicant.</p>',
             '<p>The applicant can sign on this screen, or you can upload a scan or photo of a signed paper copy.', 'Print a blank authorization for the applicant to sign</a>.</p>',
-            'Sign on this screen', 'Upload a signed copy',
+            'Sign on This Screen', 'Upload a Signed Copy',
         ]);
         $this->post("{$base}/signed_release", ['confirm' => 1])->assertSessionHasErrors('file');
         $this->post("{$base}/signed_release/documents", ['category' => 'signed_release', 'file' => UploadedFile::fake()->create('release.pdf', 200, 'application/pdf')])->assertSessionHasNoErrors();

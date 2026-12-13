@@ -11,7 +11,7 @@
         <div class="table-wrap">
             <div class="table-scroll">
                 <table class="table">
-                    <thead><tr><th>Name</th><th>Role</th><th>Status</th><th>Last sign-in</th><th><span class="sr-only">Actions</span></th></tr></thead>
+                    <thead><tr><th>Name</th><th>Role</th><th>Status</th><th>Last Sign-In</th><th><span class="sr-only">Actions</span></th></tr></thead>
                     <tbody>
                     @foreach ($members as $member)
                         <tr>
@@ -33,15 +33,15 @@
 
         <form method="POST" action="{{ route('portal.team.store') }}" class="card">
             @csrf
-            <div class="card-header"><h3>Add a team member</h3></div>
+            <div class="card-header"><h3>Add a Team Member</h3></div>
             <div class="card-body">
                 @if ($active >= $company->max_users)
                     <div class="alert alert-warning"><x-icon name="alert" /><span>You are at your limit of {{ $company->max_users }} active users. Deactivate a user or ask Data At Ease to raise the limit.</span></div>
                 @endif
                 <div class="grid grid-2">
-                    <x-field name="name" label="Full name" required autocomplete="off" />
-                    <x-field name="email" label="Work email" type="email" required autocomplete="off" />
-                    <x-field name="phone" label="Phone (optional)" type="tel" />
+                    <x-field name="name" label="Full Name" required autocomplete="off" />
+                    <x-field name="email" label="Work Email" type="email" required autocomplete="off" />
+                    <x-field name="phone" label="Phone (Optional)" type="tel" />
                     <x-field name="role" label="Role" type="select" required>
                         @foreach ($roles as $role)
                             <option value="{{ $role }}" @selected(old('role', 'Client Manager') === $role)>{{ $role }}</option>
@@ -50,7 +50,7 @@
                 </div>
                 <p class="small muted mb-0"><strong>Client Administrator</strong>: full access, including team management and the company profile. <strong>Client Manager</strong>: places and tracks orders and downloads reports.</p>
             </div>
-            <div class="card-footer text-right"><button type="submit" class="btn btn-primary" @disabled($active >= $company->max_users)><x-icon name="mail" /> Send invitation</button></div>
+            <div class="card-footer text-right"><button type="submit" class="btn btn-primary" @disabled($active >= $company->max_users)><x-icon name="mail" /> Send Invitation</button></div>
         </form>
     </div>
 

@@ -18,7 +18,7 @@ class DefaultFormTemplateSeeder extends Seeder
 
         $template = FormTemplate::firstOrCreate(
             ['country_code' => 'US', 'state' => null, 'company_id' => null, 'is_default' => true],
-            ['name' => 'United States – standard', 'is_active' => true],
+            ['name' => 'United States – Standard', 'is_active' => true],
         );
 
         if ($template->pages()->exists()) {
@@ -27,15 +27,15 @@ class DefaultFormTemplateSeeder extends Seeder
 
         $pages = [
             ['welcome', 'content', 'Welcome', 'You have been asked to complete an Employment Screening for {company}. It takes about 5 minutes. Your answers are saved as you go.', null, null, [], false],
-            ['personal_details', 'section', 'Personal details', null, 'identity', null, [], false],
-            ['current_address', 'section', 'Current address', null, 'address', null, [], false],
+            ['personal_details', 'section', 'Personal Details', null, 'identity', null, [], false],
+            ['current_address', 'section', 'Current Address', null, 'address', null, [], false],
             ['fcra_disclosure', 'consent', 'Disclosure', null, null, 'fcra_disclosure', [], false],
             ['authorization', 'signature', 'Screening Authorization', null, null, 'fcra_authorization', [], true],
-            ['state_notices', 'consent', 'State notices', null, null, 'state_notices', ['copy_request_states' => ['CA', 'MN', 'OK']], false],
-            ['california_notice', 'consent', 'California notice', null, null, 'california_notice', ['show_for_states' => ['CA']], false],
-            ['searches', 'product_sections', 'Information for your searches', 'Only the sections the ordered searches need are shown.', null, null, [], false],
-            ['documents', 'documents', 'Identity documents', 'Upload a clear photo of a government-issued photo ID.', 'documents', null, ['required' => false], false],
-            ['review', 'review', 'Review and submit', null, null, null, [], false],
+            ['state_notices', 'consent', 'State Notices', null, null, 'state_notices', ['copy_request_states' => ['CA', 'MN', 'OK']], false],
+            ['california_notice', 'consent', 'California Notice', null, null, 'california_notice', ['show_for_states' => ['CA']], false],
+            ['searches', 'product_sections', 'Information for Your Searches', 'Only the sections the ordered searches need are shown.', null, null, [], false],
+            ['documents', 'documents', 'Identity Documents', 'Upload a clear photo of a government-issued photo ID.', 'documents', null, ['required' => false], false],
+            ['review', 'review', 'Review and Submit', null, null, null, [], false],
         ];
 
         foreach ($pages as $i => [$key, $type, $title, $body, $section, $consentKey, $settings, $applicantOnly]) {

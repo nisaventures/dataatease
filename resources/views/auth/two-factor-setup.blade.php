@@ -1,5 +1,5 @@
-<x-layouts.auth :area="$area" title="Set up two-step verification">
-    <h2>Set up two-step verification</h2>
+<x-layouts.auth :area="$area" title="Set Up Two-Step Verification">
+    <h2>Set Up Two-Step Verification</h2>
     <p class="lede">
         @if ($mandatory)
             Two-step verification is required for this account. It protects applicant data even if your password is stolen.
@@ -17,13 +17,13 @@
     <div class="qr" aria-label="QR code for your authenticator app">{!! $qrSvg !!}</div>
     <p class="hint mt-1 text-center">Setup key</p>
     <div class="secret" id="setup-key">{{ $secret }}</div>
-    <div class="row mt-1 mb-2"><button type="button" class="btn btn-ghost btn-sm" data-copy="setup-key"><x-icon name="copy" /> Copy key</button></div>
+    <div class="row mt-1 mb-2"><button type="button" class="btn btn-ghost btn-sm" data-copy="setup-key"><x-icon name="copy" /> Copy Key</button></div>
 
     <form method="POST" action="{{ $area->route('two-factor.confirm') }}">
         @csrf
         <x-field name="code" label="6-digit code" inputmode="numeric" autocomplete="one-time-code"
                  maxlength="6" input-class="input-otp" data-otp required />
-        <button type="submit" class="btn btn-primary btn-lg btn-block">Turn on and continue</button>
+        <button type="submit" class="btn btn-primary btn-lg btn-block">Turn On and Continue</button>
     </form>
 
     <div class="auth-links"><a href="{{ $area->route('login') }}">Cancel</a></div>

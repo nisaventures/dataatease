@@ -11,7 +11,7 @@
         <div class="page-actions">
             <a href="{{ route('ops.billing.invoice.pdf', $invoice) }}" class="btn"><x-icon name="download" /> PDF{{ $invoice->isDraft() ? ' preview' : '' }}</a>
             @if ($invoice->isDraft() && $manage)
-                <form method="POST" action="{{ route('ops.billing.invoice.discard', $invoice) }}" data-confirm="Discard this draft? Its work returns to Ready to bill.">@csrf @method('DELETE')<button type="submit" class="btn btn-ghost"><x-icon name="trash" /> Discard draft</button></form>
+                <form method="POST" action="{{ route('ops.billing.invoice.discard', $invoice) }}" data-confirm="Discard this draft? Its work returns to Ready to bill.">@csrf @method('DELETE')<button type="submit" class="btn btn-ghost"><x-icon name="trash" /> Discard Draft</button></form>
                 <form method="POST" action="{{ route('ops.billing.invoice.issue', $invoice) }}" data-confirm="Issue this {{ $invoice->isCredit() ? 'credit memo' : 'invoice' }}? It gets its number and can no longer be edited.{{ $invoice->isCredit() ? '' : ' The client is emailed.' }}">@csrf<button type="submit" class="btn btn-primary"><x-icon name="check" /> Issue</button></form>
             @endif
         </div>
@@ -28,7 +28,7 @@
             <div class="table-wrap">
                 <div class="table-scroll">
                     <table class="table">
-                        <thead><tr><th>Description</th><th class="text-right">Qty</th><th class="text-right">Unit price</th><th class="text-right">Amount</th>@if ($invoice->isDraft() && $manage)<th></th>@endif</tr></thead>
+                        <thead><tr><th>Description</th><th class="text-right">Qty</th><th class="text-right">Unit Price</th><th class="text-right">Amount</th>@if ($invoice->isDraft() && $manage)<th></th>@endif</tr></thead>
                         <tbody>
                         @forelse ($invoice->lines as $line)
                             <tr>
@@ -51,7 +51,7 @@
                             <tr><td colspan="3" class="text-right">Subtotal</td><td class="text-right num">{{ Money::format($invoice->subtotal) }}</td>@if ($invoice->isDraft() && $manage)<td></td>@endif</tr>
                             @if ((float) $invoice->tax_rate)<tr><td colspan="3" class="text-right">Tax ({{ rtrim(rtrim($invoice->tax_rate, '0'), '.') }}%)</td><td class="text-right num">{{ Money::format($invoice->tax) }}</td>@if ($invoice->isDraft() && $manage)<td></td>@endif</tr>@endif
                             <tr class="grand"><td colspan="3" class="text-right">Total</td><td class="text-right num">{{ Money::format($invoice->total) }}</td>@if ($invoice->isDraft() && $manage)<td></td>@endif</tr>
-                            @if (! $invoice->isDraft() && ! $invoice->isCredit())<tr><td colspan="3" class="text-right">Balance due</td><td class="text-right num"><strong>{{ Money::format($invoice->balance()) }}</strong></td></tr>@endif
+                            @if (! $invoice->isDraft() && ! $invoice->isCredit())<tr><td colspan="3" class="text-right">Balance Due</td><td class="text-right num"><strong>{{ Money::format($invoice->balance()) }}</strong></td></tr>@endif
                         </tfoot>
                     </table>
                 </div>
@@ -60,7 +60,7 @@
             @if ($invoice->isDraft() && $manage)
                 <form method="POST" action="{{ route('ops.billing.invoice.adjustment', $invoice) }}" class="card">
                     @csrf
-                    <div class="card-header"><h3>Add an adjustment</h3><span class="small muted">Use a negative amount for a discount</span></div>
+                    <div class="card-header"><h3>Add an Adjustment</h3><span class="small muted">Use a negative amount for a discount</span></div>
                     <div class="card-body"><div class="grid grid-3">
                         <x-field name="description" label="Description" required />
                         <x-field name="amount" label="Amount" type="number" step="0.01" required />
@@ -71,7 +71,7 @@
                 <form method="POST" action="{{ route('ops.billing.invoice.update', $invoice) }}" class="card">
                     @csrf @method('PUT')
                     <div class="card-body"><div class="grid grid-2">
-                        <x-field name="notes" label="Note on the invoice" type="textarea" rows="2" :value="$invoice->notes" />
+                        <x-field name="notes" label="Note on the Invoice" type="textarea" rows="2" :value="$invoice->notes" />
                         <x-field name="tax_rate" label="Tax rate (%)" type="number" step="0.01" min="0" max="50" :value="$invoice->tax_rate" required />
                     </div></div>
                     <div class="card-footer text-right"><button type="submit" class="btn">Save</button></div>
@@ -99,11 +99,11 @@
                                 @csrf
                                 <div class="grid grid-2">
                                     <x-field name="amount" label="Amount" type="number" step="0.01" min="0.01" :value="$invoice->balance()" required />
-                                    <x-field name="paid_on" label="Received on" type="date" :value="today()->toDateString()" required />
+                                    <x-field name="paid_on" label="Received On" type="date" :value="today()->toDateString()" required />
                                 </div>
                                 <x-field name="method" label="Method" type="select">@foreach (\App\Models\Payment::METHODS as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</x-field>
-                                <x-field name="reference" label="Reference (check or transfer number)" />
-                                <button type="submit" class="btn btn-sm btn-primary"><x-icon name="check" /> Record payment</button>
+                                <x-field name="reference" label="Reference (Check or Transfer Number)" />
+                                <button type="submit" class="btn btn-sm btn-primary"><x-icon name="check" /> Record Payment</button>
                             </form>
                         @endif
                     </div>
@@ -117,9 +117,9 @@
                             <div class="stack">
                                 @foreach ($invoice->lines as $line)<label class="check"><input type="checkbox" name="lines[]" value="{{ $line->id }}"> {{ \Illuminate\Support\Str::limit($line->description, 60) }} ({{ Money::format($line->amount) }})</label>@endforeach
                             </div>
-                            <x-field name="amount" label="Or an amount" type="number" step="0.01" min="0" id="credit-amount" />
+                            <x-field name="amount" label="Or an Amount" type="number" step="0.01" min="0" id="credit-amount" />
                             <x-field name="reason" label="Reason" required id="credit-reason" />
-                            <button type="submit" class="btn btn-sm">Create draft credit memo</button>
+                            <button type="submit" class="btn btn-sm">Create Draft Credit Memo</button>
                         </form>
                     </details>
                 @endif
@@ -127,8 +127,8 @@
             <section class="card">
                 <div class="card-body small">
                     <dl class="kv">
-                        <dt>Issue date</dt><dd>{{ $invoice->issue_date?->appDate() ?? 'On issue' }}</dd>
-                        <dt>Due date</dt><dd>{{ $invoice->due_date?->appDate() ?? 'On issue' }}</dd>
+                        <dt>Issue Date</dt><dd>{{ $invoice->issue_date?->appDate() ?? 'On issue' }}</dd>
+                        <dt>Due Date</dt><dd>{{ $invoice->due_date?->appDate() ?? 'On issue' }}</dd>
                         @if ($invoice->notes)<dt>Note</dt><dd>{{ $invoice->notes }}</dd>@endif
                     </dl>
                 </div>
@@ -141,12 +141,12 @@
             <dialog class="modal" id="line-{{ $line->id }}" aria-labelledby="line-{{ $line->id }}-title">
                 <form method="POST" action="{{ route('ops.billing.invoice.line.update', [$invoice, $line]) }}">
                     @csrf @method('PUT')
-                    <div class="modal-header"><h3 id="line-{{ $line->id }}-title">Change line</h3><button type="button" class="btn btn-ghost btn-icon" data-modal-close aria-label="Close"><x-icon name="x" /></button></div>
+                    <div class="modal-header"><h3 id="line-{{ $line->id }}-title">Change Line</h3><button type="button" class="btn btn-ghost btn-icon" data-modal-close aria-label="Close"><x-icon name="x" /></button></div>
                     <div class="modal-body">
                         <p class="small mt-0">{{ $line->description }}</p>
                         <div class="grid grid-2">
                             <x-field name="quantity" label="Quantity" type="number" step="1" min="0" :value="rtrim(rtrim($line->quantity, '0'), '.')" :id="'q-'.$line->id" required hint="For example, the number of counties searched." />
-                            <x-field name="unit_price" label="Unit price" type="number" step="0.01" :value="$line->unit_price" :id="'p-'.$line->id" required />
+                            <x-field name="unit_price" label="Unit Price" type="number" step="0.01" :value="$line->unit_price" :id="'p-'.$line->id" required />
                         </div>
                         <x-field name="reason" label="Reason" :id="'r-'.$line->id" required />
                     </div>
