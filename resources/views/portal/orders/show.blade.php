@@ -72,7 +72,7 @@
                                                 @foreach (($result->labels ?? []) as $key => $label)
                                                     @continue(! array_key_exists($key, $result->data ?? []))
                                                     @php $v = $result->data[$key]; @endphp
-                                                    <dt>{{ $label }}</dt><dd class="pre-wrap">{{ is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) ? \App\Support\DateFormat::display($v) : (in_array($v, ['yes', 'no'], true) ? ucfirst($v) : $v) }}</dd>
+                                                    <dt>{{ $search->product->resultFields->firstWhere('key', $key)?->label ?? $label }}</dt><dd class="pre-wrap">{{ is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) ? \App\Support\DateFormat::display($v) : (in_array($v, ['yes', 'no'], true) ? ucfirst($v) : $v) }}</dd>
                                                 @endforeach
                                             </dl>
                                         @endforeach

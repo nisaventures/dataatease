@@ -54,7 +54,7 @@
     <div class="doc"><strong>{{ $title }}</strong>Order ID {{ $order->reference }}<br>{{ $applicant->fullName() }}</div>
 </header>
 <footer>
-    <div class="conf">CONFIDENTIAL. This consumer report contains personal information protected by the Fair Credit Reporting Act and state law. It may be used only for the permissible purpose for which it was requested and must not be shared with anyone else. Generated {{ $generatedAt->appDateTime() }} {{ $generatedAt->format('T') }} (Atlanta time).</div>
+    <div class="conf">CONFIDENTIAL. This consumer report contains personal information protected by the Fair Credit Reporting Act and state law. It may be used only for the permissible purpose for which it was requested and must not be shared with anyone else.</div>
 </footer>
 
 <table class="grid">

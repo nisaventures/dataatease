@@ -94,6 +94,16 @@ class Product extends Model
         return $this->standard_price;
     }
 
+    /**
+     * Verifications (employment, education, references, licenses) confirm what
+     * the applicant told us: a record found there is the good outcome. In every
+     * other search a record found is a finding that needs review.
+     */
+    public function isVerification(): bool
+    {
+        return $this->category === 'verification';
+    }
+
     public function needsApplicantInformation(): bool
     {
         return $this->requirements->isNotEmpty();

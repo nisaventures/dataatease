@@ -100,24 +100,39 @@ class Reports
         ] + $signing)->output();
     }
 
-    /** Plain-language result for summaries: Clear, Record found, Verified, ... */
+    /**
+     * Plain-language result for summaries: Clear, Record Found, Verified, ...
+     * "flag" means the search needs review; "clear" means a good outcome.
+     * In a verification a record found confirms the details, so it is the
+     * record NOT found (or a discrepancy) that needs review.
+     */
     public function outcome(OrderSearch $search): array
     {
+        $verification = $search->product->isVerification();
         $finals = $search->results->where('state', 'final');
+        $notFound = $verification && $finals->contains(fn ($r) => $r->record_found === false);
         $choice = $search->product->resultFields->first(fn ($f) => $f->type === 'select');
         if ($choice) {
             $values = $finals->map(fn ($r) => $r->data[$choice->key] ?? null)->filter()->unique()->values();
             if ($values->isNotEmpty()) {
-                $bad = $search->record_found || $values->contains(fn ($v) => preg_match('/discrep|unable|positive|dilute/i', $v));
+                $bad = ($verification ? $notFound : (bool) $search->record_found) || $values->contains(fn ($v) => preg_match('/discrep|unable|positive|dilute/i', $v));
 
-                return ['label' => $values->implode(' · '), 'flag' => (bool) $bad];
+                return ['label' => $values->implode(' · '), 'flag' => $bad, 'clear' => ! $bad && ($verification || $search->record_found === false)];
             }
         }
 
+        if ($verification) {
+            return match (true) {
+                $notFound => ['label' => 'Not Verified', 'flag' => true, 'clear' => false],
+                $search->record_found === true => ['label' => 'Verified', 'flag' => false, 'clear' => true],
+                default => ['label' => 'Completed', 'flag' => false, 'clear' => false],
+            };
+        }
+
         return match (true) {
-            $search->record_found === true => ['label' => 'Record Found', 'flag' => true],
-            $search->record_found === false => ['label' => 'Clear', 'flag' => false],
-            default => ['label' => 'Completed', 'flag' => false],
+            $search->record_found === true => ['label' => 'Record Found', 'flag' => true, 'clear' => false],
+            $search->record_found === false => ['label' => 'Clear', 'flag' => false, 'clear' => true],
+            default => ['label' => 'Completed', 'flag' => false, 'clear' => false],
         };
     }
 

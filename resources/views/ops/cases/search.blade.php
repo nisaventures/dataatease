@@ -9,7 +9,7 @@
             <div class="breadcrumbs"><a href="{{ route('ops.cases.index') }}">Work Queues</a> <span>/</span> <a href="{{ route('ops.cases.show', $order) }}">{{ $order->applicant->fullName() }} · {{ $order->reference }}</a> <span>/</span> <span>{{ $search->product->name }}</span></div>
             <h1>{{ $search->product->name }}</h1>
             <p class="row"><x-status-badge :status="$search->status" /> <x-days-badge :order="$order" /> <span>{{ $order->company->name }}</span>
-                @if ($search->record_found)<span class="flag"><x-icon name="flag" class="icon" /> Record found</span>@endif</p>
+                @if ($search->isCompleted() && ($outcome = $reports->outcome($search))['flag'])<span class="flag"><x-icon name="flag" class="icon" /> {{ $outcome['label'] }}</span>@elseif (! $search->product->isVerification() && $search->record_found)<span class="flag"><x-icon name="flag" class="icon" /> Record Found</span>@endif</p>
         </div>
         <div class="page-actions">
             @if ($search->product->source_url)<a href="{{ $search->product->source_url }}" class="btn" target="_blank" rel="noopener noreferrer"><x-icon name="external" /> Official Source</a>@endif

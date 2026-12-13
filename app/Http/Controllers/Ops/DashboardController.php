@@ -31,7 +31,7 @@ class DashboardController extends Controller
             'overdue' => $open->filter(fn ($o) => $o->ageTone() === 'danger')->sortByDesc(fn ($o) => $o->businessDays())->values(),
             'dueSoon' => $open->filter(fn ($o) => $o->ageTone() === 'warning')->count(),
             'avgDays' => round((float) $open->map->businessDays()->filter(fn ($d) => $d !== null)->avg(), 1),
-            'recordsThisMonth' => OrderSearch::where('record_found', true)->where('completed_at', '>=', now()->startOfMonth())->count(),
+            'recordsThisMonth' => OrderSearch::where('record_found', true)->whereHas('product', fn ($q) => $q->where('category', '!=', 'verification'))->where('completed_at', '>=', now()->startOfMonth())->count(),
             'completedThisMonth' => Order::where('status', 'completed')->where('completed_at', '>=', now()->startOfMonth())->count(),
             'workload' => $workload,
             'activity' => self::groupedActivity(),

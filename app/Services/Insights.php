@@ -48,13 +48,18 @@ class Insights
             ->whereNull('s.deleted_at')->whereNull('o.deleted_at')
             ->where('s.status', 'completed')->whereBetween('s.completed_at', [$from, $until])
             ->when($companyId, fn ($q) => $q->where('o.company_id', $companyId))
-            ->get(['s.id', 's.order_id', 's.product_id', 's.quantity', 's.unit_price', 's.third_party_fee', 's.billing_status', 's.record_found',
+            ->join('products as p', 'p.id', '=', 's.product_id')
+            ->get(['p.category', 's.id', 's.order_id', 's.product_id', 's.quantity', 's.unit_price', 's.third_party_fee', 's.billing_status', 's.record_found',
                 's.completed_at', 's.completed_by', 's.reopen_count', 'o.company_id', 'o.requested_at'])
             ->map(function ($s) {
                 $s->value = $s->billing_status === 'no_charge' ? 0 : Money::times((int) $s->quantity, (string) $s->unit_price) + Money::cents($s->third_party_fee);
                 $s->completed_at = CarbonImmutable::parse($s->completed_at);
                 $s->days = $s->requested_at ? BusinessDays::between(CarbonImmutable::parse($s->requested_at), $s->completed_at) : null;
                 $s->month = $s->completed_at->format('Y-m');
+                // In a verification a record found confirms the details: not a finding.
+                if ($s->category === 'verification') {
+                    $s->record_found = null;
+                }
 
                 return $s;
             });
@@ -122,7 +127,7 @@ class Insights
                 'value' => $value,
                 'invoiced' => $invoiced->sum('amount'),
                 'avg_days' => self::avg($orders->pluck('days')),
-                'record_rate' => self::rate($searches->where('record_found', true)->count(), $searches->count()),
+                'record_rate' => self::recordRate($searches),
                 'reopened' => $searches->where('reopen_count', '>', 0)->count(),
             ],
             'months' => $this->months($from, $until, $searches, $orders, $placed, $invoiced),
@@ -146,7 +151,7 @@ class Insights
                 'completed' => $monthOrders->count(),
                 'searches' => $monthSearches->count(),
                 'avg_days' => self::avg($monthOrders->pluck('days')),
-                'record_rate' => self::rate($monthSearches->where('record_found', true)->count(), $monthSearches->count()),
+                'record_rate' => self::recordRate($monthSearches),
                 'value' => $monthSearches->sum('value') + $monthOrders->sum('package'),
                 'invoiced' => $invoiced->where('month', $key)->sum('amount'),
             ]);
@@ -170,7 +175,7 @@ class Insights
                 'completed' => $o->count(),
                 'searches' => $s->count(),
                 'avg_days' => self::avg($o->pluck('days')),
-                'record_rate' => self::rate($s->where('record_found', true)->count(), $s->count()),
+                'record_rate' => self::recordRate($s),
                 'value' => $s->sum('value') + $o->sum('package'),
                 'invoiced' => $invoiced->where('company_id', $id)->sum('amount'),
             ];
@@ -185,11 +190,19 @@ class Insights
             'id' => $id, 'name' => $names[$id] ?? 'Search #'.$id,
             'completed' => $s->count(),
             'records' => $s->where('record_found', true)->count(),
-            'record_rate' => self::rate($s->where('record_found', true)->count(), $s->count()),
+            'record_rate' => self::recordRate($s),
             'avg_days' => self::avg($s->pluck('days')),
             'reopened' => $s->where('reopen_count', '>', 0)->count(),
             'value' => $s->sum('value'),
         ])->sortByDesc('completed')->values();
+    }
+
+    /** Share of completed record searches (verifications excluded) that found a record. */
+    private static function recordRate(Collection $searches): ?float
+    {
+        $records = $searches->where('category', '!=', 'verification');
+
+        return self::rate($records->where('record_found', true)->count(), $records->count());
     }
 
     public static function avg(Collection $values): ?float
