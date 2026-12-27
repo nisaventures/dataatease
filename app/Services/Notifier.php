@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Http\Controllers\Ops\Insights\TimeOffController;
 use App\Models\ApplicantInvitation;
 use App\Models\ClientUser;
 use App\Models\Company;
@@ -11,6 +12,7 @@ use App\Models\Order;
 use App\Models\OrderSearch;
 use App\Models\StaffUser;
 use App\Models\SystemSetting;
+use App\Models\TimeOffRequest;
 use App\Notifications\PlatformNotification;
 use App\Support\Audit;
 use App\Support\Features;
@@ -74,6 +76,49 @@ class Notifier
             return;
         }
         $this->toStaff('message_to_staff', $order);
+    }
+
+    /** A client added or removed searches in the Client Portal: in-app (bell) notification for staff. */
+    public function clientSearchesChanged(Order $order, string $change, array $searches): void
+    {
+        if ($this->muted || ! $searches) {
+            return;
+        }
+        $order->loadMissing(['company', 'applicant']);
+        $names = count($searches) > 1 ? implode(', ', array_slice($searches, 0, -1)).' and '.end($searches) : $searches[0];
+        [$subject, $body, $action] = $this->render('client_searches_changed', null, $this->vars($order, ['change' => $change, 'search' => $names]));
+        $notification = new PlatformNotification('client_searches_changed', $subject, $body, $action, route('ops.cases.show', $order), ['database']);
+        foreach ($this->staffRecipients('client_searches_changed', $order) as $staff) {
+            $this->deliver(fn () => $staff->notify($notification), $order, 'client_searches_changed');
+        }
+    }
+
+    public function timeOffRequested(TimeOffRequest $request): void
+    {
+        $reviewers = StaffUser::where('is_active', true)->get()->filter(fn (StaffUser $s) => $s->can('staff.manage') && $s->id !== $request->staff_user_id);
+        $this->toStaffMembers('time_off_requested', $request, $reviewers);
+    }
+
+    public function timeOffReviewed(TimeOffRequest $request): void
+    {
+        $this->toStaffMembers('time_off_reviewed', $request, collect([$request->staff])->filter(fn ($s) => $s?->is_active));
+    }
+
+    private function toStaffMembers(string $event, TimeOffRequest $request, Collection $recipients): void
+    {
+        if ($this->muted || $recipients->isEmpty()) {
+            return;
+        }
+        $request->loadMissing('staff');
+        [$subject, $body, $action] = $this->render($event, null, [
+            'staff' => $request->staff->name, 'period' => $request->period(), 'days' => TimeOffController::days($request->days),
+            'type' => mb_strtolower(TimeOffRequest::TYPES[$request->type] ?? 'time off'), 'decision' => $request->status,
+            'note' => $request->review_note ? ' Note: '.Text::sentenceEnd($request->review_note) : '',
+        ]);
+        $notification = new PlatformNotification($event, $subject, $body, $action, route('ops.time-off.index'));
+        foreach ($recipients as $staff) {
+            $this->deliver(fn () => $staff->notify($notification), null, $event);
+        }
     }
 
     public function invoiceIssued(Invoice $invoice): void

@@ -89,6 +89,27 @@ return [
             'body' => 'Our records show that invoice {number} was due on {due} and {amount} is still outstanding. If you have already paid, thank you, and please disregard this message.',
             'action' => 'View the invoice',
         ],
+        'client_searches_changed' => [
+            'label' => 'Client Added or Removed a Search', 'audience' => 'staff', 'channels' => ['database'],
+            'description' => 'A client added searches to an order, or removed one, from the Client Portal.',
+            'subject' => '{client} {change} {search} for {applicant}',
+            'body' => '{client} {change} {search} for {applicant} (Order ID {reference}).',
+            'action' => 'Open the case',
+        ],
+        'time_off_requested' => [
+            'label' => 'Time Off Requested', 'audience' => 'staff', 'permission' => 'staff.manage',
+            'description' => 'A staff member requested time off and it is waiting for review (reviewers only).',
+            'subject' => 'Time off request: {staff} ({period})',
+            'body' => '{staff} requested {type} for {period} ({days}). Please approve or reject it under Staff Quality > Time Off.',
+            'action' => 'Review the request',
+        ],
+        'time_off_reviewed' => [
+            'label' => 'Time Off Approved or Rejected', 'audience' => 'staff',
+            'description' => 'Your time off request was approved or rejected.',
+            'subject' => 'Your time off request was {decision}',
+            'body' => 'Your request for {type} for {period} ({days}) was {decision}.{note}',
+            'action' => 'View my time off',
+        ],
         'due_digest' => [
             'label' => 'Daily Due and Overdue Summary', 'audience' => 'staff',
             'description' => 'Each morning: cases assigned to you that are due soon or overdue (Operations leads get the whole list).',

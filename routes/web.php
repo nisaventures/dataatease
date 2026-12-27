@@ -140,6 +140,12 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
             });
         });
 
+        // Time off: every staff member requests; reviewers (staff.manage) approve or reject.
+        Route::get('time-off', [Ops\Insights\TimeOffController::class, 'index'])->name('time-off.index');
+        Route::post('time-off', [Ops\Insights\TimeOffController::class, 'store'])->middleware('throttle:20,1')->name('time-off.store');
+        Route::post('time-off/{timeOff}/cancel', [Ops\Insights\TimeOffController::class, 'cancel'])->whereNumber('timeOff')->name('time-off.cancel');
+        Route::put('time-off/{timeOff}/review', [Ops\Insights\TimeOffController::class, 'review'])->whereNumber('timeOff')->middleware('permission:staff.manage,staff')->name('time-off.review');
+
         // Activity Explorer, management insights and staff quality (Part 9)
         Route::middleware('permission:audit.view,staff')->group(function () {
             Route::get('activity', [Ops\Insights\ActivityController::class, 'index'])->name('activity.index');

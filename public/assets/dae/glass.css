@@ -1051,3 +1051,10 @@ fieldset.form-qa { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; }
 .template-list a { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; color: inherit; text-decoration: none; }
 .template-list a:hover { border-color: var(--accent, #D4418E); }
 .template-list a[aria-current="true"] { border-color: #D4418E; background: rgba(212, 65, 142, .08); }
+
+/* Time Off: requests waiting for review (round 16). */
+.review-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px dashed var(--line); }
+.review-row:last-child { border-bottom: 0; }
+.review-row .input-sm { width: 220px; max-width: 100%; height: 32px; font-size: 13px; }
+.filter-row { align-items: flex-end; }
+.filter-row .field { margin-bottom: 0; }

@@ -10,6 +10,7 @@ use App\Models\Product;
 use App\Services\Application\ApplicationContext;
 use App\Services\Application\ApplicationForm;
 use App\Services\Application\SectionSchema;
+use App\Services\Notifier;
 use App\Services\OrderPlacement;
 use App\Support\Audit;
 use Illuminate\Http\RedirectResponse;
@@ -165,6 +166,7 @@ class OrderEditController extends Controller
         }
         if ($added) {
             Audit::event('searches_added', $order, ['searches' => $added]);
+            app(Notifier::class)->clientSearchesChanged($order, 'added', $added);
         }
 
         $missing = $this->missingInformation($order->fresh(), $request);
@@ -188,6 +190,7 @@ class OrderEditController extends Controller
 
         $item->delete();
         Audit::event('search_removed', $order, ['search' => $item->product->name]);
+        app(Notifier::class)->clientSearchesChanged($order, 'removed', [$item->product->name]);
 
         return redirect()->route('portal.orders.show', $order)->with('status', "Removed: {$item->product->name}.");
     }

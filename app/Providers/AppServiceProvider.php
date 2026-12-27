@@ -36,6 +36,7 @@ use App\Models\SearchAttempt;
 use App\Models\SearchResult;
 use App\Models\StaffUser;
 use App\Models\SystemSetting;
+use App\Models\TimeOffRequest;
 use App\Models\VerificationTemplate;
 use App\Services\Notifier;
 use App\Subscribers\RecordAuthenticationEvents;
@@ -110,6 +111,7 @@ class AppServiceProvider extends ServiceProvider
             'result_template' => ResultTemplate::class,
             'product_category' => ProductCategory::class,
             'verification_template' => VerificationTemplate::class,
+            'time_off_request' => TimeOffRequest::class,
         ]);
 
         // Catch lazy-loading and silently discarded attributes during development.

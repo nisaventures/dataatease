@@ -9,6 +9,7 @@ use App\Models\ClientUser;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\VerificationTemplate;
+use App\Notifications\PlatformNotification;
 use App\Services\CaseProcessing;
 use App\Services\OrderPlacement;
 use App\Services\Reports;
@@ -102,5 +103,22 @@ class CandidateEmailTest extends TestCase
         foreach (['Other Names', 'Client Reference', 'REF-77', 'ID number', 'Cluster'] as $gone) {
             $this->assertStringNotContainsString($gone, $html);
         }
+    }
+
+    public function test_staff_get_a_bell_notification_when_a_client_changes_searches(): void
+    {
+        $order = app(OrderPlacement::class)->place($this->client->company, $this->client, ['first_name' => 'Jamie', 'last_name' => 'Rivera', 'email' => 'jamie@example.com'],
+            Product::whereIn('legacy_id', [5, 18])->pluck('id')->all(), null, 'applicant');
+        $order->forceFill(['requested_at' => now(), 'submitted_at' => now()])->save();
+        $order->transitionTo('requested');
+        $staff = auth('staff')->user();
+
+        $this->actingAs($this->client, 'client');
+        $this->post("/portal/orders/{$order->uuid}/searches", ['products' => [Product::where('legacy_id', 2)->value('id')]])->assertRedirect();
+        $search = $order->searches()->whereHas('product', fn ($q) => $q->where('legacy_id', 5))->first();
+        $this->delete("/portal/orders/{$order->uuid}/searches/{$search->id}")->assertRedirect();
+
+        Notification::assertSentTo($staff, PlatformNotification::class, fn ($n, $channels) => $n->event === 'client_searches_changed' && str_contains($n->subject, 'added') && $channels === ['database']);
+        Notification::assertSentTo($staff, PlatformNotification::class, fn ($n) => $n->event === 'client_searches_changed' && str_contains($n->subject, 'removed'));
     }
 }

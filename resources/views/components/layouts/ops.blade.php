@@ -20,14 +20,13 @@
         'Finance & oversight' => [
             ['Billing', 'receipt', 'ops.billing.overview', null, 'billing.view'],
             ['Insights', 'chart', 'ops.insights.overview', null, 'insights.view'],
-            ['Staff Quality', 'trending', 'ops.insights.staff', null, 'insights.view'],
+            ['Staff Quality', 'trending', 'ops.insights.staff', null, 'insights.view', ['ops.time-off.*']],
+            ['Time Off', 'calendar', 'ops.time-off.index', null, null, [], 'insights.view'], // for staff who do not see Staff Quality
             ['Activity Explorer', 'activity', 'ops.activity.index', null, 'audit.view'],
         ],
         'Administration' => [
             ['Staff & Roles', 'users', 'ops.staff.index', null, 'staff.manage'],
             ['System Settings', 'settings', 'ops.settings.index', null, 'settings.manage'],
-            ['Holidays', 'calendar', 'ops.holidays.index', null, 'settings.manage'],
-            ['Email', 'mail', 'ops.email.index', null, 'settings.manage'],
             ['System Emails', 'form', 'ops.templates.index', null, 'settings.manage'],
             ['Data Migration', 'archive', 'ops.migration.index', null, 'settings.manage'],
             ['Design System', 'palette', 'ops.design-system', null],
@@ -53,6 +52,7 @@
                 @foreach ($items as $item)
                     @php [$label, $icon, $route, $soon] = $item; $permission = $item[4] ?? null; @endphp
                     @continue($permission && ! $staff->can($permission))
+                    @continue(isset($item[6]) && $staff->can($item[6]))
                     @php if ($route && ! \Illuminate\Support\Facades\Route::has($route)) { [$route, $soon] = [null, 'Part 2']; } @endphp
                     @if ($route)
                         @php
