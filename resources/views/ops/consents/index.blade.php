@@ -1,11 +1,13 @@
-<x-layouts.ops title="Consent Texts">
+<x-layouts.ops title="Consent Texts · Applicant Forms">
     <div class="page-header">
         <div>
-            <h1>Consent Texts</h1>
-            <p>Disclosures and authorizations shown to applicants. Every change is a new version; applicants keep the version they signed.</p>
+            <h1>Applicant Forms</h1>
+            <p>Everything an applicant completes: the form pages, and the consent texts they read and sign. Every change to a consent text is a new version; applicants keep the version they signed.</p>
         </div>
         <div class="page-actions"><button type="button" class="btn btn-primary" data-modal-open="new-consent"><x-icon name="plus" /> New Consent Text</button></div>
     </div>
+
+    @include('ops.forms._tabs')
 
     <div class="alert alert-warning"><x-icon name="alert" /><span>The starting texts are drafts. Replace each with wording approved by your legal counsel before going live.</span></div>
 

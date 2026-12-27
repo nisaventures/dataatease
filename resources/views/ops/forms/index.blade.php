@@ -1,11 +1,13 @@
-<x-layouts.ops title="Form Builder">
+<x-layouts.ops title="Applicant Forms">
     <div class="page-header">
         <div>
-            <h1>Applicant Form Builder</h1>
-            <p>The pages an applicant completes. Each country has a default form; a state or a single client can have its own.</p>
+            <h1>Applicant Forms</h1>
+            <p>Everything an applicant completes: the form pages, and the consent texts they read and sign. Each country has a default form; a state or a single client can have its own.</p>
         </div>
         <div class="page-actions"><button type="button" class="btn btn-primary" data-modal-open="new-form"><x-icon name="plus" /> New Form</button></div>
     </div>
+
+    @include('ops.forms._tabs')
 
     <div class="table-wrap">
         <div class="table-scroll">

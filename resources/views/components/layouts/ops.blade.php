@@ -15,8 +15,7 @@
             ['Clients', 'building', 'ops.clients.index', null, 'clients.view'],
             ['Searches', 'box', 'ops.products.index', null, 'products.manage'],
             ['Email Templates', 'mail', 'ops.verification-templates.index', null, 'products.manage'],
-            ['Form Builder', 'form', 'ops.forms.index', null, 'forms.manage'],
-            ['Consent Texts', 'shield', 'ops.consents.index', null, 'forms.manage'],
+            ['Applicant Forms', 'form', 'ops.forms.index', null, 'forms.manage', ['ops.consents.*']],
         ],
         'Finance & oversight' => [
             ['Billing', 'receipt', 'ops.billing.overview', null, 'billing.view'],
@@ -59,7 +58,7 @@
                         @php
                             // Exact match, or a page under this section, unless another menu item matches it more closely.
                             $closer = $navRoutes->contains(fn ($r) => $r !== $route && (request()->routeIs($r) || request()->routeIs($r.'.*')));
-                            $active = request()->routeIs($route) || request()->routeIs($route.'.*') || (! $closer && (str_ends_with($route, '.index') || str_ends_with($route, '.overview')) && request()->routeIs(\Illuminate\Support\Str::beforeLast($route, '.').'.*'));
+                            $active = request()->routeIs(...($item[5] ?? [])) || request()->routeIs($route) || request()->routeIs($route.'.*') || (! $closer && (str_ends_with($route, '.index') || str_ends_with($route, '.overview')) && request()->routeIs(\Illuminate\Support\Str::beforeLast($route, '.').'.*'));
                         @endphp
                         <a href="{{ route($route) }}" class="nav-link" @if ($active) aria-current="page" @endif title="{{ $label }}" @isset($hotkeys[$route]) data-hotkey="g {{ $hotkeys[$route] }}" aria-keyshortcuts="G {{ strtoupper($hotkeys[$route]) }}" @endisset>
                             <x-icon :name="$icon" /><span class="nav-label">{{ $label }}</span>

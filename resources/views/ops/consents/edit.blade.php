@@ -1,7 +1,7 @@
 <x-layouts.ops :title="$document->title">
     <div class="page-header">
         <div>
-            <div class="breadcrumbs"><a href="{{ route('ops.consents.index') }}">Consent Texts</a> <span>/</span> <span>{{ $document->title }}</span></div>
+            <div class="breadcrumbs"><a href="{{ route('ops.forms.index') }}">Applicant Forms</a> <span>/</span> <a href="{{ route('ops.consents.index') }}">Consent Texts</a> <span>/</span> <span>{{ $document->title }}</span></div>
             <h1>{{ $document->title }}</h1>
             <p>{{ $document->jurisdiction }} · {{ $document->requires_signature ? 'E-signature' : 'Acknowledge' }} · Current version v{{ $document->currentVersion?->version }}</p>
         </div>

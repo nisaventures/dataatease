@@ -4,7 +4,7 @@
 <x-layouts.ops :title="$template->name">
     <div class="page-header">
         <div>
-            <div class="breadcrumbs"><a href="{{ route('ops.forms.index') }}">Form Builder</a> <span>/</span> <span>{{ $template->name }}</span></div>
+            <div class="breadcrumbs"><a href="{{ route('ops.forms.index') }}">Applicant Forms</a> <span>/</span> <span>{{ $template->name }}</span></div>
             <h1>{{ $template->name }}</h1>
             <p>{{ $template->locationLabel() }} @if ($template->is_default)· Default @endif · {{ $template->versions->first() ? 'Published v'.$template->versions->first()->version : 'Not published yet' }}</p>
         </div>
