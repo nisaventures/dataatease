@@ -103,30 +103,36 @@ class Reports
     /**
      * Plain-language result for summaries: Clear, Record Found, Verified, ...
      * "flag" means the search needs review; "clear" means a good outcome.
-     * In a verification a record found confirms the details, so it is the
-     * record NOT found (or a discrepancy) that needs review.
+     * Each search's Result Form says which answer needs review: in a criminal
+     * search a record found, in a verification a record NOT found.
      */
     public function outcome(OrderSearch $search): array
     {
-        $verification = $search->product->isVerification();
+        $verification = $search->product->foundIsGood();
         $finals = $search->results->where('state', 'final');
-        $notFound = $verification && $finals->contains(fn ($r) => $r->record_found === false);
         $choice = $search->product->resultFields->first(fn ($f) => $f->type === 'select');
-        if ($choice) {
-            $values = $finals->map(fn ($r) => $r->data[$choice->key] ?? null)->filter()->unique()->values();
-            if ($values->isNotEmpty()) {
-                $bad = ($verification ? $notFound : (bool) $search->record_found) || $values->contains(fn ($v) => preg_match('/discrep|unable|positive|dilute/i', $v));
-
-                return ['label' => $values->implode(' · '), 'flag' => $bad, 'clear' => ! $bad && ($verification || $search->record_found === false)];
-            }
-        }
+        // A chosen outcome ("Verified", "Unable to verify", "Negative", ...) is the clearest answer. Older
+        // verification findings keep theirs under "outcome" even when the form no longer asks for it.
+        $answer = fn ($r) => ($choice ? ($r->data[$choice->key] ?? null) : null) ?? ($verification ? ($r->data['outcome'] ?? null) : null);
+        $values = $finals->map($answer)->filter()->unique()->values();
+        $badValue = fn ($v) => preg_match('/discrep|unable|positive|dilute/i', $v);
 
         if ($verification) {
-            return match (true) {
-                $notFound => ['label' => 'Not Verified', 'flag' => true, 'clear' => false],
-                $search->record_found === true => ['label' => 'Verified', 'flag' => false, 'clear' => true],
-                default => ['label' => 'Completed', 'flag' => false, 'clear' => false],
+            // Each finding is judged by its outcome when it has one, otherwise by the flag question ("No" needs review).
+            $bad = $finals->contains(fn ($r) => ($v = $answer($r)) ? (bool) $badValue($v) : $r->record_found === false);
+            $label = $values->isNotEmpty() ? $values->implode(' · ') : match (true) {
+                $bad => 'Not Verified',
+                $finals->contains(fn ($r) => $r->record_found === true) => 'Verified',
+                default => 'Completed',
             };
+
+            return ['label' => $label, 'flag' => $bad, 'clear' => ! $bad && $label !== 'Completed'];
+        }
+
+        if ($values->isNotEmpty()) {
+            $bad = (bool) $search->record_found || $values->contains($badValue);
+
+            return ['label' => $values->implode(' · '), 'flag' => $bad, 'clear' => ! $bad && $search->record_found === false];
         }
 
         return match (true) {

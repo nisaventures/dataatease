@@ -9,14 +9,14 @@
 <form method="POST" action="{{ route('ops.cases.search.save', [$order, $search->id]) }}" novalidate>
     @csrf
     @if ($entry)<input type="hidden" name="entry_id" value="{{ $entry->id }}">@endif
-    <fieldset class="form-grid" @disabled(! $canSave || $order->status === 'invited')>
+    <fieldset class="{{ $search->product->result_layout === 'questions' ? 'form-qa' : 'form-grid' }}" @disabled(! $canSave || $order->status === 'invited')>
         @foreach ($search->product->resultFields as $field)
             @php $id = $prefix.'-'.$field->key; $v = $value($field->key); $err = $oldFor ? $errors->first('fields.'.$field->key) ?: $errors->first($field->key) : null; @endphp
-            <div class="{{ in_array($field->type, ['textarea'], true) ? 'span-full' : '' }}">
+            <div class="{{ in_array($field->type, ['textarea'], true) ? 'span-full' : '' }} qa-row">
                 @switch($field->type)
                     @case('yes_no')
                         <fieldset class="field {{ $err ? 'has-error' : '' }}">
-                            <legend class="label">{{ $field->label }}@if ($field->is_required)<span class="req" aria-hidden="true">*</span>@endif @if ($field->is_record_flag)<span class="xsmall muted">· Record flag</span>@endif</legend>
+                            <legend class="label">{{ $field->label }}@if ($field->is_required)<span class="req" aria-hidden="true">*</span>@endif @if ($field->is_record_flag)<span class="xsmall muted">· Flags {{ $field->flagAnswer() === 'no' ? 'No' : 'Yes' }}</span>@endif</legend>
                             <div class="row">
                                 <label class="check"><input type="radio" name="fields[{{ $field->key }}]" value="yes" @checked($v === 'yes')> Yes</label>
                                 <label class="check"><input type="radio" name="fields[{{ $field->key }}]" value="no" @checked($v === 'no')> No</label>
@@ -41,7 +41,7 @@
                         <div class="field {{ $err ? 'has-error' : '' }}">
                             <label class="label" for="{{ $id }}">{{ $field->label }}@if ($field->is_required)<span class="req" aria-hidden="true">*</span>@endif</label>
                             <textarea id="{{ $id }}" name="fields[{{ $field->key }}]" class="textarea" rows="4">{{ $v }}</textarea>
-                            @if (($wording ?? collect())->isNotEmpty())
+                            @if (($wording ?? collect())->isNotEmpty() && ($search->product->result_layout !== 'questions' || in_array($field->key, ['comment', 'details'], true)))
                                 <label class="sr-only" for="{{ $id }}-wording">Insert standard wording into {{ $field->label }}</label>
                                 <select id="{{ $id }}-wording" class="select select-sm wording-select" data-insert-wording="{{ $id }}">
                                     <option value="">Insert wording…</option>

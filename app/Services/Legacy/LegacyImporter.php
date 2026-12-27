@@ -697,7 +697,8 @@ class LegacyImporter
                     continue;
                 }
                 $data = LegacyValues::verification($table, $row);
-                $this->saveResult($search, $entryId, $data, ($data['discrepancy'] ?? 'no') === 'yes', $row, $table, 'verifications');
+                $flagKey = $search->product->resultFields->firstWhere('is_record_flag', true)?->key;
+                $this->saveResult($search, $entryId, array_filter($data, fn ($v) => $v !== null), $flagKey !== null && ($data[$flagKey] ?? null) === 'yes', $row, $table, 'verifications');
             }
         }
     }

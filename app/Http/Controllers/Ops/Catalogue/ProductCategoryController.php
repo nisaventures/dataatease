@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Ops\Catalogue;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\ProductCategory;
+use App\Support\Text;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -62,6 +63,11 @@ class ProductCategoryController extends Controller
 
     private function rules(?ProductCategory $category = null): array
     {
+        // Names are stored in Title Case, so the duplicate check compares the Title Case form.
+        if (is_string(request('name'))) {
+            request()->merge(['name' => Text::title(trim(request('name')))]);
+        }
+
         return [
             'name' => ['required', 'string', 'max:60', Rule::unique('product_categories', 'name')->ignore($category?->id)],
             'sort' => ['nullable', 'integer', 'min:0', 'max:9999'],

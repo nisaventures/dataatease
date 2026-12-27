@@ -27,6 +27,7 @@
     table { width: 100%; border-collapse: collapse; }
     .facts td { padding: 4px 6px; vertical-align: top; border-bottom: 1px solid #eee; }
     .facts td.k { width: 26%; color: #555; }
+    .facts.qa td.k { width: 46%; }
     .grid { width: 100%; }
     .grid td { width: 50%; vertical-align: top; padding-right: 12px; }
     .summary th { text-align: left; font-size: 8pt; text-transform: uppercase; letter-spacing: .4px; color: #555; border-bottom: 1.5px solid #1d1d24; padding: 6px; }

@@ -31,23 +31,23 @@ class ProductCategoryTest extends TestCase
 
         // Add one; it can be chosen for products.
         $this->post('/ops/products/categories', ['name' => 'Healthcare checks'])->assertRedirect()->assertSessionHas('status');
-        $new = ProductCategory::where('name', 'Healthcare checks')->firstOrFail();
+        $new = ProductCategory::where('name', 'Healthcare Checks')->firstOrFail();
         $this->assertSame('healthcare_checks', $new->key);
         $this->post('/ops/products/categories', ['name' => 'Healthcare checks'])->assertSessionHasErrors('name', null, 'newCategory');
         $this->post('/ops/products', ['name' => 'Nursing board check', 'category' => 'healthcare_checks'])->assertRedirect();
-        $this->assertSame('Healthcare checks', Product::where('name', 'Nursing board check')->first()->categoryLabel());
+        $this->assertSame('Healthcare Checks', Product::where('name', 'Nursing Board Check')->first()->categoryLabel());
 
         // Rename and move first: the new name shows to clients, in the new order.
         $criminal = ProductCategory::where('key', 'criminal')->first();
         $this->put("/ops/products/categories/{$criminal->id}", ['name' => 'Criminal records', 'sort' => 1, 'is_active' => 1])->assertRedirect();
-        $this->assertSame('Criminal records', Product::where('category', 'criminal')->first()->categoryLabel());
+        $this->assertSame('Criminal Records', Product::where('category', 'criminal')->first()->categoryLabel());
         $this->assertSame('criminal', array_key_first(ProductCategory::labels()));
         $this->assertTrue(AuditLog::where('auditable_type', 'product_category')->where('event', 'updated')->exists());
 
         $client = ClientUser::factory()->create();
         $client->assignRole('Client Administrator');
         $this->actingAs($client, 'client');
-        $this->get('/portal/orders/new')->assertOk()->assertSee('Criminal records')->assertDontSee('Criminal &amp; civil records', false);
+        $this->get('/portal/orders/new')->assertOk()->assertSee('Criminal Records')->assertDontSee('Criminal &amp; Civil Records', false);
 
         // Hidden: no longer offered for products, but existing products keep it.
         $this->signInStaff();

@@ -220,7 +220,7 @@ class InsightsTest extends TestCase
         $page = $this->get("/ops/cases/{$order->uuid}/searches/{$search->id}")->assertOk();
         $this->assertSame(['County Clear', 'No Record', 'No Record Found', 'Record Found', 'Unable to Verify'], $page->viewData('wording')->pluck('title')->all());
 
-        $t = ResultTemplate::where('title', 'OIG only')->first();
+        $t = ResultTemplate::where('title', 'OIG Only')->first();
         $this->put("/ops/result-templates/{$t->id}", ['title' => 'OIG only', 'body' => 'Changed.', 'is_active' => 0])->assertSessionHas('status');
         $this->assertFalse($t->fresh()->is_active);
         $this->assertDatabaseHas('audit_logs', ['auditable_type' => 'result_template', 'event' => 'updated']);

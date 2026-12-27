@@ -219,6 +219,7 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
 
             Route::post('{product}/fields', [Catalogue\ResultFieldController::class, 'store'])->name('fields.store');
             Route::put('{product}/fields/{field}', [Catalogue\ResultFieldController::class, 'update'])->name('fields.update');
+            Route::put('{product}/result-layout', [Catalogue\ResultFieldController::class, 'layout'])->name('fields.layout');
             Route::post('{product}/fields/{field}/move', [Catalogue\ResultFieldController::class, 'move'])->name('fields.move');
             Route::delete('{product}/fields/{field}', [Catalogue\ResultFieldController::class, 'destroy'])->name('fields.destroy');
         });

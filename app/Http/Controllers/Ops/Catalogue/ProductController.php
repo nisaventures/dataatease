@@ -8,6 +8,7 @@ use App\Models\ConsentDocument;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Support\Audit;
+use App\Support\Text;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -162,6 +163,11 @@ class ProductController extends Controller
 
     private function validateDetails(Request $request, ?Product $product = null): array
     {
+        // Names are stored in Title Case, so the duplicate check compares the Title Case form.
+        if (is_string($request->input('name'))) {
+            $request->merge(['name' => Text::title(trim($request->input('name')))]);
+        }
+
         return $request->validate([
             'name' => ['required', 'string', 'max:255', Rule::unique('products', 'name')->ignore($product?->id)->whereNull('deleted_at')],
             'category' => ['required', Rule::in(array_keys(ProductCategory::choices($product?->category)))],

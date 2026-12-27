@@ -21,7 +21,8 @@ class ResultFieldController extends Controller
             $key = "{$base}_{$i}";
         }
 
-        $product->resultFields()->create($data + ['key' => $key, 'sort' => (int) $product->resultFields()->max('sort') + 10]);
+        $field = $product->resultFields()->create($data + ['key' => $key, 'sort' => (int) $product->resultFields()->max('sort') + 10]);
+        $this->onlyFlag($product, $field);
 
         return $this->back($product, "Field “{$data['label']}” added.");
     }
@@ -29,6 +30,7 @@ class ResultFieldController extends Controller
     public function update(Request $request, Product $product, ProductResultField $field): RedirectResponse
     {
         $field->update($this->validated($request));
+        $this->onlyFlag($product, $field);
 
         return $this->back($product, "Field “{$field->label}” saved.");
     }
@@ -52,6 +54,14 @@ class ResultFieldController extends Controller
         return $this->back($product);
     }
 
+    /** Standard grid, or one question per row (reference questionnaires). */
+    public function layout(Request $request, Product $product): RedirectResponse
+    {
+        $product->update($request->validate(['result_layout' => ['required', Rule::in(array_keys(Product::RESULT_LAYOUTS))]]));
+
+        return $this->back($product, 'Result form layout saved.');
+    }
+
     public function destroy(Product $product, ProductResultField $field): RedirectResponse
     {
         if ($product->resultFields()->count() <= 1) {
@@ -71,17 +81,28 @@ class ResultFieldController extends Controller
             'type' => ['required', Rule::in(array_keys(config('screening.field_types')))],
             'options' => ['nullable', 'required_if:type,select', 'string', 'max:2000'],
             'is_required' => ['boolean'],
-            'is_record_flag' => ['boolean'],
+            'flag' => ['nullable', Rule::in(['none', 'yes', 'no'])],
         ], ['options.required_if' => 'List the choices, one per line.']);
 
         $data['options'] = $data['type'] === 'select'
             ? array_values(array_filter(array_map('trim', preg_split('/\R/', (string) $data['options']))))
             : null;
         $data['is_required'] = $request->boolean('is_required');
-        // Only a yes/no question can raise the "record found" flag.
-        $data['is_record_flag'] = $data['type'] === 'yes_no' && $request->boolean('is_record_flag');
+        // Only a yes/no question can raise the flag, on the answer that needs review.
+        $flag = $data['type'] === 'yes_no' ? ($data['flag'] ?? 'none') : 'none';
+        unset($data['flag']);
+        $data['is_record_flag'] = $flag !== 'none';
+        $data['flag_when'] = $flag === 'no' ? 'no' : 'yes';
 
         return $data;
+    }
+
+    /** A search has one flag question: marking this one clears any other. */
+    private function onlyFlag(Product $product, ProductResultField $field): void
+    {
+        if ($field->is_record_flag) {
+            $product->resultFields()->whereKeyNot($field->id)->where('is_record_flag', true)->get()->each->update(['is_record_flag' => false]);
+        }
     }
 
     private function back(Product $product, ?string $message = null): RedirectResponse

@@ -57,6 +57,10 @@ class Text
     public static function title(?string $text): string
     {
         $text = (string) $text;
+        // A question or a full sentence ("How long have you known the applicant?") keeps sentence case.
+        if (preg_match('/\?\s*$/u', $text) || (preg_match('/\.\s*$/u', $text) && str_word_count($text) >= 4)) {
+            return $text;
+        }
         $tokens = preg_split('/(\s+)/u', $text, -1, PREG_SPLIT_DELIM_CAPTURE);
         $words = array_keys(array_filter($tokens, fn ($t) => trim($t) !== ''));
         $count = count($words);

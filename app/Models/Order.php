@@ -91,7 +91,7 @@ class Order extends Model
 
     public function hasRecordFound(): bool
     {
-        return $this->searches->contains(fn ($s) => $s->record_found && ! $s->product->isVerification());
+        return $this->searches->contains(fn ($s) => $s->record_found && ! $s->product->foundIsGood());
     }
 
     protected static function booted(): void

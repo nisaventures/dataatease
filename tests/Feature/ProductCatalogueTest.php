@@ -50,7 +50,7 @@ class ProductCatalogueTest extends TestCase
         $this->signInStaff();
 
         $this->post('/ops/products', ['name' => 'Global media search', 'category' => 'other'])->assertRedirect();
-        $product = Product::where('name', 'Global media search')->firstOrFail();
+        $product = Product::where('name', 'Global Media Search')->firstOrFail();
         $this->assertSame('draft', $product->status);
         $this->assertSame(3, $product->resultFields()->count());
 

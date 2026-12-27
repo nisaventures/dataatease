@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\ConsentDocument;
 use App\Models\Product;
+use App\Support\ReferenceQuestions;
 use App\Support\Text;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
@@ -121,6 +122,7 @@ class ProductCatalogSeeder extends Seeder
                 'category' => $category,
                 'status' => $status,
                 'per_entry' => in_array($legacyId, self::VERIFICATIONS, true),
+                'result_layout' => $legacyId === 1 ? 'questions' : 'standard',
                 'source_url' => $url,
                 'standard_price' => null,
                 'currency' => config('screening.currency'),
@@ -144,11 +146,14 @@ class ProductCatalogSeeder extends Seeder
 
     private function resultFields(int $legacyId, string $category): array
     {
+        if ($legacyId === 1) {
+            return ReferenceQuestions::resultFields();
+        }
         if (in_array($legacyId, self::VERIFICATIONS, true)) {
             return [
                 ['key' => 'outcome', 'label' => 'Outcome', 'type' => 'select', 'is_required' => true, 'is_record_flag' => false,
                     'options' => ['Verified', 'Verified with discrepancy', 'Unable to verify']],
-                ['key' => 'discrepancy', 'label' => 'Record Found', 'type' => 'yes_no', 'is_required' => true, 'is_record_flag' => true],
+                ['key' => 'discrepancy', 'label' => 'Record Found', 'type' => 'yes_no', 'is_required' => true, 'is_record_flag' => true, 'flag_when' => 'no'],
                 ['key' => 'verified_by', 'label' => 'Verified By (Name and Title)', 'type' => 'text', 'is_required' => false, 'is_record_flag' => false],
                 ['key' => 'details', 'label' => 'Details', 'type' => 'textarea', 'is_required' => false, 'is_record_flag' => false],
                 ['key' => 'comment', 'label' => 'Comment', 'type' => 'textarea', 'is_required' => false, 'is_record_flag' => false],

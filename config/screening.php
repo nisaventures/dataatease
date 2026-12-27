@@ -35,10 +35,10 @@ return [
     /* Field types available in product result forms. */
     'field_types' => [
         'yes_no' => 'Yes / No',
-        'text' => 'Short text',
-        'textarea' => 'Long text',
+        'text' => 'Short Text',
+        'textarea' => 'Long Text',
         'date' => 'Date',
-        'select' => 'Choice list',
+        'select' => 'Choice List',
         'number' => 'Number',
     ],
 

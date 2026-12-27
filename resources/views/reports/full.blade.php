@@ -3,8 +3,8 @@
     @php
         $outcomes = $searches->mapWithKeys(fn ($s) => [$s->id => $reports->outcome($s)]);
         $flagged = $outcomes->filter(fn ($o) => $o['flag'])->count();
-        $hasRecordSearches = $searches->contains(fn ($s) => ! $s->product->isVerification());
-        $hasVerifications = $searches->contains(fn ($s) => $s->product->isVerification());
+        $hasRecordSearches = $searches->contains(fn ($s) => ! $s->product->foundIsGood());
+        $hasVerifications = $searches->contains(fn ($s) => $s->product->foundIsGood());
     @endphp
     <h2>Report Summary</h2>
     @if ($flagged)

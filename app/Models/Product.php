@@ -25,8 +25,11 @@ class Product extends Model
 
     protected $fillable = [
         'code', 'name', 'category', 'description', 'status', 'per_entry',
-        'turnaround_days', 'source_url', 'standard_price', 'currency', 'sort',
+        'turnaround_days', 'source_url', 'standard_price', 'currency', 'sort', 'result_layout',
     ];
+
+    /** Result form layouts: standard grid, or one question per row (reference questionnaires). */
+    public const RESULT_LAYOUTS = ['standard' => 'Standard (Fields Side by Side)', 'questions' => 'Questionnaire (One Question per Row)'];
 
     protected function casts(): array
     {
@@ -95,13 +98,14 @@ class Product extends Model
     }
 
     /**
-     * Verifications (employment, education, references, licenses) confirm what
-     * the applicant told us: a record found there is the good outcome. In every
-     * other search a record found is a finding that needs review.
+     * True when "Yes" on the record flag field is the good answer, as in a
+     * verification (the school or employer was found and confirmed) where "No"
+     * needs review. In a criminal or other record search "Yes" (a record found)
+     * needs review. Set per search on its Result Form.
      */
-    public function isVerification(): bool
+    public function foundIsGood(): bool
     {
-        return $this->category === 'verification';
+        return $this->resultFields->firstWhere('is_record_flag', true)?->flagAnswer() === 'no';
     }
 
     public function needsApplicantInformation(): bool

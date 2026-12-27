@@ -12,7 +12,7 @@
 @foreach ($finals as $result)
     <div class="entry">
         @if ($title = $reports->entryTitle($result->entry))<div class="entry-title">{{ $title }}</div>@endif
-        <table class="facts">
+        <table class="facts {{ $search->product->result_layout === 'questions' ? 'qa' : '' }}">
             @foreach (($result->labels ?? []) as $key => $label)
                 @continue(! array_key_exists($key, $result->data ?? []))
                 @php $value = $result->data[$key]; @endphp

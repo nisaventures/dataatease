@@ -48,16 +48,18 @@ class Insights
             ->whereNull('s.deleted_at')->whereNull('o.deleted_at')
             ->where('s.status', 'completed')->whereBetween('s.completed_at', [$from, $until])
             ->when($companyId, fn ($q) => $q->where('o.company_id', $companyId))
-            ->join('products as p', 'p.id', '=', 's.product_id')
-            ->get(['p.category', 's.id', 's.order_id', 's.product_id', 's.quantity', 's.unit_price', 's.third_party_fee', 's.billing_status', 's.record_found',
+            ->selectRaw("exists (select 1 from product_result_fields f where f.product_id = s.product_id and f.is_record_flag = 1 and f.flag_when = 'no') as found_is_good")
+            ->addSelect(['s.id', 's.order_id', 's.product_id', 's.quantity', 's.unit_price', 's.third_party_fee', 's.billing_status', 's.record_found',
                 's.completed_at', 's.completed_by', 's.reopen_count', 'o.company_id', 'o.requested_at'])
+            ->get()
             ->map(function ($s) {
                 $s->value = $s->billing_status === 'no_charge' ? 0 : Money::times((int) $s->quantity, (string) $s->unit_price) + Money::cents($s->third_party_fee);
                 $s->completed_at = CarbonImmutable::parse($s->completed_at);
                 $s->days = $s->requested_at ? BusinessDays::between(CarbonImmutable::parse($s->requested_at), $s->completed_at) : null;
                 $s->month = $s->completed_at->format('Y-m');
-                // In a verification a record found confirms the details: not a finding.
-                if ($s->category === 'verification') {
+                // Where a record found is the good answer (verifications) it is not a finding.
+                $s->found_is_good = (bool) $s->found_is_good;
+                if ($s->found_is_good) {
                     $s->record_found = null;
                 }
 
@@ -200,7 +202,7 @@ class Insights
     /** Share of completed record searches (verifications excluded) that found a record. */
     private static function recordRate(Collection $searches): ?float
     {
-        $records = $searches->where('category', '!=', 'verification');
+        $records = $searches->where('found_is_good', false);
 
         return self::rate($records->where('record_found', true)->count(), $records->count());
     }

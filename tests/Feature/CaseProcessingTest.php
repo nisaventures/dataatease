@@ -421,4 +421,24 @@ class CaseProcessingTest extends TestCase
         $billing = $this->signInStaff('Billing');
         $this->post("/ops/cases/{$order->uuid}/reveal-id")->assertOk(); // cases.view, and it is logged
     }
+
+    public function test_old_verification_answers_are_realigned_with_their_outcome(): void
+    {
+        $order = $this->requestedCase([3]);
+        $this->post("/ops/cases/{$order->uuid}/ongoing");
+        $emp = $this->search($order, 3);
+        [$acme, $globex] = $order->entries()->orderBy('id')->get()->all();
+        // Saved under the old meaning ("Discrepancy found: No").
+        $this->post("/ops/cases/{$order->uuid}/searches/{$emp->id}/results", ['save' => 'complete', 'entry_id' => $acme->id, 'fields' => ['outcome' => 'Verified', 'discrepancy' => 'no']]);
+        $this->post("/ops/cases/{$order->uuid}/searches/{$emp->id}/results", ['save' => 'complete', 'entry_id' => $globex->id, 'fields' => ['outcome' => 'Unable to verify', 'discrepancy' => 'no']]);
+        $this->assertFalse($emp->fresh()->record_found);
+        $this->assertSame(['label' => 'Verified · Unable to verify', 'flag' => true, 'clear' => false], app(Reports::class)->outcome($emp->fresh()->load('results', 'product.resultFields')));
+
+        (require database_path('migrations/2026_12_27_000200_align_verification_record_answers.php'))->up();
+
+        $results = $emp->results()->orderBy('applicant_entry_id')->get();
+        $this->assertSame(['yes', 'no'], $results->map(fn ($r) => $r->data['discrepancy'])->all());
+        $this->assertSame([true, false], $results->pluck('record_found')->all());
+        $this->assertTrue($emp->fresh()->record_found);
+    }
 }

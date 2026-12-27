@@ -110,7 +110,7 @@ class FormBuilderTest extends TestCase
         $form = $this->usForm();
 
         $this->post('/ops/forms', ['name' => 'California applicants', 'country_code' => 'US', 'state' => 'ca', 'copy_from' => $form->id, 'is_default' => 1])->assertRedirect();
-        $copy = FormTemplate::where('name', 'California applicants')->firstOrFail();
+        $copy = FormTemplate::where('name', 'California Applicants')->firstOrFail();
 
         $this->assertSame('CA', $copy->state);
         $this->assertFalse($copy->is_default, 'A state form is never the country default.');

@@ -1026,3 +1026,22 @@ tr.is-kbd-current td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 .print-check { display: flex; gap: 10px; align-items: flex-start; margin: 14px 0 0; }
 .print-box { flex: none; width: 15px; height: 15px; border: 1.5px solid #111; border-radius: 2px; margin-top: 3px; }
 code { overflow-wrap: anywhere; }
+
+/* Result form, questionnaire layout: one question per row, question on the left, answer on the right */
+fieldset.form-qa { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; }
+.form-qa > .qa-row { border-bottom: 1px solid var(--line); padding: 12px 0; }
+.form-qa > .qa-row:last-child { border-bottom: 0; }
+.form-qa .field { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); column-gap: 24px; row-gap: 6px; align-items: start; margin: 0; }
+.form-qa .field > :not(.label) { grid-column: 2; }
+.form-qa .field > .label { grid-column: 1; grid-row: 1 / span 3; padding-top: 10px; }
+.form-qa .label, .form-qa fieldset.field legend { font-size: 15px; font-weight: 600; color: var(--ink); letter-spacing: 0; text-transform: none; line-height: 1.45; }
+.form-qa fieldset.field { display: block; }
+.form-qa fieldset.field legend { float: left; width: calc(40% - 12px); margin: 0; padding-top: 2px; }
+.form-qa fieldset.field > :not(legend) { margin-left: calc(40% + 12px); }
+@media (max-width: 720px) {
+    .form-qa .field { grid-template-columns: minmax(0, 1fr); }
+    .form-qa .field > .label, .form-qa .field > :not(.label) { grid-column: 1; grid-row: auto; padding-top: 0; }
+    .form-qa fieldset.field legend { float: none; width: auto; margin-bottom: 8px; }
+    .form-qa fieldset.field > :not(legend) { margin-left: 0; }
+}
+.layout-form { align-items: flex-end; } .layout-form .field { margin-bottom: 0; }

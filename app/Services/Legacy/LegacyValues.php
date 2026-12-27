@@ -220,14 +220,25 @@ final class LegacyValues
         return $data === null ? null : array_filter($data, fn ($v) => $v !== null);
     }
 
-    /** Legacy verification row => findings for the verification products (outcome, discrepancy, verified_by, details, comment). */
+    /**
+     * Legacy verification row => findings for the verification products.
+     * "discrepancy" is the Record Found question: Yes when the reference,
+     * school, employer or license was found and verified. Professional
+     * references also fill the questionnaire fields, keyed by the old columns.
+     */
     public static function verification(string $table, array $r): array
     {
         $lines = fn (array $pairs) => collect($pairs)->filter(fn ($v) => self::text($v) !== null)->map(fn ($v, $k) => $k.': '.$v)->implode("\n") ?: null;
 
         return match ($table) {
             'professional_ref' => [
-                'outcome' => self::yes($r['verified']) ? 'Verified' : 'Unable to verify', 'discrepancy' => 'no', 'verified_by' => self::text($r['verified_by']),
+                'verified' => self::yes($r['verified']) ? 'yes' : 'no', 'verified_on' => self::date($r['verified_on'])?->format('Y-m-d'),
+                'title' => self::text($r['title']), 'works_at' => self::text($r['works_at']), 'known_for' => self::text($r['known_for']),
+                'responsibilities' => self::text($r['responsibilities'], 5000), 'attendance' => self::text($r['attendance']), 'on_time' => self::text($r['on_time']),
+                'improve' => self::text($r['improve'], 5000), 'strengths' => self::text($r['strengths'], 5000), 'nature' => self::text($r['nature'], 5000),
+                'stress' => self::text($r['stress']), 'discipline' => self::text($r['discipline'], 5000), 'promote' => self::text($r['promote']),
+                'leaving' => self::text($r['leaving']), 'rehire' => self::text($r['rehire']),
+                'outcome' => self::yes($r['verified']) ? 'Verified' : 'Unable to verify', 'discrepancy' => self::yes($r['verified']) ? 'yes' : 'no', 'verified_by' => self::text($r['verified_by']),
                 'details' => $lines(['Verified on' => $r['verified_on'], 'Title' => $r['title'], 'Worked together at' => $r['works_at'], 'Known for' => $r['known_for'],
                     'Responsibilities' => $r['responsibilities'], 'Attendance' => $r['attendance'], 'Punctuality' => $r['on_time'], 'Areas to improve' => $r['improve'],
                     'Strengths' => $r['strengths'], 'Nature' => $r['nature'], 'Handling stress' => $r['stress'], 'Discipline' => $r['discipline'],
@@ -240,20 +251,20 @@ final class LegacyValues
 
                 return [
                     'outcome' => $attended ? ($graduated || self::text($r['graduation_verified']) === null ? 'Verified' : 'Verified with discrepancy') : 'Unable to verify',
-                    'discrepancy' => $attended && self::text($r['graduation_verified']) !== null && ! $graduated ? 'yes' : 'no',
+                    'discrepancy' => $attended ? 'yes' : 'no',
                     'verified_by' => self::text($r['method']),
                     'details' => $lines(['Attended' => $r['attended'], 'Graduation date' => $r['graduation_date'], 'Graduation verified' => $r['graduation_verified'], 'Degree' => $r['degree_type'], 'Major' => $r['major']]),
                     'comment' => self::text($r['comment'], 5000),
                 ];
             })(),
             'employment_ref' => [
-                'outcome' => self::yes($r['was_employed']) ? 'Verified' : 'Unable to verify', 'discrepancy' => 'no',
+                'outcome' => self::yes($r['was_employed']) ? 'Verified' : 'Unable to verify', 'discrepancy' => self::yes($r['was_employed']) ? 'yes' : 'no',
                 'verified_by' => self::text($r['obtained_from']),
                 'details' => $lines(['Employed' => $r['was_employed'], 'Start date' => $r['start'], 'End date' => $r['end'], 'Position' => $r['position'], 'Method' => $r['method']]),
                 'comment' => self::text($r['comment'], 5000),
             ],
             default => [ // pro_licence_ref
-                'outcome' => self::yes($r['verified']) ? 'Verified' : 'Unable to verify', 'discrepancy' => 'no',
+                'outcome' => self::yes($r['verified']) ? 'Verified' : 'Unable to verify', 'discrepancy' => self::yes($r['verified']) ? 'yes' : 'no',
                 'verified_by' => self::text($r['profession']),
                 'details' => $lines(['License number' => $r['number'], 'License type' => $r['licence_type'], 'State' => $r['state'], 'Agency' => $r['agency'],
                     'Owner' => $r['owner'], 'Owner address' => $r['owner_address'], 'Issued' => $r['issued'], 'Expires' => $r['expires'], 'Status' => $r['licence_status']]),

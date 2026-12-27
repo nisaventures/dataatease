@@ -39,9 +39,9 @@ class VerificationEmailTest extends TestCase
     public function test_templates_are_managed_by_super_admin_with_placeholders(): void
     {
         $this->signInStaff();
-        $this->get('/ops/verification-templates')->assertOk()->assertSee('Employment verification request')->assertSee('{ssn_last4}')->assertSee('{employer}');
+        $this->get('/ops/verification-templates')->assertOk()->assertSee('Employment Verification Request')->assertSee('{ssn_last4}')->assertSee('{employer}');
         $this->post('/ops/verification-templates', ['name' => 'Payroll SSN check', 'section' => 'employment', 'subject' => 'Check {applicant_name}', 'body' => 'SSN {ssn}', 'is_active' => 1])->assertRedirect();
-        $t = VerificationTemplate::where('name', 'Payroll SSN check')->firstOrFail();
+        $t = VerificationTemplate::where('name', 'Payroll SSN Check')->firstOrFail();
         $this->assertTrue($t->usesFullSsn());
         $this->post('/ops/verification-templates', ['name' => '', 'subject' => '', 'body' => ''])->assertSessionHasErrorsIn('newTemplate', ['name', 'subject', 'body']);
         $this->put("/ops/verification-templates/{$t->id}", ['name' => 'Payroll SSN check', 'section' => 'employment', 'subject' => 'Check', 'body' => 'SSN {ssn}', 'is_active' => 0])->assertRedirect();
