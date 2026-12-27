@@ -220,10 +220,16 @@ class Order extends Model
         return $this->status === 'invited';
     }
 
-    /** Clients may change the order (applicant info, searches) only until Data At Ease starts work. */
+    /** Clients may change the order (applicant info, remove searches) only until Data At Ease starts work. */
     public function isEditableByClient(): bool
     {
         return in_array($this->status, ['invited', 'requested'], true);
+    }
+
+    /** Clients may add searches until the order is completed, also while Data At Ease works on it (Ongoing). */
+    public function clientCanAddSearches(): bool
+    {
+        return in_array($this->status, ['invited', 'requested', 'ongoing'], true);
     }
 
     public function transitionTo(string $to, ?string $reason = null, ?Model $actor = null): void

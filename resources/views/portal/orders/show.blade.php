@@ -92,9 +92,9 @@
                         </li>
                     @endforeach
                 </ul>
-                @if ($canEditSearches)
+                @if ($canAddSearches)
                     <details class="details-card add-searches">
-                        <summary><span><x-icon name="plus" class="icon" /> Add searches</span></summary>
+                        <summary><span><x-icon name="plus" class="icon" /> Add Searches</span>@if ($order->status === 'ongoing')<span class="small muted">Searches added now can no longer be removed.</span>@endif</summary>
                         <form method="POST" action="{{ route('portal.orders.searches.add', $order) }}" class="card-body">
                             @csrf
                             <div class="picker" data-picker>
@@ -121,8 +121,10 @@
                 @endif
             </section>
 
-            @if ($order->status === 'ongoing' || $order->status === 'completed')
-                <div class="alert alert-info"><x-icon name="lock" /><span>Data At Ease is currently processing this order; therefore, further modifications are no longer possible. {{ \App\Support\Features::clientMessages() ? 'Please use the messages to request any changes.' : 'Please contact Data At Ease to request any changes.' }}</span></div>
+            @if ($order->status === 'ongoing')
+                <div class="alert alert-info"><x-icon name="lock" /><span>Data At Ease is currently processing this order. You can still add searches; however, searches can no longer be removed and the applicant's information can no longer be changed. {{ \App\Support\Features::clientMessages() ? 'Please use the messages to request any changes.' : 'Please contact Data At Ease to request any changes.' }}</span></div>
+            @elseif ($order->status === 'completed')
+                <div class="alert alert-info"><x-icon name="lock" /><span>This order is completed, so it can no longer be changed. {{ \App\Support\Features::clientMessages() ? 'Please use the messages to request any changes.' : 'Please contact Data At Ease to request any changes.' }}</span></div>
             @endif
             @if (! $order->isAwaitingForm())
                 <section class="card">

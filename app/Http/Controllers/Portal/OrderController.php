@@ -183,14 +183,16 @@ class OrderController extends Controller
 
         $user = $request->user('client');
         $canEditSearches = $order->isEditableByClient() && $user->can('orders.edit-requested');
+        $canAddSearches = $order->clientCanAddSearches() && $user->can('orders.edit-requested');
         $onOrder = $order->searches->pluck('product_id')->all();
 
         return view('portal.orders.show', [
             'order' => $order,
             'canEditSearches' => $canEditSearches,
+            'canAddSearches' => $canAddSearches,
             'canEditInfo' => $order->status === 'requested' && $user->can('orders.edit-requested'),
             'missing' => app(OrderEditController::class)->missingInformation($order, $request),
-            'addable' => $canEditSearches ? ProductCategory::group(Product::active()->whereNotIn('id', $onOrder)->ordered()->get()) : collect(),
+            'addable' => $canAddSearches ? ProductCategory::group(Product::active()->whereNotIn('id', $onOrder)->ordered()->get()) : collect(),
             'entriesBySection' => $order->entries()->get()->groupBy('section_key'),
             'timeline' => self::timeline($order),
         ]);

@@ -19,8 +19,9 @@ use Illuminate\View\View;
 
 /**
  * Changes a client may make to their own order (CP-04, CP-06):
- *  - applicant information and searches, only while the order is REQUESTED
- *    (searches also while INVITED); read-only once Data At Ease starts (ONGOING);
+ *  - applicant information only while the order is REQUESTED;
+ *  - removing searches while INVITED or REQUESTED;
+ *  - adding searches until the order is COMPLETED (also while ONGOING);
  *  - the applicant's email while the form is still awaited.
  * The applicant's original answers are kept; only the current values change.
  */
@@ -135,21 +136,30 @@ class OrderEditController extends Controller
     public function addSearches(Request $request, string $order): RedirectResponse
     {
         $order = $this->order($request, $order);
-        abort_unless($order->isEditableByClient(), 403);
+        if (! $order->clientCanAddSearches()) {
+            return redirect()->route('portal.orders.show', $order)->with('warning', 'This order is completed, so searches can no longer be added. Please contact Data At Ease to request any changes.');
+        }
         $data = $request->validate([
             'products' => ['required', 'array', 'min:1'],
             'products.*' => ['integer', Rule::exists('products', 'id')->where('status', 'active')],
         ], ['products.required' => 'Choose at least one search to add.']);
 
         $existing = $order->searches()->pluck('product_id')->all();
+        $ongoing = $order->status === 'ongoing'; // Data At Ease is already working: the new search starts right away
+        $user = $request->user('client');
         $added = [];
         foreach (Product::active()->whereIn('id', $data['products'])->whereNotIn('id', $existing)->get() as $product) {
-            $trashed = $order->searches()->withTrashed()->where('product_id', $product->id)->first();
-            if ($trashed) {
-                $trashed->restore();
-                $trashed->update(['status' => 'requested', 'unit_price' => $product->priceFor($order->company)]);
+            $values = ['status' => $ongoing ? 'ongoing' : 'requested', 'unit_price' => $product->priceFor($order->company),
+                'started_at' => $ongoing ? now() : null, 'completed_at' => null, 'completed_by' => null, 'record_found' => null];
+            $search = $order->searches()->withTrashed()->where('product_id', $product->id)->first();
+            if ($search) {
+                $search->restore();
+                $search->update($values);
             } else {
-                $order->searches()->create(['product_id' => $product->id, 'status' => 'requested', 'unit_price' => $product->priceFor($order->company)]);
+                $search = $order->searches()->create($values + ['product_id' => $product->id]);
+            }
+            if ($ongoing) {
+                $search->log('added', null, 'Added by the client ('.$user->name.') while the order was Ongoing');
             }
             $added[] = $product->name;
         }
@@ -166,7 +176,9 @@ class OrderEditController extends Controller
     public function removeSearch(Request $request, string $order, int $search): RedirectResponse
     {
         $order = $this->order($request, $order);
-        abort_unless($order->isEditableByClient(), 403);
+        if (! $order->isEditableByClient()) {
+            return redirect()->route('portal.orders.show', $order)->with('warning', 'Data At Ease is currently processing this order, so searches can no longer be removed. Please contact Data At Ease to request any changes.');
+        }
         /** @var OrderSearch $item */
         $item = $order->searches()->with('product')->findOrFail($search);
 

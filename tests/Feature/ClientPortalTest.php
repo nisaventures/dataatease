@@ -123,7 +123,7 @@ class ClientPortalTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['event' => 'applicant_information_changed']);
     }
 
-    public function test_searches_can_be_added_and_removed_until_data_at_ease_starts(): void
+    public function test_searches_can_be_removed_until_data_at_ease_starts_and_added_until_completed(): void
     {
         $order = $this->requestedOrder([3, 5]);
         $education = $this->product(2);
@@ -137,10 +137,22 @@ class ClientPortalTest extends TestCase
         $this->delete("/portal/orders/{$order->uuid}/searches/{$oig->id}")->assertRedirect();
         $this->assertSoftDeleted($oig);
 
+        // Ongoing: searches can still be added (they start right away), but none can be removed.
         $order->transitionTo('ongoing', 'Started');
-        $this->post("/portal/orders/{$order->uuid}/searches", ['products' => [$this->product(8)->id]])->assertForbidden();
+        $this->get("/portal/orders/{$order->uuid}")->assertSee('You can still add searches')->assertSee('Add Searches')
+            ->assertDontSee('aria-label="Remove', false);
+        $this->post("/portal/orders/{$order->uuid}/searches", ['products' => [$this->product(8)->id]])->assertRedirect();
+        $added = $order->searches()->where('product_id', $this->product(8)->id)->firstOrFail();
+        $this->assertSame('ongoing', $added->status);
+        $this->assertStringContainsString('Added by the client', $added->activity()->first()->note);
+        $this->delete("/portal/orders/{$order->uuid}/searches/{$added->id}")->assertSessionHas('warning', fn ($m) => str_contains($m, 'can no longer be removed'));
+        $this->assertNotSoftDeleted($added);
         $this->get("/portal/orders/{$order->uuid}/edit/identity")->assertRedirect("/portal/orders/{$order->uuid}");
-        $this->get("/portal/orders/{$order->uuid}")->assertSee('further modifications are no longer possible');
+
+        // Completed: nothing can be added.
+        $order->transitionTo('completed', 'Done');
+        $this->post("/portal/orders/{$order->uuid}/searches", ['products' => [$this->product(2)->id]])->assertSessionHas('warning');
+        $this->get("/portal/orders/{$order->uuid}")->assertSee('This order is completed')->assertDontSee('Add Searches');
     }
 
     // ------------------------------------------------------------------ invitations and release (CP-06, CP-05b)
