@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Models\OrderSearch;
 use App\Services\Application\SectionSchema;
 use App\Support\Audit;
+use App\Support\DateFormat;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
@@ -116,10 +117,13 @@ class Reports
         $answer = fn ($r) => ($choice ? ($r->data[$choice->key] ?? null) : null) ?? ($verification ? ($r->data['outcome'] ?? null) : null);
         $values = $finals->map($answer)->filter()->unique()->values();
         $badValue = fn ($v) => preg_match('/discrep|unable|positive|dilute/i', $v);
+        // Any flag question answered with its flag answer (a search can have several, e.g. attended and graduated).
+        $flagFields = $search->product->resultFields->where('is_record_flag', true);
+        $raised = fn ($r) => $flagFields->contains(fn ($f) => ($r->data[$f->key] ?? null) === $f->flagAnswer());
 
         if ($verification) {
             // Each finding is judged by its outcome when it has one, otherwise by the flag question ("No" needs review).
-            $bad = $finals->contains(fn ($r) => ($v = $answer($r)) ? (bool) $badValue($v) : $r->record_found === false);
+            $bad = $finals->contains(fn ($r) => ($v = $answer($r)) ? (bool) $badValue($v) : ($raised($r) || $r->record_found === false));
             $label = $values->isNotEmpty() ? $values->implode(' · ') : match (true) {
                 $bad => 'Not Verified',
                 $finals->contains(fn ($r) => $r->record_found === true) => 'Verified',
@@ -130,15 +134,28 @@ class Reports
         }
 
         if ($values->isNotEmpty()) {
-            $bad = (bool) $search->record_found || $values->contains($badValue);
+            $bad = (bool) $search->record_found || $values->contains($badValue) || $finals->contains($raised);
 
             return ['label' => $values->implode(' · '), 'flag' => $bad, 'clear' => ! $bad && $search->record_found === false];
         }
 
         return match (true) {
             $search->record_found === true => ['label' => 'Record Found', 'flag' => true, 'clear' => false],
+            $finals->contains($raised) => ['label' => 'Needs Review', 'flag' => true, 'clear' => false],
             $search->record_found === false => ['label' => 'Clear', 'flag' => false, 'clear' => true],
             default => ['label' => 'Completed', 'flag' => false, 'clear' => false],
+        };
+    }
+
+    /** A saved finding as people read it: dates in the system format, Yes / No, "Currently employed". */
+    public static function displayValue(mixed $value): string
+    {
+        return match (true) {
+            $value === 'present' => 'Currently employed',
+            is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1 => DateFormat::display($value),
+            in_array($value, ['yes', 'no'], true) => ucfirst($value),
+            is_array($value) => implode(', ', $value),
+            default => (string) $value,
         };
     }
 

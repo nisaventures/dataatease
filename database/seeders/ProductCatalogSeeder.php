@@ -122,7 +122,7 @@ class ProductCatalogSeeder extends Seeder
                 'category' => $category,
                 'status' => $status,
                 'per_entry' => in_array($legacyId, self::VERIFICATIONS, true),
-                'result_layout' => $legacyId === 1 ? 'questions' : 'standard',
+                'result_layout' => in_array($legacyId, [1, 2, 3], true) ? 'questions' : 'standard',
                 'source_url' => $url,
                 'standard_price' => null,
                 'currency' => config('screening.currency'),
@@ -148,6 +148,12 @@ class ProductCatalogSeeder extends Seeder
     {
         if ($legacyId === 1) {
             return ReferenceQuestions::resultFields();
+        }
+        if ($legacyId === 2) {
+            return ReferenceQuestions::resultFields(ReferenceQuestions::EDUCATION);
+        }
+        if ($legacyId === 3) {
+            return ReferenceQuestions::resultFields(ReferenceQuestions::EMPLOYMENT);
         }
         if (in_array($legacyId, self::VERIFICATIONS, true)) {
             return [

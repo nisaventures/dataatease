@@ -16,7 +16,7 @@
             @foreach (($result->labels ?? []) as $key => $label)
                 @continue(! array_key_exists($key, $result->data ?? []))
                 @php $value = $result->data[$key]; @endphp
-                <tr><td class="k">{{ $currentLabels[$key] ?? $label }}</td><td class="pre">{{ is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) ? \App\Support\DateFormat::display($value) : (in_array($value, ['yes', 'no'], true) ? ucfirst($value) : $value) }}</td></tr>
+                <tr><td class="k">{{ $currentLabels[$key] ?? $label }}</td><td class="pre">{{ \App\Services\Reports::displayValue($value) }}</td></tr>
             @endforeach
         </table>
     </div>

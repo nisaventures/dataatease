@@ -145,10 +145,13 @@ class CaseProcessingTest extends TestCase
         $this->assertSame('ongoing', $order->fresh()->status, 'The case waits for the other search.');
 
         // Per-entry: one result per employer; the search completes when both are final.
-        $verified = ['outcome' => 'Verified', 'discrepancy' => 'no', 'details' => 'Dates and title confirmed'];
+        $verified = ['was_employed' => 'yes', 'position' => 'Nurse', 'start' => '01/06/2020', 'end__current' => '1', 'comment' => 'Dates and title confirmed'];
         $this->post("/ops/cases/{$order->uuid}/searches/{$emp->id}/results", ['save' => 'complete', 'entry_id' => $acme->id, 'fields' => $verified])->assertSessionHasNoErrors();
+        $acmeResult = $emp->results()->where('applicant_entry_id', $acme->id)->first();
+        $this->assertSame(['present', '2020-01-06'], [$acmeResult->data['end'], $acmeResult->data['start']], '"Currently employed" is saved instead of an end date.');
+        $this->assertSame('Currently employed', Reports::displayValue($acmeResult->data['end']));
         $this->assertSame('ongoing', $emp->fresh()->status);
-        $this->post("/ops/cases/{$order->uuid}/searches/{$emp->id}/results", ['save' => 'complete', 'entry_id' => $globex->id, 'fields' => ['outcome' => 'Verified with discrepancy', 'discrepancy' => 'yes', 'details' => 'End date 2019-06']])->assertSessionHasNoErrors();
+        $this->post("/ops/cases/{$order->uuid}/searches/{$emp->id}/results", ['save' => 'complete', 'entry_id' => $globex->id, 'fields' => ['was_employed' => 'yes', 'end' => '06/30/2019', 'comment' => 'End date 2019-06']])->assertSessionHasNoErrors();
 
         $this->assertSame('completed', $emp->fresh()->status);
         $this->assertTrue($emp->fresh()->record_found);
@@ -428,9 +431,12 @@ class CaseProcessingTest extends TestCase
         $this->post("/ops/cases/{$order->uuid}/ongoing");
         $emp = $this->search($order, 3);
         [$acme, $globex] = $order->entries()->orderBy('id')->get()->all();
-        // Saved under the old meaning ("Discrepancy found: No").
-        $this->post("/ops/cases/{$order->uuid}/searches/{$emp->id}/results", ['save' => 'complete', 'entry_id' => $acme->id, 'fields' => ['outcome' => 'Verified', 'discrepancy' => 'no']]);
-        $this->post("/ops/cases/{$order->uuid}/searches/{$emp->id}/results", ['save' => 'complete', 'entry_id' => $globex->id, 'fields' => ['outcome' => 'Unable to verify', 'discrepancy' => 'no']]);
+        // Saved under the old fields and meaning ("Discrepancy found: No").
+        foreach ([[$acme, 'Verified'], [$globex, 'Unable to verify']] as [$entry, $outcome]) {
+            $emp->results()->create(['applicant_entry_id' => $entry->id, 'data' => ['outcome' => $outcome, 'discrepancy' => 'no'], 'labels' => ['outcome' => 'Outcome', 'discrepancy' => 'Discrepancy Found'],
+                'record_found' => false, 'state' => 'final', 'finalised_at' => now(), 'entered_by' => $this->staff->id]);
+        }
+        $emp->update(['record_found' => false]);
         $this->assertFalse($emp->fresh()->record_found);
         $this->assertSame(['label' => 'Verified · Unable to verify', 'flag' => true, 'clear' => false], app(Reports::class)->outcome($emp->fresh()->load('results', 'product.resultFields')));
 

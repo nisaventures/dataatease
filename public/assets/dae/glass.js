@@ -774,3 +774,15 @@ document.querySelectorAll('dialog[data-open-on-load]').forEach(function (d) { if
   document.addEventListener('change', function () { setTimeout(level, 0); });
   level();
 })();
+
+/* Result form: a button that writes a standard sentence into the Comment box ("Contact Not Authorized"). */
+document.addEventListener('click', function (e) {
+  var btn = e.target.closest('[data-fill-text]');
+  if (!btn) { return; }
+  var box = document.getElementById(btn.getAttribute('data-fill-text'));
+  if (!box) { return; }
+  var text = btn.getAttribute('data-text');
+  if (box.value.indexOf(text) === -1) { box.value = box.value ? box.value.replace(/\s*$/, '') + '\n' + text : text; }
+  box.focus();
+  box.dispatchEvent(new Event('input', { bubbles: true }));
+});

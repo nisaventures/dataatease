@@ -38,6 +38,7 @@ return [
         'text' => 'Short Text',
         'textarea' => 'Long Text',
         'date' => 'Date',
+        'end_date' => 'End Date or Currently Employed',
         'select' => 'Choice List',
         'number' => 'Number',
     ],

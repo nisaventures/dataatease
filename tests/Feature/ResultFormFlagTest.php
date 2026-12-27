@@ -33,10 +33,10 @@ class ResultFormFlagTest extends TestCase
         $this->assertSame('no', $field->fresh()->flagAnswer());
         $this->assertTrue($product->fresh()->foundIsGood());
 
-        // A second flag question replaces the first.
+        // A search can have more than one flag question.
         $this->post("/ops/products/{$product->id}/fields", ['label' => 'Identity confirmed', 'type' => 'yes_no', 'flag' => 'yes'])->assertSessionHas('status');
-        $this->assertFalse($field->fresh()->is_record_flag);
-        $this->assertSame(1, $product->resultFields()->where('is_record_flag', true)->count());
+        $this->assertTrue($field->fresh()->is_record_flag);
+        $this->assertSame(2, $product->resultFields()->where('is_record_flag', true)->count());
 
         $this->get("/ops/products/{$product->id}?tab=results")->assertOk()->assertSee('Flag when the answer is No')->assertSee('Flags Yes');
     }
@@ -56,6 +56,16 @@ class ResultFormFlagTest extends TestCase
 
         $this->put("/ops/products/{$reference->id}/result-layout", ['result_layout' => 'standard'])->assertSessionHas('status');
         $this->assertSame('standard', $reference->fresh()->result_layout);
+    }
+
+    public function test_education_and_employment_use_the_previous_systems_forms(): void
+    {
+        $education = Product::where('code', 'education_verification')->firstOrFail();
+        $employment = Product::where('code', 'employment_verification')->firstOrFail();
+        $this->assertSame(['questions', 'questions'], [$education->result_layout, $employment->result_layout]);
+        $this->assertSame(['attended', 'graduation_verified'], $education->resultFields->where('is_record_flag', true)->pluck('key')->values()->all());
+        $this->assertSame('end_date', $employment->resultFields->firstWhere('key', 'end')->type);
+        $this->assertTrue($education->foundIsGood() && $employment->foundIsGood());
     }
 
     public function test_questions_keep_sentence_case(): void

@@ -1045,3 +1045,4 @@ fieldset.form-qa { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; }
     .form-qa fieldset.field > :not(legend) { margin-left: 0; }
 }
 .layout-form { align-items: flex-end; } .layout-form .field { margin-bottom: 0; }
+.form-qa > .contact-note { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; font-weight: 600; color: var(--ink); }

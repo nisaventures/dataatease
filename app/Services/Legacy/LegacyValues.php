@@ -250,6 +250,10 @@ final class LegacyValues
                 $graduated = self::yes($r['graduation_verified']);
 
                 return [
+                    'attended' => $attended ? 'yes' : 'no',
+                    'graduation_verified' => self::text($r['graduation_verified']) === null ? null : ($graduated ? 'yes' : 'no'),
+                    'graduation_date' => self::date($r['graduation_date'])?->format('Y-m-d'), 'degree_type' => self::text($r['degree_type']),
+                    'major' => self::text($r['major']), 'method' => self::text($r['method']),
                     'outcome' => $attended ? ($graduated || self::text($r['graduation_verified']) === null ? 'Verified' : 'Verified with discrepancy') : 'Unable to verify',
                     'discrepancy' => $attended ? 'yes' : 'no',
                     'verified_by' => self::text($r['method']),
@@ -258,6 +262,10 @@ final class LegacyValues
                 ];
             })(),
             'employment_ref' => [
+                'was_employed' => self::yes($r['was_employed']) ? 'yes' : 'no', 'obtained_from' => self::text($r['obtained_from']),
+                'start' => self::date($r['start'])?->format('Y-m-d'),
+                'end' => preg_match('/present|current|till date|now/i', (string) $r['end']) ? 'present' : self::date($r['end'])?->format('Y-m-d'),
+                'position' => self::text($r['position']), 'method' => self::text($r['method']),
                 'outcome' => self::yes($r['was_employed']) ? 'Verified' : 'Unable to verify', 'discrepancy' => self::yes($r['was_employed']) ? 'yes' : 'no',
                 'verified_by' => self::text($r['obtained_from']),
                 'details' => $lines(['Employed' => $r['was_employed'], 'Start date' => $r['start'], 'End date' => $r['end'], 'Position' => $r['position'], 'Method' => $r['method']]),

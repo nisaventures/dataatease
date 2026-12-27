@@ -10,6 +10,13 @@
     @csrf
     @if ($entry)<input type="hidden" name="entry_id" value="{{ $entry->id }}">@endif
     <fieldset class="{{ $search->product->result_layout === 'questions' ? 'form-qa' : 'form-grid' }}" @disabled(! $canSave || $order->status === 'invited')>
+        @php $contactWho = ['employment' => 'employer', 'education' => 'school'][$entry?->section_key] ?? null; @endphp
+        @if ($contactWho && $search->product->resultFields->firstWhere('key', 'comment'))
+            <div class="span-full qa-row contact-note">
+                <span>If the applicant did not authorize Data At Ease to contact the {{ $contactWho }}:</span>
+                <button type="button" class="btn btn-sm" data-fill-text="{{ $prefix }}-comment" data-text="The applicant did not authorize Data At Ease to contact the {{ $contactWho }}."><x-icon name="alert" /> Contact Not Authorized</button>
+            </div>
+        @endif
         @foreach ($search->product->resultFields as $field)
             @php $id = $prefix.'-'.$field->key; $v = $value($field->key); $err = $oldFor ? $errors->first('fields.'.$field->key) ?: $errors->first($field->key) : null; @endphp
             <div class="{{ in_array($field->type, ['textarea'], true) ? 'span-full' : '' }} qa-row">
@@ -36,6 +43,22 @@
                         @break
                     @case('date')
                         <x-field name="fields[{{ $field->key }}]" :label="$field->label" type="date" :value="$v" :id="$id" :required="$field->is_required" />
+                        @break
+                    @case('end_date')
+                        @php $current = $oldFor && old('fields') !== null ? (bool) old('fields.'.$field->key.'__current') : $v === 'present'; @endphp
+                        <div class="field {{ $err ? 'has-error' : '' }}">
+                            <label class="label" for="{{ $id }}">{{ $field->label }}@if ($field->is_required)<span class="req" aria-hidden="true">*</span>@endif</label>
+                            <label class="check"><input type="checkbox" name="fields[{{ $field->key }}__current]" value="1" @checked($current)> Currently employed</label>
+                            <div data-show-when="fields[{{ $field->key }}__current]|!=|1">
+                                <div class="input-group date-input" data-date-input="date" data-date-format="{{ \App\Support\DateFormat::php() }}">
+                                    <input id="{{ $id }}" name="fields[{{ $field->key }}]" type="text" inputmode="numeric" autocomplete="off" class="input" maxlength="10"
+                                           value="{{ $v === 'present' ? '' : \App\Support\DateFormat::forInput($v, 'date') }}" placeholder="{{ \App\Support\DateFormat::placeholder() }}" aria-label="{{ $field->label }}">
+                                    <input type="date" class="date-native" tabindex="-1" aria-hidden="true" data-date-native>
+                                    <button type="button" class="input-action" data-date-picker aria-label="Choose a date from a calendar"><x-icon name="calendar" /></button>
+                                </div>
+                            </div>
+                            @if ($err)<span class="field-error">{{ $err }}</span>@endif
+                        </div>
                         @break
                     @case('textarea')
                         <div class="field {{ $err ? 'has-error' : '' }}">

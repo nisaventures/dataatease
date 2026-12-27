@@ -135,7 +135,9 @@ class LegacyImportTest extends TestCase
         $this->assertSame(['employer' => 'Acme Corp', 'position' => 'Nurse', 'city' => 'Edison', 'state' => 'NJ', 'country_code' => 'US', 'start' => '2019-03', 'is_current' => '1', 'may_contact' => 'yes'],
             array_diff_key($employer->data, ['legacy_details' => 1]));
         $verification = SearchResult::where('applicant_entry_id', $employer->id)->firstOrFail();
-        $this->assertSame('Verified', $verification->data['outcome']);
+        $this->assertSame(['was_employed' => 'yes', 'obtained_from' => 'HR Manager (Jane Doe)', 'end' => 'present', 'position' => 'Nurse', 'method' => 'Phone', 'comment' => 'Confirmed by HR'],
+            array_intersect_key($verification->data, array_flip(['was_employed', 'obtained_from', 'end', 'position', 'method', 'comment'])));
+        $this->assertTrue($verification->record_found);
         $this->assertSame('draft', $verification->state); // employment search still ongoing
         $county = $priya->searches->firstWhere('product.legacy_id', 18);
         $this->assertSame('12.50', $county->third_party_fee);

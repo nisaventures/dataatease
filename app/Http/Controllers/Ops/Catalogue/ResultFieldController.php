@@ -22,7 +22,6 @@ class ResultFieldController extends Controller
         }
 
         $field = $product->resultFields()->create($data + ['key' => $key, 'sort' => (int) $product->resultFields()->max('sort') + 10]);
-        $this->onlyFlag($product, $field);
 
         return $this->back($product, "Field “{$data['label']}” added.");
     }
@@ -30,7 +29,6 @@ class ResultFieldController extends Controller
     public function update(Request $request, Product $product, ProductResultField $field): RedirectResponse
     {
         $field->update($this->validated($request));
-        $this->onlyFlag($product, $field);
 
         return $this->back($product, "Field “{$field->label}” saved.");
     }
@@ -95,14 +93,6 @@ class ResultFieldController extends Controller
         $data['flag_when'] = $flag === 'no' ? 'no' : 'yes';
 
         return $data;
-    }
-
-    /** A search has one flag question: marking this one clears any other. */
-    private function onlyFlag(Product $product, ProductResultField $field): void
-    {
-        if ($field->is_record_flag) {
-            $product->resultFields()->whereKeyNot($field->id)->where('is_record_flag', true)->get()->each->update(['is_record_flag' => false]);
-        }
     }
 
     private function back(Product $product, ?string $message = null): RedirectResponse

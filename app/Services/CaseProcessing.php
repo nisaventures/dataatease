@@ -317,7 +317,9 @@ class CaseProcessing
         $values = [];
         foreach ($fields as $field) {
             $value = $input[$field->key] ?? null;
-            if ($field->type === 'date' && $value) {
+            if ($field->type === 'end_date' && ! empty($input[$field->key.'__current'])) {
+                $value = 'present'; // "Currently employed" ticked: no end date
+            } elseif (in_array($field->type, ['date', 'end_date'], true) && $value) {
                 $value = DateFormat::toIso($value);
             }
             $values[$field->key] = is_string($value) ? trim($value) : $value;
@@ -326,6 +328,7 @@ class CaseProcessing
                 'yes_no' => [Rule::in(['yes', 'no'])],
                 'select' => [Rule::in($field->options ?? [])],
                 'date' => ['date'],
+                'end_date' => $values[$field->key] === 'present' ? [Rule::in(['present'])] : ['date'],
                 'number' => ['numeric'],
                 'textarea' => ['string', 'max:20000'],
                 default => ['string', 'max:2000'],
