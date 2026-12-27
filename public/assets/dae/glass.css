@@ -1078,3 +1078,4 @@ a.hbar-name:hover { color: var(--accent); }
 .client-bars td .hbar-track { display: inline-block; vertical-align: middle; width: calc(100% - 5ch); margin-right: 8px; }
 .client-bars td .num { display: inline-block; min-width: 3ch; text-align: right; }
 .hbar-track.is-alt > span { background: var(--chart-2, #9B27B0); }
+.report-edit-entry { margin: 0 0 10px; font-size: 14px; font-weight: 600; padding-bottom: 6px; border-bottom: 1px solid var(--line); }

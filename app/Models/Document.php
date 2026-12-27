@@ -24,6 +24,7 @@ class Document extends Model
         'signed_release' => 'Signed authorization (release)',
         'signature' => 'Hand-drawn signature',
         'report_upload' => 'Uploaded report',
+        'report_version' => 'Earlier report version',
         'internal' => 'Internal',
     ];
 

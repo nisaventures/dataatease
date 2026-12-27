@@ -287,7 +287,7 @@ class CaseProcessing
         }
     }
 
-    private function refreshRecordFound(OrderSearch $search): void
+    public function refreshRecordFound(OrderSearch $search): void
     {
         $flags = $search->results()->where('state', 'final')->pluck('record_found');
         $search->update(['record_found' => $flags->isEmpty() ? null : $flags->contains(true)]);
@@ -311,7 +311,7 @@ class CaseProcessing
      *
      * @return array{0: array<string, mixed>, 1: array<string, string>}
      */
-    private function validateFindings($fields, array $input, bool $complete): array
+    public function validateFindings($fields, array $input, bool $complete): array
     {
         $rules = [];
         $values = [];

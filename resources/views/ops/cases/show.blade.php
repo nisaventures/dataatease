@@ -27,6 +27,7 @@
             @endif
             @if ($order->status === 'completed')
                 <a href="{{ route('ops.cases.report', $order) }}" class="btn btn-primary"><x-icon name="download" /> Full Report</a>
+                @can('results.edit')<a href="{{ route('ops.cases.report.edit', $order) }}" class="btn"><x-icon name="pencil" /> Edit Report</a>@endcan
                 @can('cases.reopen')<button type="button" class="btn" data-modal-open="reopen-case"><x-icon name="refresh" /> Reopen Case</button>@endcan
             @endif
         </div>

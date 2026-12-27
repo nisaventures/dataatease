@@ -9,6 +9,7 @@
             @if ($order->status === 'completed')
                 <div class="row">
                     <a href="{{ route('ops.cases.report', $order) }}" class="btn btn-primary"><x-icon name="download" /> Automatic PDF</a>
+                    @can('results.edit')<a href="{{ route('ops.cases.report.edit', $order) }}" class="btn"><x-icon name="pencil" /> Edit Report</a>@endcan
                     @if ($upload = $order->reportUploads->first())
                         <a href="{{ route('ops.cases.report', [$order, 'version' => 'uploaded']) }}" class="btn"><x-icon name="download" /> Uploaded PDF</a>
                     @endif

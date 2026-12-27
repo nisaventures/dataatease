@@ -18,6 +18,7 @@ use Database\Seeders\DefaultFormTemplateSeeder;
 use Database\Seeders\ProductCatalogSeeder;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class CandidateEmailTest extends TestCase
@@ -171,5 +172,41 @@ class CandidateEmailTest extends TestCase
 
         $order->update(['status' => 'completed']);
         $this->get("/portal/orders/{$order->uuid}/progress-report")->assertNotFound();
+    }
+
+    public function test_staff_correct_a_completed_report_and_the_earlier_version_is_kept(): void
+    {
+        Storage::fake('local');
+        $order = $this->placeCase([18]);
+        $search = $order->searches()->with('product')->first();
+        app(CaseProcessing::class)->saveResult($search, null, ['record_found' => 'no'], true, auth('staff')->user());
+        $order->refresh();
+        $this->assertSame('completed', $order->status);
+        $result = $search->results()->first();
+        $fields = $result->data;
+
+        $this->get("/ops/cases/{$order->uuid}")->assertSee('Edit Report');
+        $this->get("/ops/cases/{$order->uuid}/report/edit")->assertOk()->assertSee('What Was Corrected');
+
+        $this->put("/ops/cases/{$order->uuid}/report/edit", ['applicant' => ['first_name' => 'Samar', 'last_name' => 'Desai'], 'results' => [$result->id => $fields]])->assertSessionHasErrors('reason');
+        $this->put("/ops/cases/{$order->uuid}/report/edit", [
+            'applicant' => ['first_name' => 'Samar', 'middle_name' => '', 'last_name' => 'Desaai', 'date_of_birth' => ''],
+            'results' => [$result->id => ['record_found' => 'yes'] + $fields],
+            'reason' => 'Typo in the last name',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $order->refresh();
+        $this->assertSame('completed', $order->status, 'The report stays Completed.');
+        $this->assertSame('Desaai', $order->applicant->last_name);
+        $this->assertSame('yes', $result->fresh()->data['record_found']);
+        $this->assertTrue((bool) $search->fresh()->record_found);
+        $version = $order->documents()->where('category', 'report_version')->first();
+        $this->assertNotNull($version);
+        $this->assertStringStartsWith('%PDF', Storage::disk('local')->get($version->path));
+        $this->assertDatabaseHas('audit_logs', ['event' => 'report_corrected', 'reason' => 'Typo in the last name']);
+
+        $this->actingAs($this->client, 'client');
+        $this->get("/portal/orders/{$order->uuid}")->assertOk()->assertDontSee($version->original_name);
+        $this->get("/portal/orders/{$order->uuid}/documents/{$version->uuid}")->assertNotFound();
     }
 }

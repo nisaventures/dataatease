@@ -76,6 +76,10 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
                 Route::get('release', [Cases\CaseController::class, 'release'])->name('release');
                 Route::get('report', [Cases\ReportController::class, 'full'])->name('report');
                 Route::get('progress-report', [Cases\ReportController::class, 'progress'])->name('progress-report');
+                Route::middleware('permission:results.edit,staff')->group(function () {
+                    Route::get('report/edit', [Cases\ReportEditController::class, 'edit'])->name('report.edit');
+                    Route::put('report/edit', [Cases\ReportEditController::class, 'update'])->name('report.update');
+                });
                 Route::get('authorization', [Cases\ReportController::class, 'authorization'])->name('authorization');
                 Route::get('searches/{search}', [Cases\SearchController::class, 'show'])->whereNumber('search')->name('search');
                 Route::get('searches/{search}/report', [Cases\ReportController::class, 'search'])->whereNumber('search')->name('search.report');

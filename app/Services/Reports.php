@@ -102,6 +102,21 @@ class Reports
         ])->download($name);
     }
 
+    /** The full report the client gets today (uploaded PDF or automatic), as PDF bytes. */
+    public function currentFullPdf(Order $order): string
+    {
+        if ($upload = $this->fullUpload($order)) {
+            return Storage::disk($upload->disk)->get($upload->path);
+        }
+
+        return $this->pdf('reports.full', [
+            'order' => $order,
+            'searches' => $order->searches()->with(['product.resultFields', 'results.entry'])->get(),
+            'title' => 'Employment Screening Report',
+            'rightsPages' => glob(resource_path('reports/fcra-summary-of-rights-*.png')) ?: [],
+        ])->output();
+    }
+
     /** Signed authorization: every consent the applicant accepted, with the exact text and signing details (RP-07). */
     public function downloadAuthorization(Order $order, Model $by): Response
     {
