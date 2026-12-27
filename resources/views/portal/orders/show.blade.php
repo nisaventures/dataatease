@@ -17,6 +17,11 @@
                 <a href="{{ route('portal.orders.authorization', $order) }}" class="btn"><x-icon name="file" /> Signed Authorization</a>
             </div>
         @endif
+        @if ($reports->progressAvailable($order) && auth('client')->user()->can('reports.download'))
+            <div class="page-actions">
+                <a href="{{ route('portal.orders.progress-report', $order) }}" class="btn btn-primary"><x-icon name="download" /> Progress Report (PDF)</a>
+            </div>
+        @endif
         @if ($order->isAwaitingForm())
             @can('orders.create')
                 <div class="page-actions">

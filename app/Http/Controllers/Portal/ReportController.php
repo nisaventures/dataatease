@@ -21,6 +21,11 @@ class ReportController extends Controller
         return $reports->downloadFull($this->order($request, $order), $request->user('client'));
     }
 
+    public function progress(Request $request, string $order, Reports $reports): Response
+    {
+        return $reports->downloadProgress($this->order($request, $order), $request->user('client'));
+    }
+
     public function search(Request $request, string $order, int $search, Reports $reports): Response
     {
         $item = $this->order($request, $order)->searches()->with(['product.resultFields', 'results.entry', 'order.company', 'order.applicant'])->findOrFail($search);

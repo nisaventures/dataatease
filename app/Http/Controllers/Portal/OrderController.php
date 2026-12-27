@@ -260,7 +260,7 @@ class OrderController extends Controller
                 'document_uploaded' => $add($log->created_at, 'Document uploaded', Document::CATEGORIES[$v['category'] ?? ''] ?? null, $by),
                 'applicant_information_changed' => $add($log->created_at, 'Applicant information updated', $sections[$v['section'] ?? ''] ?? null, $by),
                 'report_uploaded' => $add($log->created_at, ($v['type'] ?? null) === 'full' ? 'Full report file updated' : 'Search report file updated', $v['search'] ?? null, 'Data At Ease'),
-                'report_downloaded' => $log->actor_type === 'client' ? $add($log->created_at, ($v['type'] ?? null) === 'full' ? 'Full report downloaded' : 'Search report downloaded', $v['search'] ?? null, $by) : null,
+                'report_downloaded' => $log->actor_type === 'client' ? $add($log->created_at, ['full' => 'Full report downloaded', 'progress' => 'Progress report downloaded'][$v['type'] ?? ''] ?? 'Search report downloaded', $v['search'] ?? null, $by) : null,
                 'authorization_downloaded' => $log->actor_type === 'client' ? $add($log->created_at, 'Signed authorization downloaded', null, $by) : null,
                 'document_downloaded' => $log->actor_type === 'client' ? $add($log->created_at, 'Document downloaded', null, $by) : null,
                 'updated' => $log->auditable_type === 'order' && ($changed = array_intersect(array_keys($v), ['client_reference', 'instructions']))

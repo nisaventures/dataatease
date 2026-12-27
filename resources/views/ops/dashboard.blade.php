@@ -27,7 +27,7 @@
         $maxSearches = max(1, (int) $byClient['rows']->max('searches'));
         $top = $byClient['rows']->take(10);
     @endphp
-    <div class="grid grid-2 mb-2 align-start">
+    <div class="grid grid-2 mb-2">
     <section class="card" id="clients-widget">
         <div class="card-header widget-head">
             <h3>Orders by Client</h3>

@@ -37,6 +37,7 @@
     .pill-flag { background: #fde8e8; color: #b42318; }
     .pill-neutral { background: #eef0f3; color: #444; }
     .flagbox { border: 1px solid #f3b4b4; background: #fff5f5; padding: 8px 10px; margin: 10px 0; }
+    .notebox { border: 1px solid #c9d3e0; background: #f5f7fa; padding: 8px 10px; margin: 10px 0; }
     .clearbox { border: 1px solid #b9e3c8; background: #f4fbf6; padding: 8px 10px; margin: 10px 0; }
     .entry { margin: 0; page-break-inside: avoid; }
     .entry + .entry, .entry-title { margin-top: 10px; }
@@ -73,7 +74,7 @@
                 <tr><td class="k">Client</td><td>{{ $order->company->name }}</td></tr>
                 @if ($order->bundle_id && $order->bundle)<tr><td class="k">Package</td><td>{{ $order->bundle->name }}</td></tr>@endif
                 <tr><td class="k">Ordered</td><td>{{ $order->created_at->appDate() }}</td></tr>
-                <tr><td class="k">{{ $order->completed_at ? 'Completed' : 'Status' }}</td><td>{{ $order->completed_at ? $order->completed_at->appDate() : ($order->status === 'cancelled' ? 'Canceled' : ucfirst($order->status)) }}</td></tr>
+                @php $showDone = $order->completed_at && empty($progress); @endphp<tr><td class="k">{{ $showDone ? 'Completed' : 'Status' }}</td><td>{{ $showDone ? $order->completed_at->appDate() : ($order->status === 'cancelled' ? 'Canceled' : ucfirst($order->status)) }}</td></tr>
             </table>
         </td>
     </tr>

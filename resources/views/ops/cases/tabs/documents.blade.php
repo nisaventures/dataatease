@@ -2,6 +2,10 @@
     <section class="card">
         <div class="card-header"><h3>Full Report</h3></div>
         <div class="card-body stack">
+            @if ($order->status === 'ongoing')
+                <div class="row"><a href="{{ route('ops.cases.progress-report', $order) }}" class="btn"><x-icon name="download" /> Progress Report (PDF)</a></div>
+                <p class="small muted mb-0">The client can download this progress report while the order is Ongoing: every search with its status, and the findings of completed searches.</p>
+            @endif
             @if ($order->status === 'completed')
                 <div class="row">
                     <a href="{{ route('ops.cases.report', $order) }}" class="btn btn-primary"><x-icon name="download" /> Automatic PDF</a>

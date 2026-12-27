@@ -35,6 +35,31 @@ class Reports
         return $order->status === 'completed';
     }
 
+    /** A progress report can be downloaded while the order is being worked on. */
+    public function progressAvailable(Order $order): bool
+    {
+        return $order->status === 'ongoing';
+    }
+
+    /**
+     * Progress report while the order is Ongoing: every search with its
+     * current status, and the findings of the searches already completed.
+     * No ETAs or staff names (CLAUDE.md).
+     */
+    public function downloadProgress(Order $order, Model $by): Response
+    {
+        abort_unless($this->progressAvailable($order), 404, 'A progress report is available while the order is Ongoing.');
+        Audit::event('report_downloaded', $order, ['type' => 'progress', 'version' => 'automatic'], actor: $by);
+
+        return $this->pdf('reports.full', [
+            'order' => $order,
+            'searches' => $order->searches()->with(['product.resultFields', 'results.entry'])->get(),
+            'title' => 'Employment Screening Progress Report',
+            'progress' => true,
+            'rightsPages' => [],
+        ])->download($this->fileName($order, 'Employment Screening Progress Report'));
+    }
+
     public function searchUpload(OrderSearch $search): ?Document
     {
         return $search->uploads()->first();

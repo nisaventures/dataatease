@@ -18,6 +18,11 @@ class ReportController extends Controller
         return $reports->downloadFull(CaseController::find($order), $request->user('staff'), $request->query('version') === 'uploaded');
     }
 
+    public function progress(Request $request, string $order, Reports $reports): Response
+    {
+        return $reports->downloadProgress(CaseController::find($order), $request->user('staff'));
+    }
+
     public function search(Request $request, string $order, int $search, Reports $reports): Response
     {
         $item = CaseController::find($order)->searches()->with(['product.resultFields', 'results.entry'])->findOrFail($search);

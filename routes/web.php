@@ -75,6 +75,7 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
                 Route::get('documents/{document}', [Cases\CaseController::class, 'document'])->whereUuid('document')->name('document');
                 Route::get('release', [Cases\CaseController::class, 'release'])->name('release');
                 Route::get('report', [Cases\ReportController::class, 'full'])->name('report');
+                Route::get('progress-report', [Cases\ReportController::class, 'progress'])->name('progress-report');
                 Route::get('authorization', [Cases\ReportController::class, 'authorization'])->name('authorization');
                 Route::get('searches/{search}', [Cases\SearchController::class, 'show'])->whereNumber('search')->name('search');
                 Route::get('searches/{search}/report', [Cases\ReportController::class, 'search'])->whereNumber('search')->name('search.report');
@@ -334,6 +335,7 @@ Route::prefix('portal')->name('portal.')->group(function () use ($authRoutes) {
             Route::get('orders/{order}', [Portal\OrderController::class, 'show'])->whereUuid('order')->name('orders.show');
             Route::middleware('permission:reports.download,client')->whereUuid('order')->group(function () {
                 Route::get('orders/{order}/report', [Portal\ReportController::class, 'full'])->name('orders.report');
+                Route::get('orders/{order}/progress-report', [Portal\ReportController::class, 'progress'])->name('orders.progress-report');
                 Route::get('orders/{order}/searches/{search}/report', [Portal\ReportController::class, 'search'])->whereNumber('search')->name('orders.search.report');
                 Route::get('orders/{order}/authorization', [Portal\ReportController::class, 'authorization'])->name('orders.authorization');
             });

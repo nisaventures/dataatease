@@ -150,4 +150,26 @@ class CandidateEmailTest extends TestCase
         sort($sorted);
         $this->assertSame($sorted, $positions, 'Status cards: Invited, Requested, Ongoing, Completed.');
     }
+
+    public function test_client_downloads_a_progress_report_while_ongoing(): void
+    {
+        $order = $this->placeCase([5, 18]);
+        $order->update(['status' => 'ongoing']);
+        $criminal = $order->searches()->with('product')->get()->first(fn ($s) => $s->product->legacy_id == 18);
+        app(CaseProcessing::class)->saveResult($criminal, null, ['record_found' => 'no'], true, auth('staff')->user());
+        $this->get("/ops/cases/{$order->uuid}?tab=documents")->assertOk()->assertSee('Progress Report (PDF)');
+        $this->get("/ops/cases/{$order->uuid}/progress-report")->assertOk()->assertHeader('content-type', 'application/pdf');
+
+        $this->actingAs($this->client, 'client');
+        $this->get("/portal/orders/{$order->uuid}")->assertOk()->assertSee('Progress Report (PDF)');
+        $this->get("/portal/orders/{$order->uuid}/progress-report")->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->assertDatabaseHas('audit_logs', ['event' => 'report_downloaded', 'actor_type' => 'client']);
+
+        $html = view('reports.full', ['order' => $order->fresh(), 'searches' => $order->searches()->with(['product.resultFields', 'results.entry'])->get(), 'title' => 'Employment Screening Progress Report', 'progress' => true, 'rightsPages' => [], 'reports' => app(Reports::class), 'generatedAt' => now()])->render();
+        $this->assertStringContainsString('In Progress', $html);
+        $this->assertStringContainsString('1 of 2 searches is completed', $html);
+
+        $order->update(['status' => 'completed']);
+        $this->get("/portal/orders/{$order->uuid}/progress-report")->assertNotFound();
+    }
 }
