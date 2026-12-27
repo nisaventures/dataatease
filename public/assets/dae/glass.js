@@ -774,3 +774,35 @@ document.addEventListener('change', function (e) {
   var select = e.target.closest('select[data-auto-submit]');
   if (select && select.form) { select.form.submit(); }
 });
+
+/*
+ * Phone numbers and SSNs tidy themselves when the field is left (round 17):
+ * phones as +CC-123-456-1234 or 123-456-1234, US SSNs as 123-45-6789.
+ * The server applies the same rules, so this is only for the eye.
+ */
+(function () {
+  function phone(value) {
+    var text = value.trim(), ext = '';
+    var m = text.match(/^(.*?\d.*?)\s*(?:,|ext\.?|extension|x|#)\s*(\d{1,6})$/i);
+    if (m && m[1].replace(/\D/g, '').length >= 10) { text = m[1].trim(); ext = ' ext. ' + m[2]; }
+    if (/[^0-9+().\-\s\/]/.test(text)) { return value; }
+    var plus = text.charAt(0) === '+' || text.indexOf('00') === 0;
+    var digits = text.replace(/\D/g, '');
+    if (text.indexOf('00') === 0) { digits = digits.slice(2); }
+    if (digits.length < 10 || digits.length > 15 || (!plus && digits.length > 10 && digits.charAt(0) === '0')) { return value; }
+    var local = digits.slice(-10), code = digits.slice(0, -10);
+    return (code ? '+' + code + '-' : '') + local.slice(0, 3) + '-' + local.slice(3, 6) + '-' + local.slice(6) + ext;
+  }
+  function ssn(input) {
+    var country = input.form && input.form.querySelector('[name="id_country"]');
+    if (country && country.value && country.value !== 'US') { return input.value; }
+    var digits = input.value.replace(/\D/g, '');
+    return digits.length === 9 ? digits.slice(0, 3) + '-' + digits.slice(3, 5) + '-' + digits.slice(5) : input.value;
+  }
+  document.addEventListener('change', function (e) {
+    var el = e.target;
+    if (!(el instanceof HTMLInputElement) || !el.value) { return; }
+    if (el.type === 'tel') { el.value = phone(el.value); }
+    else if (el.getAttribute('data-format') === 'ssn') { el.value = ssn(el); }
+  });
+}());

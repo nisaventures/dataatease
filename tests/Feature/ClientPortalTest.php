@@ -369,7 +369,7 @@ class ClientPortalTest extends TestCase
         $this->post("/ops/cases/{$order->uuid}/messages", ['body' => 'Hello'])->assertNotFound();
 
         // Super Admin can switch them back on.
-        $this->put('/ops/settings', ['date_format' => 'm/d/Y', 'client_messages' => 1, 'reason' => 'Clients asked for messages'])->assertRedirect();
+        $this->put('/ops/settings', ['client_messages' => 1, 'reason' => 'Clients asked for messages'])->assertRedirect();
         $this->assertTrue(Features::clientMessages());
     }
 

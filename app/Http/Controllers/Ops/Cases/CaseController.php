@@ -17,6 +17,7 @@ use App\Services\Notifier;
 use App\Services\VerificationEmail;
 use App\Support\Audit;
 use App\Support\Features;
+use App\Support\Ssn;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -275,7 +276,9 @@ class CaseController extends Controller
         $order = self::find($order);
         Audit::event('national_id_viewed', $order->applicant);
 
-        return response()->json(['value' => $order->applicant->national_id]);
+        $applicant = $order->applicant;
+
+        return response()->json(['value' => $applicant->national_id_type === 'ssn' ? Ssn::format($applicant->national_id) : $applicant->national_id]);
     }
 
     public function document(Request $request, string $order, string $document): StreamedResponse

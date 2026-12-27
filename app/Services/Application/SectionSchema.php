@@ -4,6 +4,8 @@ namespace App\Services\Application;
 
 use App\Models\Country;
 use App\Support\DateFormat;
+use App\Support\Phone;
+use App\Support\Ssn;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -99,8 +101,10 @@ class SectionSchema
                 }
             }
             if ($field['type'] === 'national_id' && $value && ($input['id_country'] ?? null) === 'US') {
-                $digits = preg_replace('/\D/', '', $value);
-                $value = substr($digits, 0, 3).'-'.substr($digits, 3, 2).'-'.substr($digits, 5);
+                $value = Ssn::format($value);
+            }
+            if ($field['type'] === 'tel' && $value) {
+                $value = Phone::format($value);
             }
             $clean[$key] = $value === '' ? null : $value;
         }
@@ -178,6 +182,7 @@ class SectionSchema
             'state' => config("screening.us_states.{$value}", $value),
             'month' => DateFormat::displayMonth($value),
             'date' => DateFormat::display($value),
+            'tel' => Phone::format($value),
             default => (string) $value,
         };
     }

@@ -2,12 +2,11 @@
 
 namespace App\Support;
 
-use App\Models\SystemSetting;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
 
 /**
- * The date format chosen by Super Admin (System settings). Dates are always
+ * The date format: always MM/DD/YYYY (United States). Dates are always
  * stored as ISO (2026-12-01, months as 2026-12); this class converts them for
  * display and converts what people type back to ISO.
  */
@@ -21,11 +20,10 @@ final class DateFormat
 
     public const DEFAULT = 'm/d/Y';
 
+    /** Always MM/DD/YYYY (United States); the choice was removed from System Settings. */
     public static function php(): string
     {
-        $format = SystemSetting::get('date_format', self::DEFAULT);
-
-        return isset(self::OPTIONS[$format]) ? $format : self::DEFAULT;
+        return self::DEFAULT;
     }
 
     public static function monthPhp(): string

@@ -14,6 +14,7 @@ use App\Services\Billing;
 use App\Support\Audit;
 use App\Support\DateFormat;
 use App\Support\Money;
+use App\Support\Phone;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -239,6 +240,7 @@ class BillingController extends Controller
             'payment_instructions' => ['nullable', 'string', 'max:1000'], 'footer' => ['nullable', 'string', 'max:500'],
             'reason' => ['required', 'string', 'min:5', 'max:500'],
         ]);
+        $data['phone'] = Phone::format($data['phone'] ?? null);
         Audit::withReason($data['reason'], fn () => SystemSetting::put('billing_profile', collect($data)->except('reason')->all()));
 
         return to_route('ops.billing.settings')->with('status', 'Billing details saved. They appear on new invoices.');

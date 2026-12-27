@@ -225,9 +225,9 @@ class NotificationsTest extends TestCase
     public function test_system_settings_show_reminders_and_scheduler(): void
     {
         $this->get('/ops/settings')->assertOk()->assertSee('Not running')->assertSee('schedule:run');
-        $this->put('/ops/settings', ['date_format' => 'm/d/Y', 'reminder_days' => '3, 7', 'ops_mailbox' => 'ops@example.com', 'reason' => 'Fewer reminders'])->assertRedirect();
+        $this->put('/ops/settings', ['reminder_days' => '3, 7', 'ops_mailbox' => 'ops@example.com', 'reason' => 'Fewer reminders'])->assertRedirect();
         $this->assertSame([3, 7], SystemSetting::get('reminder_days'));
         $this->assertSame('ops@example.com', SystemSetting::get('ops_mailbox'));
-        $this->put('/ops/settings', ['date_format' => 'm/d/Y', 'reminder_days' => 'often', 'reason' => 'Bad input'])->assertSessionHasErrors('reminder_days');
+        $this->put('/ops/settings', ['reminder_days' => 'often', 'reason' => 'Bad input'])->assertSessionHasErrors('reminder_days');
     }
 }

@@ -2,9 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Models\Company;
 use App\Models\Holiday;
 use App\Models\SystemSetting;
 use App\Support\DateFormat;
+use App\Support\Phone;
+use App\Support\Ssn;
 use Tests\TestCase;
 
 class DateFormatTest extends TestCase
@@ -27,20 +30,16 @@ class DateFormatTest extends TestCase
         $this->assertSame('2021-06', DateFormat::toIso('06/2021', 'month'));
 
         SystemSetting::put('date_format', 'd/m/Y');
-        $this->assertSame('1990-04-12', DateFormat::toIso('12/04/1990'));
-        $this->assertSame('12/04/1990', DateFormat::display('1990-04-12'));
+        $this->assertSame('04/12/1990', DateFormat::display('1990-04-12'), 'A saved old choice is ignored: always MM/DD/YYYY.');
     }
 
-    public function test_super_admin_changes_the_format_with_a_reason(): void
+    public function test_settings_page_has_no_date_format_choice(): void
     {
         $this->signInStaff();
 
-        $this->get('/ops/settings')->assertOk()->assertSee('MM/DD/YYYY')->assertSee('DD/MM/YYYY');
-        $this->put('/ops/settings', ['date_format' => 'd/m/Y'])->assertSessionHasErrors('reason');
-        $this->put('/ops/settings', ['date_format' => 'd/m/Y', 'reason' => 'Team prefers day first'])->assertRedirect();
-
-        $this->assertSame('d/m/Y', DateFormat::php());
-        $this->assertDatabaseHas('audit_logs', ['auditable_type' => 'system_setting', 'reason' => 'Team prefers day first']);
+        $this->get('/ops/settings')->assertOk()->assertDontSee('Date Format')->assertDontSee('DD/MM/YYYY');
+        $this->put('/ops/settings', ['reminder_days' => '2, 5', 'reason' => 'Fewer reminders'])->assertRedirect();
+        $this->assertSame('m/d/Y', DateFormat::php());
 
         $this->signInStaff('Operations');
         $this->get('/ops/settings')->assertForbidden();
@@ -56,5 +55,30 @@ class DateFormatTest extends TestCase
         $this->get('/ops/holidays?year=2028')->assertSee('12/26/2028');
 
         $this->post('/ops/holidays', ['date' => '31/12/2028', 'name' => 'Wrong order'])->assertSessionHasErrors('date');
+    }
+
+    public function test_phone_numbers_and_ssns_use_the_us_dash_format(): void
+    {
+        $cases = [
+            '(404) 555-1234' => '404-555-1234',
+            '4045551234' => '404-555-1234',
+            '+1 404 555 1234' => '+1-404-555-1234',
+            '1-404-555-1234' => '+1-404-555-1234',
+            '+91 98765 43210' => '+91-987-654-3210',
+            '0091 9876543210' => '+91-987-654-3210',
+            '404.555.1234 ext 22' => '404-555-1234 ext. 22',
+            '555-1234' => '555-1234',
+            '020 7946 0958' => '020 7946 0958',
+            'call reception' => 'call reception',
+        ];
+        foreach ($cases as $in => $out) {
+            $this->assertSame($out, Phone::format($in), $in);
+        }
+        $this->assertSame('123-45-6789', Ssn::format('123456789'));
+        $this->assertSame('123-45-6789', Ssn::format('123 45 6789'));
+
+        $company = Company::factory()->create(['phone' => '+1 (678) 555 0100']);
+        $this->assertSame('+1-678-555-0100', $company->fresh()->phone);
+        $this->assertSame('+1-678-555-0100', $company->fresh()->getRawOriginal('phone'));
     }
 }

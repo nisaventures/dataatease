@@ -8,7 +8,7 @@
                 <x-field name="business_name" label="Business Name" :value="$profile['business_name']" required />
                 <x-field name="tax_id" label="Tax ID (EIN)" :value="$profile['tax_id']" />
                 <x-field name="email" label="Billing Email" type="email" :value="$profile['email']" />
-                <x-field name="phone" label="Billing Phone" :value="$profile['phone']" />
+                <x-field name="phone" label="Billing Phone" type="tel" :value="\App\Support\Phone::format($profile['phone'] ?? '')" />
             </div>
             <x-field name="address" label="Address (As Printed)" type="textarea" rows="3" :value="$profile['address']" />
             <div class="grid grid-4">

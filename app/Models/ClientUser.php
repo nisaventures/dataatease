@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Models\Concerns\FormatsPhone;
 use App\Models\Concerns\HasNotificationSettings;
 use App\Models\Concerns\HasTwoFactorAuthentication;
 use Database\Factories\ClientUserFactory;
@@ -20,7 +21,7 @@ use Spatie\Permission\Traits\HasRoles;
 class ClientUser extends Authenticatable
 {
     /** @use HasFactory<ClientUserFactory> */
-    use Auditable, HasFactory, HasNotificationSettings, HasRoles, HasTwoFactorAuthentication, Notifiable, SoftDeletes;
+    use Auditable, FormatsPhone, HasFactory, HasNotificationSettings, HasRoles, HasTwoFactorAuthentication, Notifiable, SoftDeletes;
 
     protected string $guard_name = 'client';
 

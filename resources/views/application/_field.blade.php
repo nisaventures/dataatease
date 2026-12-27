@@ -40,7 +40,7 @@
         <x-field :name="$key" :label="$field['label']" type="textarea" rows="3" :value="$value" :id="$id" :required="$required" :hint="$field['hint'] ?? null" />
         @break
     @case('national_id')
-        <x-field :name="$key" :label="$field['label']" :value="null" :id="$id" :required="$required && empty($storedId)" autocomplete="off" inputmode="numeric"
+        <x-field :name="$key" :label="$field['label']" :value="null" :id="$id" :required="$required && empty($storedId)" autocomplete="off" inputmode="numeric" data-format="ssn"
                  :hint="! empty($storedId) ? 'On file: '.$storedId.'. Leave empty to keep it.' : ($field['hint'] ?? null)" />
         @break
     @case('address_line1')

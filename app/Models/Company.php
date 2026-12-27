@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Models\Concerns\FormatsPhone;
 use Database\Factories\CompanyFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -17,7 +18,7 @@ use Illuminate\Support\Str;
 class Company extends Model
 {
     /** @use HasFactory<CompanyFactory> */
-    use Auditable, HasFactory, SoftDeletes;
+    use Auditable, FormatsPhone, HasFactory, SoftDeletes;
 
     protected $fillable = [
         'name', 'legal_name', 'email', 'phone',

@@ -9,21 +9,6 @@
     <form method="POST" action="{{ route('ops.settings.update') }}" class="stack">
         @csrf @method('PUT')
         <section class="card">
-            <div class="card-header"><h3>Date Format</h3></div>
-            <div class="card-body stack">
-                <p class="small muted mt-0">How dates are shown and typed everywhere, including the applicant form. Dates are stored in a standard way, so changing this never changes any data.</p>
-                @foreach (\App\Support\DateFormat::OPTIONS as $value => $option)
-                    <label class="choice">
-                        <input type="radio" name="date_format" value="{{ $value }}" @checked(old('date_format', $dateFormat) === $value)>
-                        <span class="w-full">
-                            <span class="format-option"><strong>{{ $option['label'] }}</strong><span class="format-example">{{ $example->format($value) }}</span></span>
-                            <span class="small muted">{{ $option['description'] }} · Months as {{ $option['month_label'] }}</span>
-                        </span>
-                    </label>
-                @endforeach
-            </div>
-        </section>
-        <section class="card">
             <div class="card-header"><h3>Notifications</h3></div>
             <div class="card-body">
                 <div class="grid grid-2">
