@@ -75,16 +75,17 @@ class DashboardController extends Controller
      * weekly = last 8 weeks, monthly = last 12 months, year to date = each
      * month this year, yearly = last 5 years. Cancelled orders are not counted.
      */
-    public static function ordersOverTime(Company $company, string $period = 'month'): Collection
+    public static function ordersOverTime(?Company $company, string $period = 'month'): Collection
     {
         $now = now();
         [$start, $step, $count, $key, $short, $label] = match ($period) {
+            '30d' => [$now->copy()->startOfDay()->subDays(29), 'addDays', 30, 'Y-m-d', 'j', 'D, M j, Y'],
             'week' => [$now->copy()->startOfWeek()->subWeeks(7), 'addWeeks', 8, 'o-W', 'M j', '\W\e\e\k \o\f M j, Y'],
             'ytd' => [$now->copy()->startOfYear(), 'addMonthsNoOverflow', $now->month, 'Y-m', 'M', 'F Y'],
             'year' => [$now->copy()->startOfYear()->subYears(4), 'addYears', 5, 'Y', 'Y', 'Y'],
             default => [$now->copy()->startOfMonth()->subMonthsNoOverflow(11), 'addMonthsNoOverflow', 12, 'Y-m', 'M', 'F Y'],
         };
-        $placed = Order::forCompany($company)->where('created_at', '>=', $start)->where('status', '!=', 'cancelled')
+        $placed = ($company ? Order::forCompany($company) : Order::query())->where('created_at', '>=', $start)->where('status', '!=', 'cancelled')
             ->pluck('created_at')->countBy(fn ($d) => $d->format($key));
 
         return collect(range(0, $count - 1))->map(function ($i) use ($start, $step, $key, $short, $label, $placed) {

@@ -130,4 +130,24 @@ class CandidateEmailTest extends TestCase
         }
         $this->get("/ops/cases/{$order->uuid}?tab=searches")->assertOk()->assertSee('Record Found')->assertDontSee('No Record Found');
     }
+
+    public function test_dashboard_shows_orders_by_client_with_period_filters(): void
+    {
+        $this->placeCase([5, 18]);
+        $page = $this->get('/ops')->assertOk()->assertDontSee('Average Age')->assertDontSee('Due Soon')->assertSee('Orders by Client')->assertSee('Reports Ordered Over Time');
+        $row = $page->viewData('byClient')['rows']->first();
+        $this->assertSame([$this->client->company->name, 1, 2], [$row['company']->name, $row['reports'], $row['searches']]);
+        $this->assertSeeInOrderStatuses($page->getContent());
+        foreach (['30d' => 30, 'week' => 8, 'month' => 12, 'year' => 5] as $period => $bars) {
+            $this->assertCount($bars, $this->get('/ops?trend='.$period.'&clients='.$period.'&client='.$this->client->company_id)->assertOk()->viewData('trend'));
+        }
+    }
+
+    private function assertSeeInOrderStatuses(string $html): void
+    {
+        $positions = array_map(fn ($q) => strpos($html, 'queue='.$q), ['invited', 'requested', 'ongoing', 'completed']);
+        $sorted = $positions;
+        sort($sorted);
+        $this->assertSame($sorted, $positions, 'Status cards: Invited, Requested, Ongoing, Completed.');
+    }
 }

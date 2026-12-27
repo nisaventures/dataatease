@@ -9,20 +9,81 @@
         @endcan
     </div>
 
-    <div class="grid grid-4 mb-2">
-        @foreach (['requested' => 'Waiting to start', 'ongoing' => 'In progress', 'invited' => 'Waiting on Applicant', 'completed' => 'Completed (all time)'] as $status => $caption)
+    <div class="grid grid-5 mb-2">
+        @foreach (['invited' => 'Waiting on the Applicant', 'requested' => 'Waiting to Start', 'ongoing' => 'In Progress', 'completed' => 'Completed (All Time)'] as $status => $caption)
             <a class="card stat is-interactive" href="{{ route('ops.cases.index', ['queue' => $status]) }}">
                 <x-status-badge :status="$status" />
                 <div class="stat-value mt-1">{{ number_format($counts[$status] ?? 0) }}</div>
                 <div class="stat-foot">{{ $caption }}</div>
             </a>
         @endforeach
+        <div class="card stat"><div class="stat-label"><span class="stat-icon tone-accent"><x-icon name="flag" /></span> Records Found</div><div class="stat-value">{{ $recordsThisMonth }}</div><div class="stat-foot">In searches completed this month</div></div>
     </div>
-    <div class="grid grid-4 mb-2">
-        <a class="card stat is-interactive" href="{{ route('ops.cases.index', ['queue' => 'overdue']) }}"><div class="stat-label"><span class="stat-icon tone-danger"><x-icon name="alert" /></span> Overdue</div><div class="stat-value">{{ $overdue->count() }}</div><div class="stat-foot">Past the target turnaround</div></a>
-        <a class="card stat is-interactive" href="{{ route('ops.cases.index', ['queue' => 'due_soon']) }}"><div class="stat-label"><span class="stat-icon tone-warning"><x-icon name="clock" /></span> Due Soon</div><div class="stat-value">{{ $dueSoon }}</div><div class="stat-foot">Within a day of the target</div></a>
-        <div class="card stat"><div class="stat-label"><span class="stat-icon tone-info"><x-icon name="activity" /></span> Average Age</div><div class="stat-value">{{ $avgDays ?: 0 }}</div><div class="stat-foot">Business days, open cases</div></div>
-        <div class="card stat"><div class="stat-label"><span class="stat-icon tone-accent"><x-icon name="flag" /></span> Records Found</div><div class="stat-value">{{ $recordsThisMonth }}</div><div class="stat-foot">In searches completed this month · {{ $completedThisMonth }} cases completed</div></div>
+
+    @php
+        $link = fn (array $q, string $anchor) => route('ops.dashboard', array_merge(request()->only(['clients', 'trend', 'client']), $q)).'#'.$anchor;
+        $periodText = ['30d' => 'Last 30 days', 'week' => 'This week', 'month' => 'This month', 'ytd' => 'Year to date', 'year' => 'Last 12 months'];
+        $maxReports = max(1, (int) $byClient['rows']->max('reports'));
+        $maxSearches = max(1, (int) $byClient['rows']->max('searches'));
+        $top = $byClient['rows']->take(10);
+    @endphp
+    <div class="grid grid-2 mb-2 align-start">
+    <section class="card" id="clients-widget">
+        <div class="card-header widget-head">
+            <h3>Orders by Client</h3>
+            <div class="segmented" role="group" aria-label="Period for orders by client">
+                @foreach (\App\Http\Controllers\Ops\DashboardController::PERIODS as $key => $label)
+                    <a href="{{ $link(['clients' => $key], 'clients-widget') }}" aria-pressed="{{ $periods['clients'] === $key ? 'true' : 'false' }}">{{ $label }}</a>
+                @endforeach
+            </div>
+        </div>
+        <div class="card-body">
+            <p class="small muted mt-0">{{ $periodText[$periods['clients']] }} (since {{ $byClient['from']->appDate() }}) · {{ number_format($byClient['rows']->sum('reports')) }} {{ str('report')->plural($byClient['rows']->sum('reports')) }} · {{ number_format($byClient['rows']->sum('searches')) }} {{ str('search')->plural($byClient['rows']->sum('searches')) }}</p>
+            @if ($top->isEmpty())
+                <div class="empty"><x-icon name="building" /><p>No orders in this period.</p></div>
+            @else
+                <table class="client-bars">
+                    <thead><tr><th scope="col">Client</th><th scope="col">Reports</th><th scope="col">Searches</th></tr></thead>
+                    <tbody>
+                        @foreach ($top as $row)
+                            <tr>
+                                <th scope="row"><a href="{{ route('ops.clients.show', $row['company']) }}">{{ $row['company']->name }}</a></th>
+                                <td><span class="hbar-track" aria-hidden="true"><span class="w-{{ (int) (round($row['reports'] / $maxReports * 20) * 5) }}"></span></span><span class="num">{{ number_format($row['reports']) }}</span></td>
+                                <td><span class="hbar-track is-alt" aria-hidden="true"><span class="w-{{ (int) (round($row['searches'] / $maxSearches * 20) * 5) }}"></span></span><span class="num">{{ number_format($row['searches']) }}</span></td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+                @if ($byClient['rows']->count() > 10)<p class="xsmall muted mb-0 mt-1">The 10 clients with the most reports are shown; {{ $byClient['rows']->count() - 10 }} more ordered in this period.</p>@endif
+            @endif
+        </div>
+    </section>
+
+    <section class="card chart-card" id="trend-widget">
+        <div class="card-header widget-head">
+            <h3>Reports Ordered Over Time</h3>
+            <div class="widget-tools">
+                <form method="GET" action="{{ route('ops.dashboard') }}#trend-widget">
+                    @foreach (request()->only(['clients', 'trend']) as $k => $v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endforeach
+                    <label class="sr-only" for="trend-client">Client</label>
+                    <select id="trend-client" name="client" class="select select-sm" data-auto-submit>
+                        <option value="">All Clients</option>
+                        @foreach ($clients as $c)<option value="{{ $c->id }}" @selected($trendClient?->id === $c->id)>{{ $c->name }}</option>@endforeach
+                    </select>
+                    <noscript><button class="btn btn-sm">Show</button></noscript>
+                </form>
+                <div class="segmented" role="group" aria-label="Period for reports over time">
+                    @foreach (\App\Http\Controllers\Ops\DashboardController::PERIODS as $key => $label)
+                        <a href="{{ $link(['trend' => $key], 'trend-widget') }}" aria-pressed="{{ $periods['trend'] === $key ? 'true' : 'false' }}">{{ $label }}</a>
+                    @endforeach
+                </div>
+            </div>
+        </div>
+        <div class="card-body">
+            <p class="small muted mt-0">{{ $trendClient?->name ?? 'All clients' }} · {{ ['30d' => 'Last 30 days, by day', 'week' => 'Last 8 weeks', 'month' => 'Last 12 months', 'ytd' => 'This year, by month', 'year' => 'Last 5 years'][$periods['trend']] }} · {{ number_format($trend->sum('placed')) }} {{ str('report')->plural($trend->sum('placed')) }}</p>
+            <x-chart :rows="$trend" :bars="['placed' => 'Reports Ordered']" summary="Reports ordered per period." />
+        </div>
+    </section>
     </div>
 
     <div class="grid grid-3">

@@ -3,20 +3,30 @@
 namespace App\Http\Controllers\Ops;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Portal\DashboardController as PortalDashboard;
 use App\Models\AuditLog;
+use App\Models\Company;
 use App\Models\Order;
 use App\Models\OrderSearch;
 use App\Models\SearchActivity;
 use App\Models\StaffUser;
 use Carbon\CarbonInterface;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 /** Operations dashboard (OP-01): volumes, ageing against targets, records found, workload by staff member. */
 class DashboardController extends Controller
 {
-    public function index(): View
+    /** Periods for the client widgets. */
+    public const PERIODS = ['30d' => 'Last 30 Days', 'week' => 'Weekly', 'month' => 'Monthly', 'ytd' => 'Year to Date', 'year' => 'Yearly'];
+
+    public function index(Request $request): View
     {
+        $period = fn (string $key, string $default) => array_key_exists((string) $request->query($key), self::PERIODS) ? (string) $request->query($key) : $default;
+        $periods = ['clients' => $period('clients', '30d'), 'trend' => $period('trend', 'month')];
+        $client = $request->integer('client') ? Company::find($request->integer('client')) : null;
+
         $open = Order::whereIn('status', ['requested', 'ongoing'])->with(['searches.product', 'applicant', 'company'])->limit(2000)->get();
         $counts = Order::selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
 
@@ -34,8 +44,44 @@ class DashboardController extends Controller
             'recordsThisMonth' => OrderSearch::where('record_found', true)->whereDoesntHave('product.resultFields', fn ($q) => $q->where('is_record_flag', true)->where('flag_when', 'no'))->where('completed_at', '>=', now()->startOfMonth())->count(),
             'completedThisMonth' => Order::where('status', 'completed')->where('completed_at', '>=', now()->startOfMonth())->count(),
             'workload' => $workload,
+            'periods' => $periods,
+            'byClient' => self::byClient($periods['clients']),
+            'trendClient' => $client,
+            'clients' => Company::orderBy('name')->get(['id', 'name']),
+            'trend' => PortalDashboard::ordersOverTime($client, $periods['trend']),
             'activity' => self::groupedActivity(),
         ]);
+    }
+
+    public static function periodStart(string $period): CarbonInterface
+    {
+        return match ($period) {
+            'week' => now()->startOfWeek(),
+            'month' => now()->startOfMonth(),
+            'ytd' => now()->startOfYear(),
+            'year' => now()->subMonthsNoOverflow(12)->startOfDay(),
+            default => now()->subDays(29)->startOfDay(),
+        };
+    }
+
+    /**
+     * Reports (orders) and searches ordered per client since the start of the
+     * period, most first. Canceled orders are not counted.
+     *
+     * @return array{from: CarbonInterface, rows: Collection<int, array{company: Company, reports: int, searches: int}>}
+     */
+    public static function byClient(string $period): array
+    {
+        $from = self::periodStart($period);
+        $reports = Order::where('created_at', '>=', $from)->where('status', '!=', 'cancelled')
+            ->selectRaw('company_id, count(*) as total')->groupBy('company_id')->pluck('total', 'company_id');
+        $searches = OrderSearch::query()->join('orders', 'orders.id', '=', 'order_searches.order_id')
+            ->whereNull('orders.deleted_at')->where('orders.status', '!=', 'cancelled')->where('order_searches.created_at', '>=', $from)
+            ->selectRaw('orders.company_id as company_id, count(*) as total')->groupBy('orders.company_id')->pluck('total', 'company_id');
+        $companies = Company::whereIn('id', $reports->keys()->merge($searches->keys())->unique())->get(['id', 'name'])->keyBy('id');
+
+        return ['from' => $from, 'rows' => $companies->map(fn (Company $c) => ['company' => $c, 'reports' => (int) ($reports[$c->id] ?? 0), 'searches' => (int) ($searches[$c->id] ?? 0)])
+            ->sortBy(fn ($r) => sprintf('%09d-%09d-%s', 999999999 - $r['reports'], 999999999 - $r['searches'], mb_strtolower($r['company']->name)))->values()];
     }
 
     /**

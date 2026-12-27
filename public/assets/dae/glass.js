@@ -768,3 +768,9 @@ document.addEventListener('click', function (e) {
   box.focus();
   box.dispatchEvent(new Event('input', { bubbles: true }));
 });
+
+/* Submit a filter form as soon as its select changes (data-auto-submit), round 16. */
+document.addEventListener('change', function (e) {
+  var select = e.target.closest('select[data-auto-submit]');
+  if (select && select.form) { select.form.submit(); }
+});
