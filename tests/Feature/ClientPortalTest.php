@@ -140,7 +140,7 @@ class ClientPortalTest extends TestCase
         $order->transitionTo('ongoing', 'Started');
         $this->post("/portal/orders/{$order->uuid}/searches", ['products' => [$this->product(8)->id]])->assertForbidden();
         $this->get("/portal/orders/{$order->uuid}/edit/identity")->assertRedirect("/portal/orders/{$order->uuid}");
-        $this->get("/portal/orders/{$order->uuid}")->assertSee('can no longer be changed');
+        $this->get("/portal/orders/{$order->uuid}")->assertSee('further modifications are no longer possible');
     }
 
     // ------------------------------------------------------------------ invitations and release (CP-06, CP-05b)

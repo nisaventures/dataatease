@@ -1,6 +1,6 @@
 <div class="grid grid-2">
-    <x-field name="name" label="Product Name" :value="$product->name" required hint="Shown to clients when ordering and on reports." />
-    <x-field name="category" label="Category" type="select" required hint="Manage the list under Products > Search categories.">
+    <x-field name="name" label="Search Name" :value="$product->name" required hint="Shown to clients when ordering and on reports." />
+    <x-field name="category" label="Category" type="select" required hint="Manage the list under Searches > Search Categories.">
         @foreach (\App\Models\ProductCategory::choices($product->category) as $key => $label)
             <option value="{{ $key }}" @selected(old('category', $product->category) === $key)>{{ $label }}</option>
         @endforeach

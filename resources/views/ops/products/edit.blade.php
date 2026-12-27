@@ -1,7 +1,7 @@
 <x-layouts.ops :title="$product->name">
     <div class="page-header">
         <div>
-            <div class="breadcrumbs"><a href="{{ route('ops.products.index') }}">Products</a> <span>/</span> <span>{{ $product->name }}</span></div>
+            <div class="breadcrumbs"><a href="{{ route('ops.products.index') }}">Searches</a> <span>/</span> <span>{{ $product->name }}</span></div>
             <h1>{{ $product->name }}</h1>
             <p><x-product-status :status="$product->status" /> · {{ $product->categoryLabel() }} · Code <code class="small">{{ $product->code }}</code></p>
         </div>
@@ -15,7 +15,7 @@
     </div>
     @error('status')<div class="alert alert-danger"><x-icon name="alert" /><span>{{ $message }}</span></div>@enderror
 
-    <nav class="tabs" aria-label="Product settings">
+    <nav class="tabs" aria-label="Search settings">
         @foreach ($tabs as $key => $label)
             <a href="{{ route('ops.products.edit', [$product, 'tab' => $key]) }}" class="tab" @if ($tab === $key) aria-current="page" @endif>{{ $label }}</a>
         @endforeach

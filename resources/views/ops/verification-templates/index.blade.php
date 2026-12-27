@@ -1,13 +1,13 @@
-<x-layouts.ops title="Verification Emails">
+<x-layouts.ops title="Email Templates">
     <div class="page-header">
         <div>
-            <h1>Verification Emails</h1>
-            <p>Ready-made emails to employers, schools, references, and licensing boards. On a case's Applicant tab, each entry offers the templates for its kind; the email opens filled with the applicant's information, ready to check and send.</p>
+            <h1>Email Templates</h1>
+            <p>Ready-made emails, filled with the case's information when used. Every template in use is offered on a case's Email Candidate tab, where the text can be changed before sending. Verification templates are also offered on matching entries in the Applicant tab.</p>
         </div>
     </div>
 
     <details class="card details-card mb-2" id="new-template" @if ($errors->getBag('newTemplate')->any() || $templates->isEmpty()) open @endif>
-        <summary><span><x-icon name="plus" class="icon" /> New template</span><span class="small muted">Use placeholders such as {applicant_name}</span></summary>
+        <summary><span><x-icon name="plus" class="icon" /> New Template</span><span class="small muted">Use placeholders such as {applicant_name}</span></summary>
         <form method="POST" action="{{ route('ops.verification-templates.store') }}#new-template" class="card-body stack">
             @csrf
             @include('ops.verification-templates._form', ['t' => new \App\Models\VerificationTemplate, 'prefix' => 'new', 'bag' => 'newTemplate'])
@@ -19,7 +19,7 @@
         <section class="card mb-2" id="template-{{ $t->id }}">
             <div class="card-header row-between">
                 <div><h3>{{ $t->name }} @unless ($t->is_active)<span class="badge">Not in use</span>@endunless</h3>
-                    <span class="small muted">{{ $t->section ? \App\Models\VerificationTemplate::SECTIONS[$t->section] : 'Any entry' }} · {{ $t->subject }}@if ($t->usesFullSsn()) · <span class="text-danger">Includes the full SSN</span>@endif</span></div>
+                    <span class="small muted">{{ \App\Models\VerificationTemplate::uses()[$t->section] ?? 'Any Email' }} · {{ $t->subject }}@if ($t->usesFullSsn()) · <span class="text-danger">Includes the full SSN</span>@endif</span></div>
             </div>
             <div class="card-body">
                 <details @if ($errors->getBag('template'.$t->id)->any()) open @endif>

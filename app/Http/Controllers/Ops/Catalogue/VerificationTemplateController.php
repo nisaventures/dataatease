@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
-/** Verification email templates (employers, schools, references, licence boards). */
+/** Email templates: emails to the candidate and verification requests to employers, schools, references and licence boards. */
 class VerificationTemplateController extends Controller
 {
     public function index(): View
@@ -25,7 +25,7 @@ class VerificationTemplateController extends Controller
     {
         VerificationTemplate::create($this->validated($request, 'newTemplate') + ['created_by' => $request->user('staff')->id]);
 
-        return to_route('ops.verification-templates.index')->with('status', 'Template added. It appears on matching entries in each case\'s Applicant tab.');
+        return to_route('ops.verification-templates.index')->with('status', 'Template added. It is offered on each case\'s Email Candidate tab'.(($request->input('section') && $request->input('section') !== VerificationTemplate::CANDIDATE) ? ' and on matching entries in the Applicant tab.' : '.'));
     }
 
     public function update(Request $request, int $template): RedirectResponse
@@ -46,7 +46,7 @@ class VerificationTemplateController extends Controller
     {
         $data = $request->validateWithBag($bag, [
             'name' => ['required', 'string', 'max:120'],
-            'section' => ['nullable', Rule::in(array_keys(VerificationTemplate::SECTIONS))],
+            'section' => ['nullable', Rule::in(array_keys(VerificationTemplate::uses()))],
             'subject' => ['required', 'string', 'max:255'],
             'body' => ['required', 'string', 'max:10000'],
             'sort' => ['nullable', 'integer', 'min:0', 'max:999'],

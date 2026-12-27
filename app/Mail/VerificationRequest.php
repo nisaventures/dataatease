@@ -14,7 +14,8 @@ class VerificationRequest extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public function __construct(public string $subjectLine, public string $text, public string $replyToAddress, public string $staffName) {}
+    public function __construct(public string $subjectLine, public string $text, public string $replyToAddress, public string $staffName,
+        public string $footer = "This request was sent by Data At Ease, a consumer reporting agency, with the applicant's written authorization. Please reply to this email.") {}
 
     public function envelope(): Envelope
     {

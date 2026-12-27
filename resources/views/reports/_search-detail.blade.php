@@ -4,7 +4,7 @@
     $currentLabels = $search->product->resultFields->pluck('label', 'key'); // today's wording; stored labels are the fallback
 @endphp
 <h2>{{ $search->product->name }}</h2>
-<table class="facts">
+<table class="facts {{ $search->product->result_layout === 'questions' ? 'qa' : '' }}">
     <tr><td class="k">Result</td><td><span class="pill {{ $outcome['flag'] ? 'pill-flag' : ($outcome['clear'] ? 'pill-clear' : 'pill-neutral') }}">{{ $outcome['label'] }}</span></td></tr>
     <tr><td class="k">Completed</td><td>{{ $search->completed_at?->appDate() }}</td></tr>
     @if ($search->product->source_url)<tr><td class="k">Source</td><td>{{ parse_url($search->product->source_url, PHP_URL_HOST) }}</td></tr>@endif

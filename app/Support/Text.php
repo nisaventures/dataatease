@@ -108,4 +108,29 @@ class Text
 
         return mb_strtoupper(mb_substr($part, 0, 1)).$rest;
     }
+
+    /** " x2", " x3"… after the second and later time something happened; nothing the first time. */
+    public static function times(int $count): string
+    {
+        return $count > 1 ? ' x'.$count : '';
+    }
+
+    /**
+     * How many times each record's event had happened by then, oldest first:
+     * [id => 1, 2, 3…] for records sharing the same key (for Text::times()).
+     *
+     * @param  iterable<object>  $records
+     * @return array<int|string, int>
+     */
+    public static function occurrences(iterable $records, callable $key): array
+    {
+        $seen = [];
+        $counts = [];
+        foreach (collect($records)->sortBy('id') as $record) {
+            $k = (string) $key($record);
+            $counts[$record->id] = $seen[$k] = ($seen[$k] ?? 0) + 1;
+        }
+
+        return $counts;
+    }
 }

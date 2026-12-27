@@ -87,8 +87,9 @@
                 <div class="card-header"><h3>Activity Log</h3><span class="xsmall muted">Super Admin only</span></div>
                 <div class="card-body">
                     <ul class="attribution">
+                        @php $times = \App\Support\Text::occurrences($search->activity, fn ($a) => $a->action); @endphp
                         @forelse ($search->activity as $a)
-                            <li><span><strong>{{ $a->label() }}</strong>@if ($a->note)<span class="xsmall muted"> · {{ $a->note }}</span>@endif</span><span class="xsmall muted nowrap">{{ $a->staff?->name ?? 'System' }} · {{ $a->created_at->appDateTime() }}</span></li>
+                            <li><span><strong>{{ $a->label() }}{{ \App\Support\Text::times($times[$a->id]) }}</strong>@if ($a->note)<span class="xsmall muted"> · {{ $a->note }}</span>@endif</span><span class="xsmall muted nowrap">{{ $a->staff?->name ?? 'System' }} · {{ $a->created_at->appDateTime() }}</span></li>
                         @empty
                             <li class="muted">Nothing yet.</li>
                         @endforelse

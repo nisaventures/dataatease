@@ -38,8 +38,9 @@
     .pill-neutral { background: #eef0f3; color: #444; }
     .flagbox { border: 1px solid #f3b4b4; background: #fff5f5; padding: 8px 10px; margin: 10px 0; }
     .clearbox { border: 1px solid #b9e3c8; background: #f4fbf6; padding: 8px 10px; margin: 10px 0; }
-    .entry { border: 1px solid #e3e3e3; padding: 8px 10px; margin: 8px 0; page-break-inside: avoid; }
-    .entry-title { font-weight: bold; margin-bottom: 4px; }
+    .entry { margin: 0; page-break-inside: avoid; }
+    .entry + .entry, .entry-title { margin-top: 10px; }
+    .entry-title { font-weight: bold; padding: 6px 6px 4px; border-bottom: 1.5px solid #ddd; }
     .pre { white-space: pre-wrap; }
     .page-break { page-break-before: always; }
     .notice { text-align: center; }
@@ -63,16 +64,14 @@
         <td>
             <table class="facts">
                 <tr><td class="k">Applicant</td><td><strong>{{ $applicant->fullName() }}</strong></td></tr>
-                @if ($applicant->other_names)<tr><td class="k">Other Names</td><td>{{ $applicant->other_names }}</td></tr>@endif
                 <tr><td class="k">Date of Birth</td><td>{{ $dob ? \App\Support\DateFormat::maskedYearOnly($dob) : 'Not provided' }}</td></tr>
-                <tr><td class="k">{{ $applicant->national_id_type === 'ssn' ? 'SSN' : 'ID number' }}</td><td>{{ $applicant->maskedNationalId() ?? 'Not provided' }}</td></tr>
+                <tr><td class="k">SSN</td><td>{{ $applicant->maskedNationalId() ?? 'Not provided' }}</td></tr>
             </table>
         </td>
         <td>
             <table class="facts">
                 <tr><td class="k">Client</td><td>{{ $order->company->name }}</td></tr>
-                @if ($order->bundle_id && $order->bundle)<tr><td class="k">Cluster</td><td>{{ $order->bundle->name }}</td></tr>@endif
-                @if ($order->client_reference)<tr><td class="k">Client Reference</td><td>{{ $order->client_reference }}</td></tr>@endif
+                @if ($order->bundle_id && $order->bundle)<tr><td class="k">Package</td><td>{{ $order->bundle->name }}</td></tr>@endif
                 <tr><td class="k">Ordered</td><td>{{ $order->created_at->appDate() }}</td></tr>
                 <tr><td class="k">{{ $order->completed_at ? 'Completed' : 'Status' }}</td><td>{{ $order->completed_at ? $order->completed_at->appDate() : ($order->status === 'cancelled' ? 'Canceled' : ucfirst($order->status)) }}</td></tr>
             </table>

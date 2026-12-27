@@ -40,7 +40,7 @@ class VerificationEmail
     }
 
     /** @return array{subject: string, body: string} */
-    public function render(VerificationTemplate $template, Order $order, ApplicantEntry $entry, StaffUser $staff): array
+    public function render(VerificationTemplate $template, Order $order, ?ApplicantEntry $entry, StaffUser $staff): array
     {
         $values = $this->values($order, $entry, $staff);
         // A value ending in a period ("Inc.") does not get a second one before a full stop.
@@ -52,7 +52,7 @@ class VerificationEmail
     }
 
     /** @return array<string, string> */
-    public function values(Order $order, ApplicantEntry $entry, StaffUser $staff): array
+    public function values(Order $order, ?ApplicantEntry $entry, StaffUser $staff): array
     {
         $a = $order->applicant;
         $address = $order->entries()->where('section_key', 'address')->first()?->data ?? [];
@@ -69,6 +69,9 @@ class VerificationEmail
             'staff_name' => $staff->name, 'staff_email' => $staff->email, 'today' => now()->appDate(),
         ];
 
+        if (! $entry) {
+            return $values; // entry placeholders stay as written, for staff to fill in
+        }
         $schema = new SectionSchema($entry->section_key);
         foreach ($schema->fields() as $key => $field) {
             $v = $entry->data[$key] ?? null;

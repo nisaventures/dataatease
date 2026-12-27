@@ -16,7 +16,7 @@ final class ActivityLabels
         'status' => ['Status changes', ['status_changed', 'invoice_issued', 'form_submitted']],
         'views' => ['Views, downloads and exports', ['report_downloaded', 'document_downloaded', 'authorization_downloaded', 'invoice_downloaded', 'statement_downloaded', 'national_id_viewed', 'orders_exported', 'activity_exported', 'insights_exported', 'client_portal_previewed', 'release_form_printed']],
         'security' => ['Sign-in and security', ['login', 'login_failed', 'login_locked_out', 'logout', 'two_factor_enabled', 'two_factor_failed', 'two_factor_reset', 'recovery_code_used', 'password_reset', 'password_reset_sent', 'password_set_by_staff', 'invitation_sent', 'impersonation_started', 'impersonation_ended']],
-        'messages' => ['Emails and invitations', ['verification_email_sent', 'applicant_email_changed', 'applicant_invited', 'applicant_reminded', 'invitation_opened', 'email_failed', 'test_email_sent', 'invoice_overdue_reminder']],
+        'messages' => ['Emails and invitations', ['verification_email_sent', 'candidate_email_sent', 'applicant_email_changed', 'applicant_invited', 'applicant_reminded', 'invitation_opened', 'email_failed', 'test_email_sent', 'invoice_overdue_reminder']],
         'system' => ['System', ['database_updated', 'legacy_test_run', 'legacy_import', 'legacy_import_rolled_back']],
     ];
 
@@ -26,7 +26,7 @@ final class ActivityLabels
         'login_locked_out' => 'Locked out after failed sign-ins', 'national_id_viewed' => 'Viewed full SSN / national ID',
         'two_factor_enabled' => 'Two-step login set up', 'two_factor_failed' => 'Two-step code rejected', 'two_factor_reset' => 'Two-step login reset',
         'client_portal_previewed' => 'Viewed portal as client', 'database_updated' => 'Database updated',
-        'verification_email_sent' => 'Verification email sent', 'password_set_by_staff' => 'Password set by Data At Ease', 'user_created_with_password' => 'User added with a password set by Data At Ease', 'impersonation_started' => 'Data At Ease signed in as this user', 'impersonation_ended' => 'Data At Ease signed out of this user', 'legacy_test_run' => 'Data migration test run', 'legacy_import' => 'Data imported from previous system', 'legacy_import_rolled_back' => 'Data import rolled back',
+        'verification_email_sent' => 'Verification email sent', 'candidate_email_sent' => 'Email sent to the candidate', 'password_set_by_staff' => 'Password set by Data At Ease', 'user_created_with_password' => 'User added with a password set by Data At Ease', 'impersonation_started' => 'Data At Ease signed in as this user', 'impersonation_ended' => 'Data At Ease signed out of this user', 'legacy_test_run' => 'Data migration test run', 'legacy_import' => 'Data imported from previous system', 'legacy_import_rolled_back' => 'Data import rolled back',
     ];
 
     private const RECORD_NAMES = [
@@ -36,7 +36,7 @@ final class ActivityLabels
         'order_message' => 'Message', 'invoice_line' => 'Invoice line', 'consent_document' => 'Consent text',
         'consent_document_version' => 'Consent text version', 'client_price' => 'Client price', 'bundle' => 'Package',
         'form_template' => 'Form template', 'form_template_version' => 'Form version', 'form_page' => 'Form page',
-        'system_setting' => 'System setting', 'notification_template' => 'Email template', 'result_template' => 'Result Wording', 'product_category' => 'Search category',
+        'system_setting' => 'System setting', 'notification_template' => 'Email template', 'result_template' => 'Result wording', 'verification_template' => 'Email template', 'product_category' => 'Search category',
         'product_requirement' => 'Product requirement', 'product_result_field' => 'Result field',
     ];
 

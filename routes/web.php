@@ -83,6 +83,7 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
                     Route::post('ongoing', [Cases\CaseController::class, 'moveToOngoing'])->name('ongoing');
                     Route::put('assign', [Cases\CaseController::class, 'assign'])->name('assign');
                     Route::post('notes', [Cases\CaseController::class, 'note'])->name('notes');
+                    Route::post('email', [Cases\CandidateEmailController::class, 'send'])->middleware('throttle:20,1')->name('email');
                     Route::post('messages', [Cases\CaseController::class, 'message'])->name('messages');
                     Route::post('searches', [Cases\CaseController::class, 'addSearches'])->name('searches.add');
                     Route::get('entries/{entry}/verification-email', [Cases\VerificationEmailController::class, 'compose'])->whereNumber('entry')->name('verification-email');
@@ -152,10 +153,6 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
             Route::get('staff/{staff}', [Ops\Insights\StaffQualityController::class, 'show'])->whereNumber('staff')->name('staff.show');
         });
         Route::middleware('permission:products.manage,staff')->group(function () {
-            Route::get('result-templates', [Catalogue\ResultTemplateController::class, 'index'])->name('result-templates.index');
-            Route::post('result-templates', [Catalogue\ResultTemplateController::class, 'store'])->name('result-templates.store');
-            Route::put('result-templates/{template}', [Catalogue\ResultTemplateController::class, 'update'])->whereNumber('template')->name('result-templates.update');
-            Route::delete('result-templates/{template}', [Catalogue\ResultTemplateController::class, 'destroy'])->whereNumber('template')->name('result-templates.destroy');
             Route::get('verification-templates', [Catalogue\VerificationTemplateController::class, 'index'])->name('verification-templates.index');
             Route::post('verification-templates', [Catalogue\VerificationTemplateController::class, 'store'])->name('verification-templates.store');
             Route::put('verification-templates/{template}', [Catalogue\VerificationTemplateController::class, 'update'])->whereNumber('template')->name('verification-templates.update');

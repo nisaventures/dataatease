@@ -14,6 +14,7 @@ use App\Models\SavedView;
 use App\Models\StaffUser;
 use App\Services\CaseProcessing;
 use App\Services\Notifier;
+use App\Services\VerificationEmail;
 use App\Support\Audit;
 use App\Support\Features;
 use Illuminate\Http\JsonResponse;
@@ -121,15 +122,17 @@ class CaseController extends Controller
         return back()->with('status', $orders->count().' '.str('case')->plural($orders->count()).' assigned to '.($assignee?->name ?? 'nobody').'.');
     }
 
-    public function show(Request $request, string $order, CaseProcessing $processing): View
+    public function show(Request $request, string $order, CaseProcessing $processing, VerificationEmail $emails): View
     {
         $order = self::find($order);
         $order->load(['invitations', 'consents.version.document', 'documents.uploadedBy', 'statusHistory.actor', 'notes.staff', 'messages.author', 'reportUploads']);
         $order->messages()->whereNull('read_by_staff_at')->where('author_type', 'client_user')->update(['read_by_staff_at' => now()]);
 
-        return view('ops.cases.show', [
+        $tab = in_array($request->query('tab'), ['searches', 'applicant', 'documents', 'email', 'notes', 'history'], true) ? $request->query('tab') : 'searches';
+
+        return view('ops.cases.show', ($tab === 'email' ? CandidateEmailController::tabData($request, $order, $emails) : []) + [
             'order' => $order,
-            'tab' => in_array($request->query('tab'), ['searches', 'applicant', 'documents', 'notes', 'history'], true) ? $request->query('tab') : 'searches',
+            'tab' => $tab,
             'entriesBySection' => $order->entries()->get()->groupBy('section_key'),
             'duplicates' => $this->duplicates($order->applicant),
             'staff' => StaffUser::where('is_active', true)->orderBy('name')->get(['id', 'name']),
@@ -201,7 +204,7 @@ class CaseController extends Controller
             return match (true) {
                 (bool) $log->product_id => 'search:'.$log->product_id,
                 in_array($log->auditable_type, ['applicant', 'applicant_entry', 'applicant_consent', 'applicant_invitation'], true)
-                    || in_array($log->event, ['applicant_information_changed', 'applicant_invited', 'applicant_reminded', 'invitation_opened', 'applicant_email_changed', 'consent_signed', 'consent_accepted', 'form_submitted', 'form_page_completed', 'national_id_viewed'], true) => 'applicant',
+                    || in_array($log->event, ['candidate_email_sent', 'applicant_information_changed', 'applicant_invited', 'applicant_reminded', 'invitation_opened', 'applicant_email_changed', 'consent_signed', 'consent_accepted', 'form_submitted', 'form_page_completed', 'national_id_viewed'], true) => 'applicant',
                 $log->auditable_type === 'document' || str_contains($log->event, 'download') || str_contains($log->event, 'upload') => 'documents',
                 in_array($log->auditable_type, ['invoice', 'invoice_line'], true) => 'billing',
                 default => 'case',

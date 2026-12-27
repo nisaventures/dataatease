@@ -122,7 +122,7 @@
             </section>
 
             @if ($order->status === 'ongoing' || $order->status === 'completed')
-                <div class="alert alert-info"><x-icon name="lock" /><span>Data At Ease is working on this order, so it can no longer be changed.{{ \App\Support\Features::clientMessages() ? ' Use the messages to ask for a change.' : ' Contact Data At Ease to ask for a change.' }}</span></div>
+                <div class="alert alert-info"><x-icon name="lock" /><span>Data At Ease is currently processing this order; therefore, further modifications are no longer possible. {{ \App\Support\Features::clientMessages() ? 'Please use the messages to request any changes.' : 'Please contact Data At Ease to request any changes.' }}</span></div>
             @endif
             @if (! $order->isAwaitingForm())
                 <section class="card">

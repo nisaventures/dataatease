@@ -1,8 +1,8 @@
 <x-layouts.ops title="Search Categories">
     <div class="page-header">
         <div>
-            <h1>Product Catalog</h1>
-            <p>Search categories are the groups searches are listed under: in the product catalog, on the client's order pages, and when building clusters. Renaming a category updates it everywhere at once.</p>
+            <h1>Search Catalog</h1>
+            <p>Search categories are the groups searches are listed under: in the search catalog, on the client's order pages, and when building clusters. Renaming a category updates it everywhere at once.</p>
         </div>
     </div>
     @include('ops.products._tabs')
@@ -22,9 +22,9 @@
         <div class="card">
             <div class="card-header"><h2>How It Works</h2></div>
             <div class="card-body stack small">
-                <p>Choose a product's category on its <strong>Details</strong> tab under Products.</p>
-                <p><strong>Hidden</strong> categories can no longer be chosen for products, but products already in them keep showing under them.</p>
-                <p>A category can be deleted only when no product uses it. <strong>System</strong> categories can be renamed or hidden but not deleted: Verifications opens the verification screen when staff process a search, Drug testing is used when importing data from the previous system, and Other is the general fallback.</p>
+                <p>Choose a search's category on its <strong>Details</strong> tab under Searches.</p>
+                <p><strong>Hidden</strong> categories can no longer be chosen for searches, but searches already in them keep showing under them.</p>
+                <p>A category can be deleted only when no search uses it. <strong>System</strong> categories can be renamed or hidden but not deleted: Verifications opens the verification screen when staff process a search, Drug testing is used when importing data from the previous system, and Other is the general fallback.</p>
                 <p>Every change is recorded in the Activity Explorer.</p>
             </div>
         </div>
@@ -33,7 +33,7 @@
     <div class="table-wrap">
         <div class="table-scroll">
             <table class="table">
-                <thead><tr><th>Position</th><th>Category</th><th class="text-right">Products</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
+                <thead><tr><th>Position</th><th>Category</th><th class="text-right">Searches</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
                 <tbody>
                 @foreach ($categories as $c)
                     @php $bag = $errors->getBag('category'.$c->id); $used = (int) ($counts[$c->key] ?? 0); @endphp
@@ -50,7 +50,7 @@
                                     <x-field name="name" :id="'c-name-'.$c->id" label="Category Name" :value="$bag->any() ? old('name') : $c->name" required maxlength="60" />
                                     @if ($bag->has('name'))<p class="field-error">{{ $bag->first('name') }}</p>@endif
                                     <x-field name="sort" :id="'c-sort-'.$c->id" label="Position" type="number" min="0" max="9999" :value="$bag->any() ? old('sort') : $c->sort" />
-                                    <label class="check"><input type="hidden" name="is_active" value="0"><input type="checkbox" name="is_active" value="1" @checked($c->is_active)> Can be chosen for products</label>
+                                    <label class="check"><input type="hidden" name="is_active" value="0"><input type="checkbox" name="is_active" value="1" @checked($c->is_active)> Can be chosen for searches</label>
                                     <div class="row"><button class="btn btn-sm btn-primary">Save</button></div>
                                 </form>
                                 @unless ($c->is_system)

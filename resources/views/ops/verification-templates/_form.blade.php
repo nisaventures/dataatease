@@ -1,11 +1,11 @@
-{{-- Fields of a verification email template. Expects $t (template or new), $prefix, $bag. --}}
+{{-- Fields of an email template. Expects $t (template or new), $prefix, $bag. --}}
 @php $err = $errors->getBag($bag); $old = fn ($k, $d) => $err->any() ? old($k, $d) : $d; @endphp
 @if ($err->any())<div class="alert alert-danger" role="alert"><x-icon name="alert" /><span>{{ implode(' ', $err->all()) }}</span></div>@endif
 <div class="grid grid-2">
-    <x-field name="name" :id="$prefix.'-name'" label="Template Name" required maxlength="120" :value="$old('name', $t->name)" placeholder="e.g., Employment verification request" />
+    <x-field name="name" :id="$prefix.'-name'" label="Template Name" required maxlength="120" :value="$old('name', $t->name)" placeholder="e.g., Request for Missing Information" />
     <x-field name="section" :id="$prefix.'-section'" label="Used For" type="select">
-        <option value="">Any entry</option>
-        @foreach (\App\Models\VerificationTemplate::SECTIONS as $key => $label)<option value="{{ $key }}" @selected($old('section', $t->section) === $key)>{{ $label }}</option>@endforeach
+        <option value="">Any Email</option>
+        @foreach (\App\Models\VerificationTemplate::uses() as $key => $label)<option value="{{ $key }}" @selected($old('section', $t->section) === $key)>{{ $label }}</option>@endforeach
     </x-field>
 </div>
 <x-field name="subject" :id="$prefix.'-subject'" label="Subject" required maxlength="255" :value="$old('subject', $t->subject)" />

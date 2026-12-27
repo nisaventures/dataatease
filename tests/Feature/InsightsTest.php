@@ -7,7 +7,6 @@ use App\Models\Bundle;
 use App\Models\ClientUser;
 use App\Models\Order;
 use App\Models\Product;
-use App\Models\ResultTemplate;
 use App\Models\SavedView;
 use App\Models\StaffUser;
 use App\Services\Billing;
@@ -208,26 +207,12 @@ class InsightsTest extends TestCase
         $this->delete("/portal/views/{$view->id}")->assertNotFound();
     }
 
-    public function test_result_wording_is_offered_while_entering_findings(): void
+    public function test_result_wording_is_switched_off(): void
     {
-        $this->post('/ops/result-templates', ['title' => 'No record', 'body' => 'No records were found.', 'is_active' => 1])->assertSessionHas('status');
-        $this->post('/ops/result-templates', ['title' => 'County clear', 'body' => 'County search clear.', 'product_id' => $this->product(18)->id, 'is_active' => 1]);
-        $this->post('/ops/result-templates', ['title' => 'OIG only', 'body' => 'OIG wording.', 'product_id' => $this->product(5)->id, 'is_active' => 1]);
-        $this->get('/ops/result-templates')->assertOk()->assertSee('County Clear');
-
+        $this->get('/ops/result-templates')->assertNotFound();
         $order = $this->placeCase([18]);
         $search = $order->searches()->first();
-        $page = $this->get("/ops/cases/{$order->uuid}/searches/{$search->id}")->assertOk();
-        $this->assertSame(['County Clear', 'No Record', 'No Record Found', 'Record Found', 'Unable to Verify'], $page->viewData('wording')->pluck('title')->all());
-
-        $t = ResultTemplate::where('title', 'OIG Only')->first();
-        $this->put("/ops/result-templates/{$t->id}", ['title' => 'OIG only', 'body' => 'Changed.', 'is_active' => 0])->assertSessionHas('status');
-        $this->assertFalse($t->fresh()->is_active);
-        $this->assertDatabaseHas('audit_logs', ['auditable_type' => 'result_template', 'event' => 'updated']);
-        $this->delete("/ops/result-templates/{$t->id}")->assertSessionHas('status');
-
-        $this->signInStaff('Operations');
-        $this->get('/ops/result-templates')->assertForbidden();
+        $this->get("/ops/cases/{$order->uuid}/searches/{$search->id}")->assertOk()->assertDontSee('Insert wording')->assertDontSee('Result Wording');
     }
 
     public function test_client_dashboard_shows_orders_and_searches_with_period_filters_and_no_turnaround(): void

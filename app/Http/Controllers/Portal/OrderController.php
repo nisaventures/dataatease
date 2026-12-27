@@ -16,6 +16,7 @@ use App\Services\OrderPlacement;
 use App\Support\Audit;
 use App\Support\DateFormat;
 use App\Support\Features;
+use App\Support\Text;
 use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -209,9 +210,11 @@ class OrderController extends Controller
     public static function timeline(Order $order): Collection
     {
         $events = collect();
-        $add = function ($at, string $title, ?string $detail = null, ?string $by = null) use ($events) {
+        // Repeats of the same event (the same search completed again, the case moved to Ongoing again)
+        // are counted: "Search completed x2". The key says what counts as the same event.
+        $add = function ($at, string $title, ?string $detail = null, ?string $by = null, ?string $key = null) use ($events) {
             $detail = trim(implode(' · ', array_filter([$detail, $by ? 'by '.$by : null])));
-            $events->push(['at' => $at, 'title' => $title, 'detail' => $detail !== '' ? $detail : null]);
+            $events->push(['at' => $at, 'title' => $title, 'detail' => $detail !== '' ? $detail : null, 'key' => $key ?? $title]);
         };
         $showReopen = (bool) ($order->company->settings['notify_report_reopened'] ?? false);
 
@@ -229,7 +232,8 @@ class OrderController extends Controller
             + ($showReopen ? ['reopened' => 'Search reopened', 'edited' => 'Findings updated'] : []);
         SearchActivity::whereIn('order_search_id', $names->keys())->whereIn('action', array_keys($searchTitles))->orderBy('id')->get()
             ->reject(fn ($a) => $a->action === 'edited' && ! OrderSearch::withTrashed()->whereKey($a->order_search_id)->value('completed_at')) // drafts before completion are internal
-            ->each(fn ($a) => $add($a->created_at, $searchTitles[$a->action], $names[$a->order_search_id] ?? null, in_array($a->action, ['added', 'removed', 'reopened'], true) ? 'Data At Ease' : null));
+            ->each(fn ($a) => $add($a->created_at, $searchTitles[$a->action], $names[$a->order_search_id] ?? null, in_array($a->action, ['added', 'removed', 'reopened'], true) ? 'Data At Ease' : null,
+                $searchTitles[$a->action].'|'.($names[$a->order_search_id] ?? $a->order_search_id)));
 
         // Everything else recorded against the order.
         $sections = collect(config('screening.sections'))->map(fn ($s) => $s['label']);
@@ -243,8 +247,8 @@ class OrderController extends Controller
                 default => null,
             };
             match ($log->event) {
-                'searches_added' => $add($log->created_at, 'Search added', implode(', ', (array) ($v['searches'] ?? [])), $by),
-                'search_removed' => $add($log->created_at, 'Search removed', $v['search'] ?? null, $by),
+                'searches_added' => $add($log->created_at, 'Search added', implode(', ', (array) ($v['searches'] ?? [])), $by, 'Search added|'.implode(', ', (array) ($v['searches'] ?? []))),
+                'search_removed' => $add($log->created_at, 'Search removed', $v['search'] ?? null, $by, 'Search removed|'.($v['search'] ?? '')),
                 'applicant_invited' => $add($log->created_at, 'Form link emailed to the applicant', $v['to'] ?? null, $log->actor_type === 'client' ? $by : null),
                 'applicant_email_changed' => $add($log->created_at, "Applicant's email changed", ($v['to'] ?? null), $by),
                 'applicant_reminded' => $add($log->created_at, 'Reminder emailed to the applicant'),
@@ -266,8 +270,15 @@ class OrderController extends Controller
         // Same second: keep the natural order (placed, submitted, ongoing, searches, completed, downloads).
         $rank = ['Order placed' => 0, 'Submitted to Data At Ease' => 1, 'Ongoing' => 3, 'Search completed' => 5, 'Completed' => 6];
 
+        $seen = [];
+
         return $events->values()->map(fn ($e, $i) => $e + ['_key' => sprintf('%012d-%d-%06d', $e['at']->getTimestamp(), $rank[$e['title']] ?? (str_ends_with($e['title'], 'downloaded') ? 7 : 4), $i)])
-            ->sortByDesc('_key')->map(fn ($e) => array_diff_key($e, ['_key' => 1]))->values();
+            ->sortBy('_key')->map(function ($e) use (&$seen) {
+                $e['title'] .= Text::times($seen[$e['key']] = ($seen[$e['key']] ?? 0) + 1);
+
+                return $e;
+            })
+            ->sortByDesc('_key')->map(fn ($e) => array_diff_key($e, ['_key' => 1, 'key' => 1]))->values();
     }
 
     public function resendInvitation(Request $request, string $order, OrderPlacement $placement): RedirectResponse

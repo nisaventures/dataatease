@@ -1,0 +1,106 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Http\Controllers\Portal\OrderController;
+use App\Mail\VerificationRequest;
+use App\Models\AuditLog;
+use App\Models\ClientUser;
+use App\Models\Order;
+use App\Models\Product;
+use App\Models\VerificationTemplate;
+use App\Services\CaseProcessing;
+use App\Services\OrderPlacement;
+use App\Services\Reports;
+use Database\Seeders\ConsentDocumentSeeder;
+use Database\Seeders\DefaultFormTemplateSeeder;
+use Database\Seeders\ProductCatalogSeeder;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
+use Tests\TestCase;
+
+class CandidateEmailTest extends TestCase
+{
+    private ClientUser $client;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed([ConsentDocumentSeeder::class, ProductCatalogSeeder::class, DefaultFormTemplateSeeder::class]);
+        Notification::fake();
+        $this->client = ClientUser::factory()->create();
+        $this->client->assignRole('Client Administrator');
+        $this->signInStaff();
+    }
+
+    private function placeCase(array $legacy): Order
+    {
+        $order = app(OrderPlacement::class)->place($this->client->company, $this->client, ['first_name' => 'Jamie', 'last_name' => 'Rivera', 'email' => 'jamie@example.com'],
+            Product::whereIn('legacy_id', $legacy)->pluck('id')->all(), null, 'applicant');
+        $order->forceFill(['requested_at' => now(), 'submitted_at' => now()])->save();
+        $order->transitionTo('requested');
+        app(CaseProcessing::class)->moveToOngoing($order->fresh(), auth('staff')->user());
+
+        return $order->fresh();
+    }
+
+    public function test_staff_send_a_template_to_the_candidate_and_it_is_counted_in_the_history(): void
+    {
+        Mail::fake();
+        $order = $this->placeCase([18]);
+        $template = VerificationTemplate::where('section', 'candidate')->firstOrFail();
+
+        $page = $this->get("/ops/cases/{$order->uuid}?tab=email")->assertOk()->assertSee('Email Candidate')->assertSee($template->name);
+        $draft = $page->viewData('emailDraft');
+        $this->assertStringContainsString('Hello '.$order->applicant->first_name, $draft['body']);
+        $this->assertStringContainsString($order->reference, $draft['subject']);
+
+        // A placeholder that was not filled in stops the send.
+        $this->post("/ops/cases/{$order->uuid}/email", ['template_id' => $template->id, 'to' => 'a@example.com', 'subject' => 'Hi', 'body' => 'Your {employer}'])
+            ->assertSessionHasErrors('body');
+        Mail::assertNothingSent();
+
+        foreach ([1, 2] as $i) {
+            $this->post("/ops/cases/{$order->uuid}/email", ['template_id' => $template->id, 'to' => $order->applicant->email, 'subject' => $draft['subject'], 'body' => $draft['body']."\nMore {$i}"])
+                ->assertSessionHasNoErrors()->assertSessionHas('status');
+        }
+        Mail::assertSent(VerificationRequest::class, 2);
+        $this->assertSame(2, AuditLog::where('order_id', $order->id)->where('event', 'candidate_email_sent')->count());
+
+        $this->get("/ops/cases/{$order->uuid}?tab=email")->assertSee('Email sent x2');
+        $this->get("/ops/cases/{$order->uuid}?tab=history")->assertSee('Email sent to the candidate x2');
+    }
+
+    public function test_email_templates_page_replaces_verification_emails(): void
+    {
+        $this->get('/ops/verification-templates')->assertOk()->assertSee('Email Templates')->assertDontSee('Verification Emails')->assertSee('Email to the Candidate');
+        $this->get('/ops')->assertSee('Searches')->assertDontSee('Result Wording');
+        $this->post('/ops/verification-templates', ['name' => 'status update', 'section' => 'candidate', 'subject' => 'Update', 'body' => 'Hello {first_name}', 'is_active' => 1])->assertSessionHas('status');
+        $this->assertDatabaseHas('verification_templates', ['name' => 'Status Update', 'section' => 'candidate']);
+    }
+
+    public function test_history_counts_repeated_events(): void
+    {
+        $order = $this->placeCase([18]);
+        $search = $order->searches()->first();
+        foreach ([1, 2] as $i) {
+            $search->activity()->create(['staff_user_id' => auth('staff')->id(), 'action' => 'completed']);
+        }
+        $titles = OrderController::timeline($order->fresh())->pluck('title')->all();
+        $this->assertContains('Search completed x2', $titles);
+        $this->assertContains('Search completed', $titles);
+        $this->get("/ops/cases/{$order->uuid}/searches/{$search->id}")->assertSee('Completed x2');
+    }
+
+    public function test_report_header_shows_package_and_ssn_only(): void
+    {
+        $order = $this->placeCase([18]);
+        $order->update(['client_reference' => 'REF-77']);
+        $order->applicant->update(['other_names' => 'J. R.', 'national_id_type' => 'other', 'national_id' => 'X1234567']);
+        $html = view('reports.search', ['order' => $order->fresh(), 'searches' => $order->searches()->with('product.resultFields', 'results')->get(), 'reports' => app(Reports::class), 'title' => 'Report'])->render();
+        $this->assertStringContainsString('>SSN<', $html);
+        foreach (['Other Names', 'Client Reference', 'REF-77', 'ID number', 'Cluster'] as $gone) {
+            $this->assertStringNotContainsString($gone, $html);
+        }
+    }
+}

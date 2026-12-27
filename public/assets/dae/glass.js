@@ -563,24 +563,6 @@ document.addEventListener('submit', function (e) {
   if (opt) { form.action = opt.getAttribute('data-action'); }
 }, true);
 
-/* Insert standard result wording into the findings box at the cursor (Part 9). */
-document.addEventListener('change', function (e) {
-  var select = e.target.closest('[data-insert-wording]');
-  if (!select || !select.value) { return; }
-  var box = document.getElementById(select.getAttribute('data-insert-wording'));
-  if (box) {
-    var start = typeof box.selectionStart === 'number' ? box.selectionStart : box.value.length;
-    var end = typeof box.selectionEnd === 'number' ? box.selectionEnd : box.value.length;
-    var before = box.value.slice(0, start);
-    var text = (before && !/\s$/.test(before) ? '\n' : '') + select.value;
-    box.value = before + text + box.value.slice(end);
-    box.focus();
-    box.selectionStart = box.selectionEnd = start + text.length;
-    box.dispatchEvent(new Event('input', { bubbles: true }));
-  }
-  select.value = '';
-});
-
 /* Keyboard shortcuts in the Operations Console (Part 9). "?" lists them. */
 (function () {
   var help = document.querySelector('[data-shortcuts-help]');

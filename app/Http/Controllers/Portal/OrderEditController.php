@@ -50,7 +50,7 @@ class OrderEditController extends Controller
         return $order->status === 'requested' ? null
             : redirect()->route('portal.orders.show', $order)->with('warning', $order->status === 'invited'
                 ? 'The applicant has not submitted the form yet. Their answers can be changed in the form itself.'
-                : 'This order is being processed by Data At Ease and can no longer be changed. Please contact Data At Ease to request a change.');
+                : 'Data At Ease is currently processing this order; therefore, further modifications are no longer possible. Please contact Data At Ease to request any changes.');
     }
 
     // ------------------------------------------------------------------ applicant information

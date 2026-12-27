@@ -1,11 +1,11 @@
-<x-layouts.ops title="Products">
+<x-layouts.ops title="Searches">
     <div class="page-header">
         <div>
-            <h1>Product Catalog</h1>
+            <h1>Search Catalog</h1>
             <p>Every search Data At Ease offers. Changes apply to new orders; past orders keep what they were placed with.</p>
         </div>
         <div class="page-actions">
-            <a href="{{ route('ops.products.create') }}" class="btn btn-primary"><x-icon name="plus" /> New Product</a>
+            <a href="{{ route('ops.products.create') }}" class="btn btn-primary"><x-icon name="plus" /> New Search</a>
         </div>
     </div>
     @include('ops.products._tabs')
@@ -27,15 +27,15 @@
                     @endforeach
                 </select>
                 <label class="search-box">
-                    <span class="sr-only">Search Products</span>
+                    <span class="sr-only">Find a Search</span>
                     <x-icon name="search" class="icon" />
-                    <input type="search" name="q" value="{{ $search }}" class="input" placeholder="Search Products">
+                    <input type="search" name="q" value="{{ $search }}" class="input" placeholder="Find a Search">
                 </label>
             </div>
         </form>
         <div class="table-scroll">
             <table class="table">
-                <thead><tr><th>Product</th><th>Category</th><th>Status</th><th>Applicant Information</th><th class="text-right">Result Fields</th><th class="text-right">Standard Price</th></tr></thead>
+                <thead><tr><th>Search</th><th>Category</th><th>Status</th><th>Applicant Information</th><th class="text-right">Result Fields</th><th class="text-right">Standard Price</th></tr></thead>
                 <tbody>
                 @forelse ($products as $product)
                     <tr>
@@ -47,7 +47,7 @@
                         <td class="text-right num">{{ $product->standard_price !== null ? '$'.number_format($product->standard_price, 2) : 'Not set' }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="6"><div class="empty"><x-icon name="box" /><p>No products match.</p></div></td></tr>
+                    <tr><td colspan="6"><div class="empty"><x-icon name="box" /><p>No searches match.</p></div></td></tr>
                 @endforelse
                 </tbody>
             </table>
