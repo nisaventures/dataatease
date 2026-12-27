@@ -11,7 +11,7 @@
                     @if ($search->reopen_count) · Reopened {{ $search->reopen_count }}× @endif
                 </div>
             </div>
-            <span>@if ($outcome)<span class="{{ $outcome['flag'] ? 'flag' : 'small muted' }}">@if ($outcome['flag'])<x-icon name="flag" class="icon" /> @endif{{ $outcome['label'] }}</span>@endif</span>
+            <span>@if ($outcome && $outcome['flag'])<span class="flag"><x-icon name="flag" class="icon" /> {{ $outcome['label'] }}</span>@endif</span>
             <x-status-badge :status="$search->status" />
             <a href="{{ route('ops.cases.search', [$order, $search->id]) }}" class="btn btn-sm">{{ $search->isCompleted() ? 'View' : 'Open' }} <x-icon name="chevron-right" /></a>
         </div>

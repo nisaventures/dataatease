@@ -121,4 +121,13 @@ class CandidateEmailTest extends TestCase
         Notification::assertSentTo($staff, PlatformNotification::class, fn ($n, $channels) => $n->event === 'client_searches_changed' && str_contains($n->subject, 'added') && $channels === ['database']);
         Notification::assertSentTo($staff, PlatformNotification::class, fn ($n) => $n->event === 'client_searches_changed' && str_contains($n->subject, 'removed'));
     }
+
+    public function test_searches_tab_highlights_only_flagged_results(): void
+    {
+        $order = $this->placeCase([5, 18]);
+        foreach ($order->searches()->with('product')->get() as $search) {
+            app(CaseProcessing::class)->saveResult($search, null, ['record_found' => $search->product->legacy_id == 18 ? 'yes' : 'no'], true, auth('staff')->user());
+        }
+        $this->get("/ops/cases/{$order->uuid}?tab=searches")->assertOk()->assertSee('Record Found')->assertDontSee('No Record Found');
+    }
 }
