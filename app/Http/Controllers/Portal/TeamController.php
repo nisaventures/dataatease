@@ -91,6 +91,32 @@ class TeamController extends Controller
         return to_route('portal.team.index')->with('status', "{$user->name} updated.");
     }
 
+    /** Deactivate (cannot sign in) or reactivate a team member. */
+    public function access(Request $request, int $member): RedirectResponse
+    {
+        $user = $this->member($request, $member);
+        $company = $request->user('client')->company;
+        abort_if($user->is($request->user('client')), 403, 'You cannot deactivate yourself.');
+        $activate = ! $user->is_active;
+        if ($activate && ! $company->hasRoomForUser()) {
+            return back()->with('warning', "Your company is at its limit of {$company->max_users} active users.");
+        }
+        $user->update(['is_active' => $activate]);
+
+        return to_route('portal.team.index')->with('status', $activate ? "{$user->name} can sign in again." : "{$user->name} is deactivated and can no longer sign in.");
+    }
+
+    /** Remove a team member. Their past orders stay, with their name. */
+    public function destroy(Request $request, int $member): RedirectResponse
+    {
+        $user = $this->member($request, $member);
+        abort_if($user->is($request->user('client')), 403, 'You cannot delete yourself.');
+        $user->update(['is_active' => false]);
+        $user->delete();
+
+        return to_route('portal.team.index')->with('status', "{$user->name} was deleted. Orders they placed are kept.");
+    }
+
     public function resend(Request $request, int $member, AccountInvitations $invitations): RedirectResponse
     {
         $result = $invitations->resend($this->member($request, $member));

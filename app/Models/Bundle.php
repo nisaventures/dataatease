@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * A cluster: a named set of searches for one client, ordered with one click
+ * A package: a named set of searches for one client, ordered with one click
  * (legacy "pro_pack"). Created by Data At Ease staff or by the client's
  * administrators in the Client Portal. Only staff can give it a fixed price.
  */

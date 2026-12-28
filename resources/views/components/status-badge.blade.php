@@ -10,4 +10,4 @@
     ];
     [$class, $label] = $map[strtolower($status)] ?? ['', ucfirst($status)];
 @endphp
-<span {{ $attributes->merge(['class' => "badge {$class}"]) }}>{{ $label }}</span>
+<span {{ $attributes->merge(['class' => "badge badge-status {$class}"]) }}>{{ $label }}</span>

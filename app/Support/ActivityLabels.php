@@ -23,7 +23,7 @@ final class ActivityLabels
     private const EVENT_NAMES = [
         'created' => 'Added', 'updated' => 'Edited', 'deleted' => 'Deleted', 'force_deleted' => 'Permanently deleted', 'restored' => 'Restored',
         'status_changed' => 'Status changed', 'login' => 'Signed in', 'logout' => 'Signed out', 'login_failed' => 'Sign-in failed',
-        'login_locked_out' => 'Locked out after failed sign-ins', 'national_id_viewed' => 'Viewed full SSN / national ID',
+        'login_locked_out' => 'Locked out after failed sign-ins', 'national_id_viewed' => 'Viewed full SSN',
         'two_factor_enabled' => 'Two-step login set up', 'two_factor_failed' => 'Two-step code rejected', 'two_factor_reset' => 'Two-step login reset',
         'client_portal_previewed' => 'Viewed portal as client', 'database_updated' => 'Database updated',
         'verification_email_sent' => 'Verification email sent', 'candidate_email_sent' => 'Email sent to the candidate', 'password_set_by_staff' => 'Password set by Data At Ease', 'user_created_with_password' => 'User added with a password set by Data At Ease', 'impersonation_started' => 'Data At Ease signed in as this user', 'impersonation_ended' => 'Data At Ease signed out of this user', 'legacy_test_run' => 'Data migration test run', 'legacy_import' => 'Data imported from previous system', 'legacy_import_rolled_back' => 'Data import rolled back', 'report_corrected' => 'Report corrected',

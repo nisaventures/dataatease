@@ -13,9 +13,8 @@
         </div>
     </div>
 
-    <x-saved-views page="portal-orders" />
     <div class="table-wrap">
-        <form class="table-toolbar" method="GET" action="{{ route('portal.orders.index') }}" data-no-loading>
+        <form class="table-toolbar" method="GET" action="{{ route('portal.orders.index') }}" data-no-loading data-live-search="#orders-results">
             <div class="segmented" role="group" aria-label="Filter by status">
                 @foreach ([null => 'All', 'invited' => 'Invited', 'requested' => 'Requested', 'ongoing' => 'Ongoing', 'completed' => 'Completed'] as $key => $label)
                     <a href="{{ route('portal.orders.index', array_filter(['status' => $key, 'q' => $search] + $filters)) }}" class="btn btn-sm" aria-pressed="{{ $status === ($key ?: null) ? 'true' : 'false' }}">{{ $label }}</a>
@@ -44,24 +43,26 @@
                 <div class="row"><button type="submit" class="btn btn-sm btn-primary">Apply Filters</button><a href="{{ route('portal.orders.index') }}" class="btn btn-sm btn-ghost">Reset</a></div>
             </details>
         </form>
+        <div id="orders-results" aria-live="polite">
         <div class="table-scroll">
             <table class="table">
                 <thead><tr><th>Order ID</th><th>Applicant</th><th>Searches</th><th>Order Date</th><th>Status</th></tr></thead>
                 <tbody>
                 @forelse ($orders as $order)
                     <tr>
-                        <td class="nowrap cell-primary"><a href="{{ route('portal.orders.show', $order) }}">{{ $order->reference }}</a>@if ($order->client_reference)<span class="cell-sub">Your ref. {{ $order->client_reference }}</span>@endif</td>
+                        <td class="nowrap cell-primary"><a href="{{ route('portal.orders.show', $order) }}">{{ $order->reference }}</a>@if ($order->client_reference)<span class="cell-sub">Your Reference: {{ $order->client_reference }}</span>@endif</td>
                         <td>{{ $order->applicant->fullName() }}<span class="cell-sub">{{ $order->applicant->email }}</span></td>
                         <td><div class="type-list">@foreach ($order->searches as $s)<span class="type-chip">{{ $s->product->name }}</span>@endforeach</div></td>
                         <td class="nowrap">{{ $order->created_at->appDate() }}</td>
                         <td><x-status-badge :status="$order->status" /></td>
                     </tr>
                 @empty
-                    <tr><td colspan="5"><div class="empty"><x-icon name="folder" /><h3>No Orders Yet</h3><p>Place your first order to invite an applicant.</p></div></td></tr>
+                    <tr><td colspan="5"><div class="empty"><x-icon name="folder" />@if ($search || $status || array_filter($filters))<h3>No Matching Orders</h3><p>No orders match your search or filters.</p>@else<h3>No Orders Yet</h3><p>Place your first order to invite an applicant.</p>@endif</div></td></tr>
                 @endforelse
                 </tbody>
             </table>
         </div>
         {{ $orders->links() }}
+        </div>
     </div>
 </x-layouts.portal>

@@ -28,7 +28,7 @@
         $top = $byClient['rows']->take(10);
     @endphp
     <div class="grid grid-2 mb-2">
-    <section class="card" id="clients-widget">
+    <section class="card chart-card" id="clients-widget">
         <div class="card-header widget-head">
             <h3>Orders by Client</h3>
             <div class="segmented" role="group" aria-label="Period for orders by client">

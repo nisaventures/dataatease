@@ -101,7 +101,7 @@ class CandidateEmailTest extends TestCase
         $order->applicant->update(['other_names' => 'J. R.', 'national_id_type' => 'other', 'national_id' => 'X1234567']);
         $html = view('reports.search', ['order' => $order->fresh(), 'searches' => $order->searches()->with('product.resultFields', 'results')->get(), 'reports' => app(Reports::class), 'title' => 'Report'])->render();
         $this->assertStringContainsString('>SSN<', $html);
-        foreach (['Other Names', 'Client Reference', 'REF-77', 'ID number', 'Cluster'] as $gone) {
+        foreach (['Other Names', 'Client Reference', 'REF-77', 'ID number', 'Package'] as $gone) {
             $this->assertStringNotContainsString($gone, $html);
         }
     }

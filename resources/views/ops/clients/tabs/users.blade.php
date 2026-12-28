@@ -99,7 +99,7 @@
                                 <summary class="small">Sign In As {{ $user->name }}</summary>
                                 <form method="POST" action="{{ route('ops.clients.users.sign-in-as', [$company, $user]) }}" class="stack mt-1">
                                     @csrf
-                                    <p class="xsmall muted mt-0">Opens the Client Portal as this user, for work the client asked Data At Ease to do, such as setting up clusters or placing orders. No password is needed. Password, two-step login, and team settings stay closed. The session ends after {{ \App\Support\Impersonation::MINUTES }} minutes, and every change is recorded under your name.</p>
+                                    <p class="xsmall muted mt-0">Opens the Client Portal as this user, for work the client asked Data At Ease to do, such as setting up packages or placing orders. No password is needed. Password, two-step login, and team settings stay closed. The session ends after {{ \App\Support\Impersonation::MINUTES }} minutes, and every change is recorded under your name.</p>
                                     @if ($asErrors->any())<div class="alert alert-danger" role="alert"><x-icon name="alert" /><span>{{ implode(' ', $asErrors->all()) }}</span></div>@endif
                                     <x-field name="reason" label="Reason" :id="'as-reason-'.$user->id" required hint="For example, the client asked us to place three orders by phone. Recorded in the audit history." />
                                     <div><button type="submit" class="btn btn-sm btn-primary"><x-icon name="user" /> Sign in as {{ $user->name }}</button></div>

@@ -8,7 +8,6 @@ use App\Models\AuditLog;
 use App\Models\Company;
 use App\Models\Order;
 use App\Models\Product;
-use App\Models\SavedView;
 use App\Models\StaffUser;
 use App\Support\ActivityLabels;
 use App\Support\Audit;
@@ -33,10 +32,6 @@ class ActivityController extends Controller
 
     public function index(Request $request): View|RedirectResponse
     {
-        if ($redirect = SavedView::defaultRedirect($request, $request->user('staff'), 'activity')) {
-            return $redirect;
-        }
-
         $logs = $this->filtered($request)->with(['order:id,uuid,reference', 'company:id,name', 'product:id,name'])
             ->latest('id')->paginate(50)->withQueryString();
 

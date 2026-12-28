@@ -15,10 +15,9 @@
         </div>
     </div>
 
-    <x-saved-views page="activity" />
 
     <div class="table-wrap">
-        <form class="table-toolbar" method="GET" action="{{ route('ops.activity.index') }}" data-no-loading>
+        <form class="table-toolbar" method="GET" action="{{ route('ops.activity.index') }}" data-no-loading data-live-search="#activity-results">
             <div class="row">
                 <label class="search-box"><span class="sr-only">Search Reason, Person or IP Address</span><x-icon name="search" class="icon" /><input type="search" name="q" value="{{ $filters['q'] ?? '' }}" class="input" placeholder="Reason, person or IP address"></label>
                 <label class="sr-only" for="action">Action</label>
@@ -69,6 +68,7 @@
                 <div class="row"><button type="submit" class="btn btn-sm btn-primary">Apply Filters</button><a href="{{ route('ops.activity.index') }}?view=all" class="btn btn-sm btn-ghost">Reset</a></div>
             </details>
         </form>
+        <div id="activity-results" aria-live="polite">
         <div class="table-scroll">
             <table class="table">
                 <caption class="sr-only">Activity, Newest First</caption>
@@ -108,5 +108,6 @@
             </table>
         </div>
         {{ $logs->links() }}
+        </div>
     </div>
 </x-layouts.ops>

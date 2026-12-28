@@ -35,7 +35,7 @@
                 <form method="POST" action="{{ route('ops.clients.sign-in-as', $company) }}">
                     @csrf
                     <div class="modal-body stack">
-                        <p class="small muted mt-0">Opens the Client Portal as the chosen user so you can set up clusters, place orders and fill in forms for the client. No password is needed. Password, two-step login and team settings stay closed. The session ends after {{ \App\Support\Impersonation::MINUTES }} minutes, and every change is recorded under your name.</p>
+                        <p class="small muted mt-0">Opens the Client Portal as the chosen user so you can set up packages, place orders and fill in forms for the client. No password is needed. Password, two-step login and team settings stay closed. The session ends after {{ \App\Support\Impersonation::MINUTES }} minutes, and every change is recorded under your name.</p>
                         @if ($asErrors->any())<div class="alert alert-danger" role="alert"><x-icon name="alert" /><span>{{ implode(' ', $asErrors->all()) }}</span></div>@endif
                         <x-field name="user_id" label="Sign In As" type="select" id="as-user" required>
                             @foreach ($signInUsers as $u)

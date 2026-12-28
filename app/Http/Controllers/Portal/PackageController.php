@@ -12,18 +12,18 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * Clusters: named groups of searches the client's administrators set up, so
- * a new order needs one click instead of ticking each search. Clusters with a
+ * Packages: named groups of searches the client's administrators set up, so
+ * a new order needs one click instead of ticking each search. Packages with a
  * fixed price are set up by Data At Ease and can only be changed by Data At Ease.
  */
-class ClusterController extends Controller
+class PackageController extends Controller
 {
     public function index(Request $request): View
     {
         $company = $request->user('client')->company;
 
-        return view('portal.clusters.index', [
-            'clusters' => $company->bundles()->with(['products', 'createdBy'])->orderByDesc('is_active')->orderBy('name')->get(),
+        return view('portal.packages.index', [
+            'packages' => $company->bundles()->with(['products', 'createdBy'])->orderByDesc('is_active')->orderBy('name')->get(),
             'products' => ProductCategory::group(Product::active()->ordered()->get()),
         ]);
     }
@@ -31,40 +31,40 @@ class ClusterController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $user = $request->user('client');
-        $data = $this->validated($request, 'newCluster', $user->company_id);
-        $cluster = $user->company->bundles()->create([
+        $data = $this->validated($request, 'newPackage', $user->company_id);
+        $package = $user->company->bundles()->create([
             'name' => $data['name'], 'description' => $data['description'] ?? null, 'is_active' => true,
             'created_by_type' => $user->getMorphClass(), 'created_by_id' => $user->id,
         ]);
-        $cluster->products()->sync($data['products']);
+        $package->products()->sync($data['products']);
 
-        return to_route('portal.clusters.index')->with('status', "Cluster “{$cluster->name}” created. Choose it when you place a new order.");
+        return to_route('portal.packages.index')->with('status', "Package “{$package->name}” created. Choose it when you place a new order.");
     }
 
-    public function update(Request $request, int $cluster): RedirectResponse
+    public function update(Request $request, int $package): RedirectResponse
     {
         $user = $request->user('client');
-        $bundle = $this->editable($request, $cluster);
-        $data = $this->validated($request, 'cluster'.$bundle->id, $user->company_id, $bundle->id);
+        $bundle = $this->editable($request, $package);
+        $data = $this->validated($request, 'package'.$bundle->id, $user->company_id, $bundle->id);
         $bundle->update(['name' => $data['name'], 'description' => $data['description'] ?? null, 'is_active' => $request->boolean('is_active')]);
         $bundle->products()->sync($data['products']);
 
-        return to_route('portal.clusters.index')->with('status', "Cluster “{$bundle->name}” saved.");
+        return to_route('portal.packages.index')->with('status', "Package “{$bundle->name}” saved.");
     }
 
-    public function destroy(Request $request, int $cluster): RedirectResponse
+    public function destroy(Request $request, int $package): RedirectResponse
     {
-        $bundle = $this->editable($request, $cluster);
+        $bundle = $this->editable($request, $package);
         $bundle->delete(); // past orders keep their searches
 
-        return to_route('portal.clusters.index')->with('status', "Cluster “{$bundle->name}” deleted.");
+        return to_route('portal.packages.index')->with('status', "Package “{$bundle->name}” deleted.");
     }
 
-    /** Only the company's own clusters, and only those without a Data At Ease fixed price. */
+    /** Only the company's own packages, and only those without a Data At Ease fixed price. */
     private function editable(Request $request, int $id): Bundle
     {
         $bundle = $request->user('client')->company->bundles()->findOrFail($id);
-        abort_if($bundle->bundle_price !== null, 403, 'This cluster has a fixed price agreed upon with Data At Ease. Please contact Data At Ease to change it.');
+        abort_if($bundle->bundle_price !== null, 403, 'This package has a fixed price agreed upon with Data At Ease. Please contact Data At Ease to change it.');
 
         return $bundle;
     }
@@ -77,8 +77,8 @@ class ClusterController extends Controller
             'products' => ['required', 'array', 'min:1'],
             'products.*' => ['integer', Rule::exists('products', 'id')->where('status', 'active')],
         ], [
-            'name.unique' => 'You already have a cluster with this name.',
-            'products.required' => 'Select at least one search for the cluster.',
+            'name.unique' => 'You already have a package with this name.',
+            'products.required' => 'Select at least one search for the package.',
         ]);
     }
 }

@@ -10,7 +10,7 @@
     </div>
 
     <div class="grid grid-4 mb-2">
-        @foreach (['invited' => 'Waiting for the applicant', 'requested' => 'Submitted to Data At Ease', 'ongoing' => 'Searches in progress', 'completed' => 'Reports ready'] as $status => $caption)
+        @foreach (['invited' => 'Waiting for the Applicant', 'requested' => 'Submitted to Data At Ease', 'ongoing' => 'Searches in Progress', 'completed' => 'Reports Ready'] as $status => $caption)
             <a class="card stat is-interactive" href="{{ empty($portalPreview) ? route('portal.orders.index', ['status' => $status]) : '#main' }}">
                 <x-status-badge :status="$status" />
                 <div class="stat-value mt-1">{{ $counts[$status] ?? 0 }}</div>
@@ -23,7 +23,7 @@
         $filterLink = fn (string $widget, string $period) => empty($portalPreview) ? route('portal.dashboard', array_merge(request()->only(['orders', 'searches']), [$widget => $period])).'#'.$widget.'-widget' : '#main';
         $maxSearch = max(1, (int) ($searchesByType['rows']->max('count') ?? 1));
     @endphp
-    <div class="grid grid-2 mb-2 align-start">
+    <div class="grid grid-2 mb-2">
         <section class="card chart-card" id="orders-widget">
             <div class="card-header widget-head">
                 <h3>Orders Placed</h3>
@@ -34,11 +34,11 @@
                 </div>
             </div>
             <div class="card-body">
-                <p class="small muted mt-0">{{ ['week' => 'Last 8 weeks', 'month' => 'Last 12 Months', 'ytd' => 'This year, by month', 'year' => 'Last 5 years'][$periods['orders']] }} · {{ number_format($ordersOverTime->sum('placed')) }} {{ str('order')->plural($ordersOverTime->sum('placed')) }}</p>
+                <p class="small muted mt-0">{{ ['week' => 'Last 8 weeks', 'month' => 'Last 12 months', 'ytd' => 'This year, by month', 'year' => 'Last 5 years'][$periods['orders']] }} · {{ number_format($ordersOverTime->sum('placed')) }} {{ str('order')->plural($ordersOverTime->sum('placed')) }}</p>
                 <x-chart :rows="$ordersOverTime" :bars="['placed' => 'Orders Placed']" summary="Orders placed per period." />
             </div>
         </section>
-        <section class="card" id="searches-widget">
+        <section class="card chart-card" id="searches-widget">
             <div class="card-header widget-head">
                 <h3>Searches Ordered</h3>
                 <div class="segmented" role="group" aria-label="Searches period">
@@ -48,7 +48,7 @@
                 </div>
             </div>
             <div class="card-body">
-                <p class="small muted mt-0">{{ ['week' => 'This week', 'month' => 'This Month', 'ytd' => 'Year to Date', 'year' => 'Last 12 Months'][$periods['searches']] }} (since {{ $searchesByType['from']->appDate() }}) · {{ number_format($searchesByType['total']) }} {{ str('search')->plural($searchesByType['total']) }}</p>
+                <p class="small muted mt-0">{{ ['week' => 'This week', 'month' => 'This month', 'ytd' => 'Year to date', 'year' => 'Last 12 months'][$periods['searches']] }} (since {{ $searchesByType['from']->appDate() }}) · {{ number_format($searchesByType['total']) }} {{ str('search')->plural($searchesByType['total']) }}</p>
                 @forelse ($searchesByType['rows'] as $row)
                     <div class="hbar">
                         <span class="hbar-name">{{ $row['name'] }}</span>

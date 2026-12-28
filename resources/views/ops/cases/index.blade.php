@@ -14,10 +14,9 @@
         @endforeach
     </nav>
 
-    <x-saved-views page="cases" />
     <form method="POST" action="{{ route('ops.cases.bulk') }}" id="bulk-form">@csrf</form>
     <div class="table-wrap">
-        <form class="table-toolbar" method="GET" action="{{ route('ops.cases.index') }}" data-no-loading>
+        <form class="table-toolbar" method="GET" action="{{ route('ops.cases.index') }}" data-no-loading data-live-search="#cases-results">
             <input type="hidden" name="queue" value="{{ $queue }}">
             <div class="row">
                 <label class="search-box"><span class="sr-only">Search Cases</span><x-icon name="search" class="icon" /><input type="search" name="q" value="{{ $search }}" class="input" placeholder="Name, email, Order ID"></label>
@@ -48,6 +47,7 @@
             @endcan
         </form>
         @error('orders')<div class="alert alert-danger"><x-icon name="alert" /><span>{{ $message }}</span></div>@enderror
+        <div id="cases-results" aria-live="polite">
         <div class="table-scroll">
             <table class="table">
                 <thead><tr>
@@ -61,7 +61,7 @@
                         @can('cases.manage')<td class="col-check"><label class="check"><input type="checkbox" name="orders[]" value="{{ $order->uuid }}" form="bulk-form" data-check-group="bulk"><span class="sr-only">Select {{ $order->applicant->fullName() }}</span></label></td>@endcan
                         <td class="cell-primary"><a href="{{ route('ops.cases.show', $order) }}">{{ $order->applicant->fullName() }}</a><span class="cell-sub">{{ $order->reference }}</span></td>
                         <td>{{ $order->company->name }}</td>
-                        <td class="nowrap">{{ $done }}/{{ $total }} done @if ($order->hasRecordFound())<span class="flag"><x-icon name="flag" class="icon" /> record</span>@endif</td>
+                        <td class="nowrap">{{ $done }}/{{ $total }} done @if ($order->hasRecordFound())<span class="flag"><x-icon name="flag" class="icon" /> Record Found</span>@endif</td>
                         <td><x-status-badge :status="$order->status" /></td>
                         <td><x-days-badge :order="$order" /></td>
                         <td>{{ $order->assignee?->name ?? '—' }}</td>
@@ -74,5 +74,6 @@
             </table>
         </div>
         {{ $orders->links() }}
+        </div>
     </div>
 </x-layouts.ops>

@@ -9,7 +9,7 @@
         <div>
             <div class="breadcrumbs"><a href="{{ route('portal.orders.index') }}">Orders</a> <span>/</span> <span>{{ $order->reference }}</span></div>
             <h1>{{ $applicant->fullName() }}</h1>
-            <p><x-status-badge :status="$order->status" /> · {{ $order->reference }}@if ($order->client_reference) · Your ref. {{ $order->client_reference }}@endif @if ($order->bundle_id && $order->bundle) · Cluster {{ $order->bundle->name }}@endif · Ordered {{ $order->created_at->appDate() }}</p>
+            <p><x-status-badge :status="$order->status" /> · {{ $order->reference }}@if ($order->client_reference) · Your Reference: {{ $order->client_reference }}@endif @if ($order->bundle_id && $order->bundle) · Package: {{ $order->bundle->name }}@endif · Ordered {{ $order->created_at->appDate() }}</p>
         </div>
         @if ($order->status === 'completed' && auth('client')->user()->can('reports.download'))
             <div class="page-actions">
@@ -58,7 +58,7 @@
                 <div class="alert alert-warning"><x-icon name="alert" /><span>The searches on this order need more information: @foreach ($missing as $section => $label)<a href="{{ route('portal.orders.edit-section', [$order, $section]) }}">{{ $label }}</a>{{ $loop->last ? '' : ', ' }}@endforeach.</span></div>
             @endif
             <section class="card">
-                <div class="card-header"><h3>Searches</h3>@if ($canEditSearches)<span class="small muted">You can add or remove searches until Data At Ease begins processing this order</span>@endif</div>
+                <div class="card-header"><h3>Searches</h3>@if ($canEditSearches)<span class="small muted">You can remove searches until Data At Ease begins processing this order.</span>@endif</div>
                 <ul class="page-list">
                     @foreach ($order->searches as $search)
                         @php $outcome = $search->isCompleted() ? $reports->outcome($search) : null; @endphp
@@ -66,20 +66,23 @@
                             <div class="w-full">
                                 <strong>{{ $search->product->name }}</strong>
                                 @if ($outcome)
-                                    <div class="small">
-                                        <span class="{{ $outcome['flag'] ? 'flag' : 'muted' }}">@if ($outcome['flag'])<x-icon name="flag" class="icon" /> @endif{{ $outcome['label'] }}</span>
-                                        · Completed {{ $search->completed_at?->appDate() }}
+                                    <div class="small outcome-line">
+                                        <span class="{{ $outcome['flag'] ? 'flag' : 'muted' }}">@if ($outcome['flag'])<x-icon name="flag" class="icon" />@endif{{ $outcome['label'] }}</span>
+                                        <span class="muted" aria-hidden="true">·</span>
+                                        <span class="muted">Completed {{ $search->completed_at?->appDate() }}</span>
                                     </div>
                                     <details class="mt-1"><summary class="small">View Findings</summary>
                                         @foreach ($search->results->where('state', 'final') as $result)
-                                            <dl class="summary mt-1">
-                                                @if ($title = $reports->entryTitle($result->entry))<dt>For</dt><dd><strong>{{ $title }}</strong></dd>@endif
+                                            <div class="finding-entry">
+                                            @if ($title = $reports->entryTitle($result->entry))<h4 class="finding-title">{{ $title }}</h4>@endif
+                                            <dl class="summary">
                                                 @foreach (($result->labels ?? []) as $key => $label)
                                                     @continue(! array_key_exists($key, $result->data ?? []))
                                                     @php $v = $result->data[$key]; @endphp
                                                     <dt>{{ $search->product->resultFields->firstWhere('key', $key)?->label ?? $label }}</dt><dd class="pre-wrap">{{ \App\Services\Reports::displayValue($v) }}</dd>
                                                 @endforeach
                                             </dl>
+                                            </div>
                                         @endforeach
                                     </details>
                                 @endif
@@ -146,18 +149,21 @@
                             <dt>Date of Birth</dt><dd>{{ $applicant->date_of_birth ? \Carbon\Carbon::parse($applicant->date_of_birth)->appDate() : '—' }}</dd>
                             <dt>Email</dt><dd>{{ $applicant->email }}</dd>
                             <dt>Phone</dt><dd>{{ $applicant->phone ?: '—' }}</dd>
-                            <dt>SSN / ID</dt><dd>{{ $applicant->maskedNationalId() ?? '—' }}</dd>
+                            <dt>SSN</dt><dd>{{ $applicant->maskedNationalId() ?? '—' }}</dd>
                         </dl>
                         @foreach ($entriesBySection as $section => $entries)
                             @php $schema = new \App\Services\Application\SectionSchema($section); @endphp
-                            <h4 class="mt-3 row-between">{{ $schema->label() }}@if ($canEditInfo)<a href="{{ route('portal.orders.edit-section', [$order, $section]) }}" class="btn btn-sm">Edit</a>@endif</h4>
+                            <h4 class="info-section-title row-between">{{ $schema->label() }}@if ($canEditInfo)<a href="{{ route('portal.orders.edit-section', [$order, $section]) }}" class="btn btn-sm">Edit</a>@endif</h4>
                             @foreach ($entries as $entry)
-                                <dl class="summary {{ $loop->first ? '' : 'mt-2' }}">
-                                    @foreach ($schema->fields() as $key => $field)
-                                        @continue(! isset($entry->data[$key]) || $entry->data[$key] === '')
-                                        <dt>{{ $field['label'] }}</dt><dd>{{ $schema->display($key, $entry->data[$key]) }}</dd>
-                                    @endforeach
-                                </dl>
+                                <div class="finding-entry">
+                                    @if ($schema->isRepeatable() && ($summary = $schema->summary($entry->data)))<h4 class="finding-title">{{ $summary }}</h4>@endif
+                                    <dl class="summary">
+                                        @foreach ($schema->fields() as $key => $field)
+                                            @continue(! isset($entry->data[$key]) || $entry->data[$key] === '')
+                                            <dt>{{ $field['label'] }}</dt><dd>{{ $schema->display($key, $entry->data[$key]) }}</dd>
+                                        @endforeach
+                                    </dl>
+                                </div>
                             @endforeach
                         @endforeach
                     </div>

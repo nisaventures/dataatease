@@ -46,10 +46,10 @@ class SignInAsClientTest extends TestCase
 
         // Work done in the portal is recorded under the staff member.
         $product = Product::query()->value('id');
-        $this->post('/portal/clusters', ['name' => 'Package A', 'products' => [$product]])->assertRedirect();
-        $cluster = Bundle::where('name', 'Package A')->firstOrFail();
-        $this->assertSame($this->client->company_id, $cluster->company_id);
-        $created = AuditLog::where('auditable_type', 'bundle')->where('auditable_id', $cluster->id)->where('event', 'created')->firstOrFail();
+        $this->post('/portal/packages', ['name' => 'Package A', 'products' => [$product]])->assertRedirect();
+        $package = Bundle::where('name', 'Package A')->firstOrFail();
+        $this->assertSame($this->client->company_id, $package->company_id);
+        $created = AuditLog::where('auditable_type', 'bundle')->where('auditable_id', $package->id)->where('event', 'created')->firstOrFail();
         $this->assertSame('staff', $created->actor_type);
         $this->assertSame("{$staff->name} (signed in as Pat Lee)", $created->actor_name);
 

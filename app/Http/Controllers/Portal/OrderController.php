@@ -9,7 +9,6 @@ use App\Models\Order;
 use App\Models\OrderSearch;
 use App\Models\Product;
 use App\Models\ProductCategory;
-use App\Models\SavedView;
 use App\Models\SearchActivity;
 use App\Services\Notifier;
 use App\Services\OrderPlacement;
@@ -40,10 +39,6 @@ class OrderController extends Controller
 
     public function index(Request $request): View|RedirectResponse
     {
-        if ($redirect = SavedView::defaultRedirect($request, $request->user('client'), 'portal-orders')) {
-            return $redirect;
-        }
-
         $company = $request->user('client')->company;
         $status = in_array($request->query('status'), Order::STATUSES, true) ? $request->query('status') : null;
         $search = trim((string) $request->query('q'));
@@ -135,7 +130,7 @@ class OrderController extends Controller
             'last_name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:255'],
             'phone' => ['nullable', 'string', 'max:40'],
-            'search_mode' => ['nullable', Rule::in(['cluster', 'a_la_carte'])],
+            'search_mode' => ['nullable', Rule::in(['package', 'a_la_carte'])],
             'bundle_id' => ['nullable', 'integer', Rule::exists('bundles', 'id')->where('company_id', $company->id)->where('is_active', true)->whereNull('deleted_at')],
             'products' => ['array'],
             'products.*' => ['integer', Rule::exists('products', 'id')->where('status', 'active')],
@@ -144,12 +139,12 @@ class OrderController extends Controller
             'instructions' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        // Either a cluster (its searches) or à la carte (the ticked searches).
-        $mode = $data['search_mode'] ?? (($data['bundle_id'] ?? null) ? 'cluster' : 'a_la_carte');
-        if ($mode === 'cluster') {
+        // Either a package (its searches) or à la carte (the ticked searches).
+        $mode = $data['search_mode'] ?? (($data['bundle_id'] ?? null) ? 'package' : 'a_la_carte');
+        if ($mode === 'package') {
             $bundle = ($data['bundle_id'] ?? null) ? $company->bundles()->find($data['bundle_id']) : null;
             if (! $bundle) {
-                return back()->withInput()->withErrors(['bundle_id' => 'Choose a cluster, or switch to à la carte.']);
+                return back()->withInput()->withErrors(['bundle_id' => 'Choose a package, or switch to à la carte.']);
             }
             $productIds = $bundle->products()->where('status', 'active')->pluck('products.id')->all();
         } else {
@@ -157,7 +152,7 @@ class OrderController extends Controller
             $productIds = array_values(array_unique($data['products'] ?? []));
         }
         if (! $productIds) {
-            return back()->withInput()->withErrors(['products' => $mode === 'cluster' ? 'This cluster has no searches that can be ordered.' : 'Select at least one search.']);
+            return back()->withInput()->withErrors(['products' => $mode === 'package' ? 'This package has no searches that can be ordered.' : 'Select at least one search.']);
         }
 
         try {
@@ -264,7 +259,7 @@ class OrderController extends Controller
                 'authorization_downloaded' => $log->actor_type === 'client' ? $add($log->created_at, 'Signed authorization downloaded', null, $by) : null,
                 'document_downloaded' => $log->actor_type === 'client' ? $add($log->created_at, 'Document downloaded', null, $by) : null,
                 'updated' => $log->auditable_type === 'order' && ($changed = array_intersect(array_keys($v), ['client_reference', 'instructions']))
-                    ? $add($log->created_at, 'Order details updated', implode(', ', array_map(fn ($f) => $f === 'client_reference' ? 'your reference' : 'notes for Data At Ease', $changed)), $by) : null,
+                    ? $add($log->created_at, 'Order details updated', ucfirst(implode(', ', array_map(fn ($f) => $f === 'client_reference' ? 'your reference' : 'notes for Data At Ease', $changed))), $by) : null,
                 default => null,
             };
         });

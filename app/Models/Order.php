@@ -6,6 +6,7 @@ use App\Models\Concerns\Auditable;
 use App\Support\Audit;
 use App\Support\BusinessDays;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -163,7 +164,15 @@ class Order extends Model
         return $this->belongsTo(FormTemplateVersion::class, 'form_template_version_id');
     }
 
-    /** The cluster chosen when the order was placed (null when searches were chosen à la carte). */
+    /** "Your reference" typed by the client; placeholders such as "-" or "N/A" count as none. */
+    protected function clientReference(): Attribute
+    {
+        $clean = fn (?string $v) => ($v === null || in_array(mb_strtolower(trim($v)), ['', '-', '--', '—', '–', 'n/a', 'na', 'none', 'null'], true)) ? null : trim($v);
+
+        return Attribute::make(get: $clean, set: $clean);
+    }
+
+    /** The package chosen when the order was placed (null when searches were chosen à la carte). */
     public function bundle(): BelongsTo
     {
         return $this->belongsTo(Bundle::class)->withTrashed();

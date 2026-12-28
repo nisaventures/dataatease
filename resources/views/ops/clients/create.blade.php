@@ -3,7 +3,7 @@
         <div>
             <div class="breadcrumbs"><a href="{{ route('ops.clients.index') }}">Clients</a> <span>/</span> <span>Add client</span></div>
             <h1>Add Client</h1>
-            <p>Users, clusters, prices and settings are configured after the client is created.</p>
+            <p>Users, packages, prices and settings are configured after the client is created.</p>
         </div>
     </div>
     <form method="POST" action="{{ route('ops.clients.store') }}" class="card">

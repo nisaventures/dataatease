@@ -467,7 +467,7 @@ class LegacyImporter
             'status' => $cancelled ? 'cancelled' : $status,
             'fill_mode' => 'applicant',
             'form_template_version_id' => $this->formVersionId($company),
-            // The old system did not record whether a cluster was chosen, so none is assumed (a match of searches is not a choice).
+            // The old system did not record whether a package was chosen, so none is assumed (a match of searches is not a choice).
             'bundle_id' => null,
             'submitted_at' => $requestedAt,
             'requested_at' => $requestedAt,

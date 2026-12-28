@@ -695,7 +695,7 @@ document.querySelectorAll('[data-panel-switch]').forEach(function (group) {
   apply();
 });
 
-/* New order: show the cluster list or the à la carte picker. */
+/* New order: show the package list or the à la carte picker. */
 document.querySelectorAll('[data-mode-switch]').forEach(function (group) {
   var form = group.closest('form');
   function apply() {
@@ -804,5 +804,48 @@ document.addEventListener('change', function (e) {
     if (!(el instanceof HTMLInputElement) || !el.value) { return; }
     if (el.type === 'tel') { el.value = phone(el.value); }
     else if (el.getAttribute('data-format') === 'ssn') { el.value = ssn(el); }
+  });
+}());
+
+/*
+ * Live search (round 18): a list form with data-live-search="#results"
+ * refreshes its results as you type or clear the search box, without
+ * pressing Enter. The page address is kept in step so links and Back work.
+ */
+(function () {
+  document.querySelectorAll('form[data-live-search]').forEach(function (form) {
+    var target = document.querySelector(form.getAttribute('data-live-search'));
+    var box = form.querySelector('input[type="search"]');
+    if (!target || !box || !window.fetch) { return; }
+    var timer = null, last = box.value, controller = null;
+    function run() {
+      if (box.value === last) { return; }
+      last = box.value;
+      var params = new URLSearchParams(new FormData(form));
+      params.delete('page');
+      Array.from(params.keys()).forEach(function (k) { if (params.get(k) === '') { params.delete(k); } });
+      var url = form.action + (params.toString() ? '?' + params.toString() : '');
+      if (controller) { controller.abort(); }
+      controller = new AbortController();
+      target.classList.add('is-refreshing');
+      fetch(url, { headers: { 'X-Requested-With': 'fetch' }, credentials: 'same-origin', signal: controller.signal })
+        .then(function (r) { return r.ok ? r.text() : Promise.reject(r.status); })
+        .then(function (html) {
+          var doc = new DOMParser().parseFromString(html, 'text/html');
+          var fresh = doc.querySelector(form.getAttribute('data-live-search'));
+          if (fresh) { target.innerHTML = fresh.innerHTML; }
+          history.replaceState(null, '', url);
+          form.querySelectorAll('[data-keep-query] a, .segmented a').forEach(function (a) {
+            var u = new URL(a.href, location.href);
+            if (box.value) { u.searchParams.set(box.name, box.value); } else { u.searchParams.delete(box.name); }
+            a.href = u.toString();
+          });
+        })
+        .catch(function () {})
+        .then(function () { target.classList.remove('is-refreshing'); });
+    }
+    box.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 300); });
+    box.addEventListener('search', function () { clearTimeout(timer); run(); });
+    form.addEventListener('submit', function (e) { if (document.activeElement === box) { e.preventDefault(); clearTimeout(timer); run(); } });
   });
 }());

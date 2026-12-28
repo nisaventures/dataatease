@@ -13,7 +13,7 @@
                 <dt>Date of Birth</dt><dd>{{ $applicant->date_of_birth ? \App\Support\DateFormat::display($applicant->date_of_birth) : '—' }}</dd>
                 <dt>Email</dt><dd>{{ $applicant->email }}</dd>
                 <dt>Phone</dt><dd>{{ $applicant->phone ?: '—' }}</dd>
-                <dt>{{ $applicant->national_id_type === 'ssn' ? 'SSN' : 'ID number' }}</dt>
+                <dt>SSN</dt>
                 <dd>
                     <span id="full-id" class="reveal">{{ $applicant->maskedNationalId() ?? '—' }}</span>
                     @if ($applicant->national_id_last4)<button type="button" class="btn btn-sm btn-ghost" data-reveal-id="{{ route('ops.cases.reveal-id', $order) }}" aria-controls="full-id"><x-icon name="eye" /> Show Full Number</button>@endif
@@ -29,7 +29,9 @@
             <div class="card-header"><h3>{{ $schema->label() }}</h3>@if ($editable)<a href="{{ route('ops.cases.applicant', [$order, $section]) }}" class="btn btn-sm"><x-icon name="pencil" /> Edit</a>@endif</div>
             <div class="card-body">
                 @forelse ($items as $entry)
-                    <dl class="kv {{ $loop->first ? '' : 'mt-2' }}">
+                    <div class="{{ $schema->isRepeatable() ? 'finding-entry' : '' }}">
+                    @if ($schema->isRepeatable() && ($summary = $schema->summary($entry->data)))<h4 class="finding-title">{{ $summary }}</h4>@endif
+                    <dl class="kv">
                         @foreach ($schema->fields() as $key => $field)
                             @continue(! isset($entry->data[$key]) || $entry->data[$key] === '')
                             <dt>{{ $field['label'] }}</dt><dd>{{ $schema->display($key, $entry->data[$key]) }}@if (isset($entry->original_data[$key]) && $entry->original_data[$key] !== $entry->data[$key]) <span class="xsmall muted">(applicant: {{ $schema->display($key, $entry->original_data[$key]) }})</span>@endif</dd>
@@ -42,6 +44,7 @@
                             @endforeach
                         </div>
                     @endif
+                    </div>
                 @empty
                     <p class="muted mb-0">Nothing entered.</p>
                 @endforelse

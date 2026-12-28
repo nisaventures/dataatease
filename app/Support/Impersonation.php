@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Auth;
 
 /**
  * "Sign in as" a client user: a Super Admin works in the Client Portal as that
- * user (for example, to set up clusters or place orders the client asked us to
+ * user (for example, to set up packages or place orders the client asked us to
  * handle) without knowing their password. The staff session stays signed in;
  * the client session is opened without a sign-in event, lasts at most
  * MINUTES, and every change is recorded as made by the staff member.

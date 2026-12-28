@@ -8,7 +8,6 @@ use App\Models\Invoice;
 use App\Models\InvoiceLine;
 use App\Models\OrderSearch;
 use App\Models\Payment;
-use App\Models\SavedView;
 use App\Models\SystemSetting;
 use App\Services\Billing;
 use App\Support\Audit;
@@ -111,10 +110,6 @@ class BillingController extends Controller
 
     public function invoices(Request $request): View|RedirectResponse
     {
-        if ($redirect = SavedView::defaultRedirect($request, $request->user('staff'), 'invoices')) {
-            return $redirect;
-        }
-
         $status = array_key_exists((string) $request->query('status'), Invoice::STATUSES) ? $request->query('status') : null;
 
         return view('ops.billing.invoices', [

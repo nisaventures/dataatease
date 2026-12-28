@@ -21,7 +21,7 @@ return [
     | "repeatable" sections collect several entries (e.g. one per employer).
     */
     'sections' => [
-        'identity' => ['label' => 'Personal Details', 'repeatable' => false, 'description' => 'Legal name, date of birth, phone, email, and national ID (SSN in the US).'],
+        'identity' => ['label' => 'Personal Details', 'repeatable' => false, 'description' => 'Legal name, date of birth, phone, email, and Social Security Number (SSN).'],
         'address' => ['label' => 'Current Address', 'repeatable' => false, 'description' => 'Current residential address with autocomplete and ZIP lookup.'],
         'address_history' => ['entry' => 'previous address', 'label' => 'Address History', 'repeatable' => true, 'description' => 'Previous addresses covering a number of years.'],
         'employment' => ['entry' => 'employer', 'label' => 'Employment History', 'repeatable' => true, 'description' => 'Employers, dates, positions, and permission to contact.'],
@@ -81,8 +81,8 @@ return [
             'date_of_birth' => ['label' => 'Date of Birth', 'type' => 'date', 'required' => true, 'autocomplete' => 'bday', 'past' => true, 'half' => true],
             'phone' => ['label' => 'Phone', 'type' => 'tel', 'required' => true, 'max' => 40, 'autocomplete' => 'tel', 'half' => true],
             'email' => ['label' => 'Email', 'type' => 'email', 'required' => true, 'max' => 255, 'autocomplete' => 'email'],
-            'id_country' => ['label' => 'Country That Issued Your ID Number', 'type' => 'country', 'required' => true, 'default' => 'US', 'half' => true],
-            'national_id' => ['label' => 'Social Security Number or National ID Number', 'type' => 'national_id', 'required_when' => ['id_country', '=', 'US'], 'hint' => 'US: 9-digit SSN. Stored encrypted.', 'half' => true],
+            'id_country' => ['label' => 'Country of Issue', 'type' => 'country', 'required' => true, 'default' => 'US', 'half' => true],
+            'national_id' => ['label' => 'Social Security Number (SSN)', 'type' => 'national_id', 'required_when' => ['id_country', '=', 'US'], 'hint' => '9 digits, for example, 123-45-6789. Stored encrypted.', 'half' => true],
         ],
         'address' => [
             'line1' => ['label' => 'Street Address', 'type' => 'address_line1', 'required' => true, 'max' => 255, 'autocomplete' => 'address-line1', 'hint' => 'Start typing and choose your address, or enter it manually.'],

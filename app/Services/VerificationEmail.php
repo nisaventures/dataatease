@@ -20,7 +20,7 @@ class VerificationEmail
 {
     public const APPLICANT_PLACEHOLDERS = [
         'applicant_name' => 'Applicant Full Name', 'first_name' => 'First Name', 'middle_name' => 'Middle Name', 'last_name' => 'Last Name',
-        'other_names' => 'Other Names Used', 'date_of_birth' => 'Date of Birth', 'ssn' => 'Full SSN / National ID', 'ssn_last4' => 'Last Four Digits of SSN',
+        'other_names' => 'Other Names Used', 'date_of_birth' => 'Date of Birth', 'ssn' => 'Full SSN', 'ssn_last4' => 'Last Four Digits of SSN',
         'email' => 'Applicant Email', 'phone' => 'Applicant Phone', 'address' => 'Current Address',
         'order_id' => 'Order ID', 'client' => 'Client Name', 'client_reference' => "Client's Own Reference",
         'staff_name' => 'Your Name', 'staff_email' => 'Your Email', 'today' => "Today's Date",

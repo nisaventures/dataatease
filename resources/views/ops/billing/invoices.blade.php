@@ -2,9 +2,8 @@
 <x-layouts.ops title="Invoices">
     <div class="page-header"><div><h1>Billing</h1><p>Invoices and credit memos. Drafts can be edited; issued invoices are locked.</p></div></div>
     @include('ops.billing._tabs')
-    <x-saved-views page="invoices" />
     <div class="table-wrap">
-        <form class="table-toolbar" method="GET" action="{{ route('ops.billing.invoices') }}" data-no-loading>
+        <form class="table-toolbar" method="GET" action="{{ route('ops.billing.invoices') }}" data-no-loading data-live-search="#invoices-results">
             <div class="segmented" role="group" aria-label="Status">
                 @foreach ([null => 'All', 'draft' => 'Drafts', 'issued' => 'Issued', 'overdue' => 'Overdue', 'partially_paid' => 'Partially Paid', 'paid' => 'Paid'] as $key => $label)
                     <a href="{{ route('ops.billing.invoices', array_filter(['status' => $key, 'client' => request('client')])) }}" class="btn btn-sm" aria-pressed="{{ $status === ($key ?: null) ? 'true' : 'false' }}">{{ $label }}</a>
@@ -17,6 +16,7 @@
                 @foreach ($clients as $c)<option value="{{ $c->id }}" @selected((int) request('client') === $c->id)>{{ $c->name }}</option>@endforeach
             </select>
         </form>
+        <div id="invoices-results" aria-live="polite">
         <div class="table-scroll">
             <table class="table">
                 <thead><tr><th>Number</th><th>Client</th><th>Period</th><th>Issued</th><th>Due</th><th class="text-right">Total</th><th class="text-right">Balance</th><th>Status</th></tr></thead>
@@ -39,5 +39,6 @@
             </table>
         </div>
         {{ $invoices->links() }}
+        </div>
     </div>
 </x-layouts.ops>

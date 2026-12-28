@@ -2,7 +2,7 @@
     <div class="page-header">
         <div>
             <h1>Search Catalog</h1>
-            <p>Search categories are the groups searches are listed under: in the search catalog, on the client's order pages, and when building clusters. Renaming a category updates it everywhere at once.</p>
+            <p>Search categories are the groups searches are listed under: in the search catalog, on the client's order pages, and when building packages. Renaming a category updates it everywhere at once.</p>
         </div>
     </div>
     @include('ops.products._tabs')

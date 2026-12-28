@@ -46,7 +46,7 @@
                         <dt>Name</dt><dd>{{ $applicant->fullName() }}</dd>
                         @if ($applicant->other_names)<dt>Other Names</dt><dd>{{ $applicant->other_names }}</dd>@endif
                         <dt>Date of Birth</dt><dd>{{ $applicant->date_of_birth ? \App\Support\DateFormat::display($applicant->date_of_birth) : '—' }}</dd>
-                        <dt>{{ $applicant->national_id_type === 'ssn' ? 'SSN' : 'ID number' }}</dt>
+                        <dt>SSN</dt>
                         <dd><span id="full-id" class="reveal">{{ $applicant->maskedNationalId() ?? '—' }}</span>
                             @if ($applicant->national_id_last4)<button type="button" class="btn btn-sm btn-ghost" data-reveal-id="{{ route('ops.cases.reveal-id', $order) }}" aria-controls="full-id"><x-icon name="eye" /> Show</button>@endif</dd>
                         <dt>Email</dt><dd>{{ $applicant->email }}</dd>

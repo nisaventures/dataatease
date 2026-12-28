@@ -15,7 +15,6 @@ use App\Http\Controllers\Ops\Clients;
 use App\Http\Controllers\Ops\Forms;
 use App\Http\Controllers\Portal;
 use App\Http\Controllers\PreferenceController;
-use App\Http\Controllers\SavedViewController;
 use Illuminate\Support\Facades\Route;
 
 // Works when the app is installed in a sub-folder (e.g. /data) as well as at the domain root.
@@ -169,9 +168,6 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
             Route::put('verification-templates/{template}', [Catalogue\VerificationTemplateController::class, 'update'])->whereNumber('template')->name('verification-templates.update');
             Route::delete('verification-templates/{template}', [Catalogue\VerificationTemplateController::class, 'destroy'])->whereNumber('template')->name('verification-templates.destroy');
         });
-        Route::post('views', [SavedViewController::class, 'store'])->name('views.store');
-        Route::put('views/{view}/default', [SavedViewController::class, 'makeDefault'])->whereNumber('view')->name('views.default');
-        Route::delete('views/{view}', [SavedViewController::class, 'destroy'])->whereNumber('view')->name('views.destroy');
 
         // Data migration from the legacy system (Part 10)
         Route::prefix('migration')->name('migration.')->middleware('permission:settings.manage,staff')->group(function () {
@@ -295,15 +291,12 @@ Route::prefix('portal')->name('portal.')->group(function () use ($authRoutes) {
         Route::get('/', [Portal\DashboardController::class, 'index'])->name('dashboard');
 
         // Invoices (Part 8)
-        Route::middleware('permission:clusters.manage,client')->group(function () {
-            Route::get('clusters', [Portal\ClusterController::class, 'index'])->name('clusters.index');
-            Route::post('clusters', [Portal\ClusterController::class, 'store'])->name('clusters.store');
-            Route::put('clusters/{cluster}', [Portal\ClusterController::class, 'update'])->whereNumber('cluster')->name('clusters.update');
-            Route::delete('clusters/{cluster}', [Portal\ClusterController::class, 'destroy'])->whereNumber('cluster')->name('clusters.destroy');
+        Route::middleware('permission:packages.manage,client')->group(function () {
+            Route::get('packages', [Portal\PackageController::class, 'index'])->name('packages.index');
+            Route::post('packages', [Portal\PackageController::class, 'store'])->name('packages.store');
+            Route::put('packages/{package}', [Portal\PackageController::class, 'update'])->whereNumber('package')->name('packages.update');
+            Route::delete('packages/{package}', [Portal\PackageController::class, 'destroy'])->whereNumber('package')->name('packages.destroy');
         });
-        Route::post('views', [SavedViewController::class, 'store'])->name('views.store');
-        Route::put('views/{view}/default', [SavedViewController::class, 'makeDefault'])->whereNumber('view')->name('views.default');
-        Route::delete('views/{view}', [SavedViewController::class, 'destroy'])->whereNumber('view')->name('views.destroy');
         Route::middleware('permission:invoices.view,client')->group(function () {
             Route::get('invoices', [Portal\InvoiceController::class, 'index'])->name('invoices.index');
             Route::get('invoices/statement', [Portal\InvoiceController::class, 'statement'])->name('invoices.statement');
@@ -317,6 +310,8 @@ Route::prefix('portal')->name('portal.')->group(function () use ($authRoutes) {
             Route::post('team', [Portal\TeamController::class, 'store'])->name('team.store');
             Route::put('team/{member}', [Portal\TeamController::class, 'update'])->whereNumber('member')->name('team.update');
             Route::post('team/{member}/resend', [Portal\TeamController::class, 'resend'])->whereNumber('member')->name('team.resend');
+            Route::put('team/{member}/access', [Portal\TeamController::class, 'access'])->whereNumber('member')->name('team.access');
+            Route::delete('team/{member}', [Portal\TeamController::class, 'destroy'])->whereNumber('member')->name('team.destroy');
         });
         Route::middleware('permission:company.edit,client')->group(function () {
             Route::get('company', [Portal\CompanyController::class, 'edit'])->name('company.edit');

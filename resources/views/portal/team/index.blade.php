@@ -21,7 +21,17 @@
                             <td class="nowrap">{{ $member->last_login_at?->appDateTime() ?? ($member->password_changed_at ? 'Never' : 'Invitation pending') }}</td>
                             <td class="text-right">
                                 @unless ($member->is(auth('client')->user()))
-                                    <button type="button" class="btn btn-sm btn-ghost" data-modal-open="member-{{ $member->id }}"><x-icon name="pencil" /> Manage</button>
+                                    <div class="row-actions">
+                                        <button type="button" class="btn btn-sm" data-modal-open="member-{{ $member->id }}"><x-icon name="pencil" /> Edit Role</button>
+                                        <form method="POST" action="{{ route('portal.team.access', $member->id) }}" @if ($member->is_active) data-confirm="Deactivate {{ $member->name }}? They will no longer be able to sign in. You can reactivate them later." @endif>
+                                            @csrf @method('PUT')
+                                            <button type="submit" class="btn btn-sm">@if ($member->is_active)<x-icon name="lock" /> Deactivate @else<x-icon name="check" /> Reactivate @endif</button>
+                                        </form>
+                                        <form method="POST" action="{{ route('portal.team.destroy', $member->id) }}" data-confirm="Delete {{ $member->name }}? They will no longer be able to sign in. Orders they placed are kept.">
+                                            @csrf @method('DELETE')
+                                            <button type="submit" class="btn btn-sm btn-danger"><x-icon name="trash" /> Delete</button>
+                                        </form>
+                                    </div>
                                 @endunless
                             </td>
                         </tr>
@@ -48,7 +58,7 @@
                         @endforeach
                     </x-field>
                 </div>
-                <p class="small muted mb-0"><strong>Client Administrator</strong>: full access, including team management and the company profile. <strong>Client Manager</strong>: places and tracks orders and downloads reports.</p>
+                <p class="small muted mb-0"><strong>Client Administrator</strong>: Complete access is provided, encompassing both team management and the company profile.<br><strong>Client Manager</strong>: Place and track orders, and download reports.</p>
             </div>
             <div class="card-footer text-right"><button type="submit" class="btn btn-primary" @disabled($active >= $company->max_users)><x-icon name="mail" /> Send Invitation</button></div>
         </form>
@@ -66,10 +76,7 @@
                             <option value="{{ $role }}" @selected($member->hasRole($role))>{{ $role }}</option>
                         @endforeach
                     </x-field>
-                    <x-field name="is_active" label="Access" type="select" :id="'active-'.$member->id">
-                        <option value="1" @selected($member->is_active)>Active – can sign in</option>
-                        <option value="0" @selected(! $member->is_active)>Deactivated – cannot sign in</option>
-                    </x-field>
+                    <input type="hidden" name="is_active" value="{{ $member->is_active ? 1 : 0 }}">
                 </div>
                 <div class="modal-footer"><button type="button" class="btn" data-modal-close>Cancel</button><button type="submit" class="btn btn-primary">Save</button></div>
             </form>

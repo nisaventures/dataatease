@@ -1,6 +1,6 @@
 @php use App\Support\Money; @endphp
 <x-layouts.ops title="Ready to Bill">
-    <div class="page-header"><div><h1>Billing</h1><p>Completed searches, third-party fees, and clusters not yet invoiced, at the prices set when each order was placed.</p></div></div>
+    <div class="page-header"><div><h1>Billing</h1><p>Completed searches, third-party fees, and packages not yet invoiced, at the prices set when each order was placed.</p></div></div>
     @include('ops.billing._tabs')
 
     <form method="GET" action="{{ route('ops.billing.unbilled') }}" class="row mb-2" data-no-loading>
@@ -24,7 +24,7 @@
                         <thead><tr><th>Search</th><th>Applicant</th><th>Completed</th><th class="text-right">Qty × price</th><th class="text-right">Fee</th></tr></thead>
                         <tbody>
                         @foreach ($row['packages'] as $order)
-                            <tr><td class="cell-primary">Cluster: {{ $order->bundle?->name }}</td><td>{{ $order->applicant->fullName() }}<span class="cell-sub">{{ $order->reference }}</span></td><td>{{ $order->completed_at?->appDate() }}</td><td class="text-right num">{{ Money::format($order->bundle_price) }}</td><td></td></tr>
+                            <tr><td class="cell-primary">Package: {{ $order->bundle?->name }}</td><td>{{ $order->applicant->fullName() }}<span class="cell-sub">{{ $order->reference }}</span></td><td>{{ $order->completed_at?->appDate() }}</td><td class="text-right num">{{ Money::format($order->bundle_price) }}</td><td></td></tr>
                         @endforeach
                         @foreach ($row['searches'] as $s)
                             <tr>

@@ -7,7 +7,6 @@ use App\Models\Bundle;
 use App\Models\ClientUser;
 use App\Models\Order;
 use App\Models\Product;
-use App\Models\SavedView;
 use App\Models\StaffUser;
 use App\Services\Billing;
 use App\Services\CaseProcessing;
@@ -182,29 +181,18 @@ class InsightsTest extends TestCase
         $this->assertStringContainsString('Alex Analyst', $csv);
     }
 
-    public function test_saved_views_are_personal_and_can_open_by_default(): void
+    public function test_saved_views_are_removed_and_lists_search_as_you_type(): void
     {
-        $this->post('/ops/views', ['page' => 'cases', 'name' => 'Overdue at Sample', 'query' => 'queue=overdue&client=3&page=2', 'is_default' => 1])
-            ->assertRedirect('/ops/cases?client=3&queue=overdue');
-        $view = SavedView::firstOrFail();
-        $this->assertTrue($view->is_default);
-
-        $this->get('/ops/cases')->assertRedirect('/ops/cases?client=3&queue=overdue');
-        $this->get('/ops/cases?view=all')->assertOk()->assertSee('Overdue at Sample');
-        $this->put("/ops/views/{$view->id}/default")->assertRedirect();
-        $this->assertFalse($view->fresh()->is_default);
-        $this->get('/ops/cases')->assertOk();
-
-        // Pages from the other area are refused; other people's views cannot be touched.
-        $this->post('/ops/views', ['page' => 'portal-orders', 'name' => 'x'])->assertSessionHasErrors('page');
-        $this->signInStaff();
-        $this->delete("/ops/views/{$view->id}")->assertNotFound();
+        foreach (['/ops/cases', '/ops/activity', '/ops/billing/invoices'] as $url) {
+            $this->get($url)->assertOk()->assertDontSee('Save View');
+        }
+        $this->get('/ops/cases')->assertSee('data-live-search="#cases-results"', false);
+        $this->post('/ops/views', ['page' => 'cases', 'name' => 'x'])->assertNotFound();
 
         $this->app['auth']->forgetGuards();
         $this->actingAs($this->client, 'client');
-        $this->post('/portal/views', ['page' => 'portal-orders', 'name' => 'Completed', 'query' => 'status=completed'])->assertRedirect('/portal/orders?status=completed');
-        $this->get('/portal/orders?status=completed')->assertOk()->assertSee('Completed');
-        $this->delete("/portal/views/{$view->id}")->assertNotFound();
+        $this->get('/portal/orders')->assertOk()->assertDontSee('Save View')->assertSee('data-live-search="#orders-results"', false);
+        $this->post('/portal/views', ['page' => 'portal-orders', 'name' => 'x'])->assertNotFound();
     }
 
     public function test_result_wording_is_switched_off(): void
@@ -232,6 +220,6 @@ class InsightsTest extends TestCase
             $this->assertCount($bars, $this->get('/portal?orders='.$period)->assertOk()->viewData('ordersOverTime'));
         }
         $this->assertSame(3, $this->get('/portal?searches=week')->viewData('searchesByType')['total']);
-        $this->get('/portal?searches=nonsense')->assertOk()->assertSee('This Month');
+        $this->get('/portal?searches=nonsense')->assertOk()->assertSee('This month (since');
     }
 }

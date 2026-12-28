@@ -13,7 +13,7 @@
             <dt>Date of Birth</dt><dd>{{ $applicant->date_of_birth ? \Carbon\Carbon::parse($applicant->date_of_birth)->appDate() : '—' }}</dd>
             <dt>Email</dt><dd>{{ $applicant->email }}</dd>
             <dt>Phone</dt><dd>{{ $applicant->phone ?: '—' }}</dd>
-            <dt>ID Number</dt><dd>{{ $applicant->maskedNationalId() ?? '—' }}</dd>
+            <dt>SSN</dt><dd>{{ $applicant->maskedNationalId() ?? '—' }}</dd>
         </dl>
     </div>
 </section>

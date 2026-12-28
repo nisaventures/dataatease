@@ -18,7 +18,7 @@ use Illuminate\View\View;
  */
 class ClientController extends Controller
 {
-    public const TABS = ['profile' => 'Profile', 'users' => 'Users', 'bundles' => 'Clusters', 'pricing' => 'Pricing', 'settings' => 'Settings', 'activity' => 'Activity'];
+    public const TABS = ['profile' => 'Profile', 'users' => 'Users', 'bundles' => 'Packages', 'pricing' => 'Pricing', 'settings' => 'Settings', 'activity' => 'Activity'];
 
     public function index(Request $request): View
     {
