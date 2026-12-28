@@ -230,4 +230,48 @@ class NotificationsTest extends TestCase
         $this->assertSame('ops@example.com', SystemSetting::get('ops_mailbox'));
         $this->put('/ops/settings', ['reminder_days' => 'often', 'reason' => 'Bad input'])->assertSessionHasErrors('reminder_days');
     }
+
+    public function test_team_members_are_notified_of_assignments_and_of_each_others_work(): void
+    {
+        $owner = $this->staff;
+        $ops = StaffUser::factory()->withTwoFactor('JBSWY3DPEHPK3PXP')->create(['name' => 'Opal Operations']);
+        $ops->assignRole('Operations');
+        $bystander = StaffUser::factory()->create();
+        $bystander->assignRole('Operations');
+        $order = $this->requested([5]);
+
+        // Owner assigns the case to Operations: the assignee hears about it (bell and email), nobody else.
+        $this->put("/ops/cases/{$order->uuid}/assign", ['assignee' => $ops->id])->assertRedirect();
+        $assigned = Notification::sent($ops, PlatformNotification::class)->firstWhere('event', 'case_assigned');
+        $this->assertNotNull($assigned);
+        $this->assertStringContainsString('assigned you the case', $assigned->body);
+        $this->assertSame(['mail', 'database'], $assigned->via($ops));
+        $this->assertNotContains('case_assigned', $this->sentEvents($owner));
+
+        // Owner completes the search: the assignee gets a team update in the bell only (email is off by default).
+        $this->complete($order, 5);
+        $update = Notification::sent($ops, PlatformNotification::class)->firstWhere('event', 'case_updated');
+        $this->assertStringContainsString('completed the', $update->body);
+        $this->assertSame(['database'], $update->via($ops));
+        $this->assertNotContains('case_updated', $this->sentEvents($owner)); // never about your own work
+        $this->assertNotContains('case_updated', $this->sentEvents($bystander)); // not their case
+
+        // Operations adds a note: the Owner hears about every case by default.
+        $this->actingAs($ops, 'staff')->post("/ops/cases/{$order->uuid}/notes", ['body' => 'Called the county.'])->assertRedirect();
+        $note = Notification::sent($owner, PlatformNotification::class)->firstWhere('event', 'case_updated');
+        $this->assertSame('Opal Operations added a note. Applicant: Jamie Rivera, Order ID '.$order->reference.'.', $note->body);
+        $this->assertNotContains('case_updated', $this->sentEvents($bystander));
+
+        // Emails sent on a case are shared the same way.
+        app(Notifier::class)->teamUpdate('case_email_sent', $order->fresh(), $ops, 'emailed the applicant');
+        $this->assertContains('case_email_sent', $this->sentEvents($owner));
+        $this->assertNotContains('case_email_sent', $this->sentEvents($ops));
+
+        // Assigning to yourself sends nothing.
+        $this->put("/ops/cases/{$order->uuid}/assign", ['assignee' => $ops->id]);
+        $this->assertCount(1, Notification::sent($ops, PlatformNotification::class)->where('event', 'case_assigned'));
+
+        // The preferences page lists the new events with the right default scope.
+        $this->get('/ops/notifications/settings')->assertOk()->assertSee('Assigned to You')->assertSee('Case Updates from the Team')->assertSee('Only me');
+    }
 }

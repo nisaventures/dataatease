@@ -67,3 +67,13 @@ and stores it as the order's `report_upload`, which is what the client downloads
 The PDF the client had before becomes a `report_version` file and the edited
 text is kept as a `report_source` file, so the next edit starts from it. Both
 categories are in `Document::HIDDEN_FROM_CLIENTS`. Per-search PDFs are not changed.
+
+## Team notifications (staff to staff)
+
+`Notifier::assigned()` and `Notifier::teamUpdate()` keep the team informed in the notification bell (`config/notifications.php`):
+
+- **Assigned to You** (`case_assigned`): the person a case or search is assigned to, unless they assigned it themselves. Email and bell.
+- **Email Sent on a Case** (`case_email_sent`): verification emails, emails to the applicant and messages to the client.
+- **Case Updates from the Team** (`case_updated`): a search completed, reopened (with the reason), completed findings changed, searches added or removed, a note added, a case completed or reopened (`CaseProcessing::team()`).
+
+Team updates go to everyone assigned to the case or one of its searches, and to staff who chose "All cases". Staff who manage staff (Owners) default to "All cases"; everyone else defaults to the cases assigned to them. The person who made the change is never notified. Both team updates are bell-only by default; each person can switch email on under My Notifications. An event's `defaults` key sets the default channels, and `scope` (a label) replaces the "Which cases" menu when it does not apply.

@@ -8,11 +8,13 @@ use App\Models\AuditLog;
 use App\Models\Order;
 use App\Models\StaffUser;
 use App\Models\VerificationTemplate;
+use App\Services\Notifier;
 use App\Services\VerificationEmail;
 use App\Support\Audit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -77,6 +79,8 @@ class CandidateEmailController extends Controller
             return $back()->withInput()->with('warning', 'The email could not be sent: '.mb_substr($e->getMessage(), 0, 200));
         }
 
+        app(Notifier::class)->teamUpdate('case_email_sent', $case, $staff,
+            'emailed the applicant: “'.Str::limit($data['subject'], 70).'”');
         Audit::event('candidate_email_sent', $case, ['to' => $data['to'], 'cc' => $data['cc'] ?? null, 'subject' => $data['subject'], 'template' => $template?->name]);
 
         return $back()->with('status', "Email sent to {$data['to']}.");

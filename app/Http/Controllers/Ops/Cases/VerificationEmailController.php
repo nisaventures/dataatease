@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\VerificationTemplate;
 use App\Services\AccountInvitations;
 use App\Services\Application\SectionSchema;
+use App\Services\Notifier;
 use App\Services\VerificationEmail;
 use App\Support\Audit;
 use Illuminate\Http\RedirectResponse;
@@ -74,6 +75,8 @@ class VerificationEmailController extends Controller
             $search->attempts()->create(['applicant_entry_id' => $item->id, 'staff_user_id' => $staff->id, 'method' => 'email', 'contact' => $data['to'],
                 'outcome' => 'sent', 'note' => 'Verification email: '.($template?->name ?? 'custom'), 'attempted_at' => now()]);
         }
+        app(Notifier::class)->teamUpdate('case_email_sent', $case, $staff,
+            'sent a verification email'.($search ? ' for the '.$search->product->name.' search' : ''));
         Audit::event('verification_email_sent', $case, ['to' => $data['to'], 'cc' => $data['cc'] ?? null, 'template' => $template?->name, 'entry' => $item->id]);
 
         return redirect()->route('ops.cases.show', [$case, 'tab' => 'applicant'])->with('status', "Verification email sent to {$data['to']}.".($search ? ' It is logged as a contact attempt on '.$search->product->name.'.' : ''));

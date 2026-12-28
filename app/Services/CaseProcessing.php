@@ -11,6 +11,7 @@ use App\Models\StaffUser;
 use App\Services\Application\SectionSchema;
 use App\Support\Audit;
 use App\Support\DateFormat;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -59,12 +60,14 @@ class CaseProcessing
     {
         $order->update(['assigned_to' => $assignee?->id]);
         Audit::event('case_assigned', $order, ['to' => $assignee?->name ?? 'Unassigned'], actor: $staff);
+        $this->notifier->assigned($order, null, $assignee, $staff);
     }
 
     public function assignSearch(OrderSearch $search, ?StaffUser $assignee, StaffUser $staff): void
     {
         $search->update(['assigned_to' => $assignee?->id]);
         $search->log('assigned', $staff, $assignee?->name ?? 'Unassigned');
+        $this->notifier->assigned($search->order, $search, $assignee, $staff);
     }
 
     /**
@@ -101,6 +104,9 @@ class CaseProcessing
             }
 
             if ($complete) {
+                if ($wasFinal !== null && $search->fresh()->isCompleted()) {
+                    $this->team($search->order, $staff, 'changed the completed findings of the '.$search->product->name.' search', $reason);
+                }
                 $this->completeIfReady($search, $staff);
             } else {
                 $search->log('saved_ongoing', $staff, $reason);
@@ -133,6 +139,7 @@ class CaseProcessing
             $search->log('reopened', $staff, $reason);
             $this->reopenOrderIfCompleted($search->order, $staff, $reason);
         });
+        $this->team($search->order, $staff, 'reopened the '.$search->product->name.' search', $reason);
         $this->notifier->reportReopened($search->order, $search->product->name);
     }
 
@@ -148,6 +155,7 @@ class CaseProcessing
         }
         DB::transaction(fn () => $this->reopenOrderIfCompleted($order, $staff, $reason));
         $this->notifier->reportReopened($order, 'the Employment Screening report');
+        $this->team($order, $staff, 'reopened the case', $reason);
     }
 
     /** Completes a reopened case whose searches are all completed (nothing more to change). */
@@ -156,6 +164,7 @@ class CaseProcessing
         $completed = DB::transaction(fn () => $this->completeOrderIfReady($order, $staff));
         if ($completed) {
             $this->notifier->orderCompleted($order->fresh());
+            $this->team($order, $staff, 'completed the case');
         }
 
         return $completed;
@@ -188,6 +197,9 @@ class CaseProcessing
                 $this->reopenOrderIfCompleted($order->fresh(), $staff, $reason);
             }
         });
+        if ($added) {
+            $this->team($order, $staff, 'added '.Arr::join($added, ', ', ' and '), $reason);
+        }
 
         return $added;
     }
@@ -204,6 +216,7 @@ class CaseProcessing
             Audit::withReason($reason, fn () => $search->delete());
             $completed = $this->completeOrderIfReady($order->fresh(), $staff);
         });
+        $this->team($order, $staff, 'removed the '.$search->product->name.' search', $reason);
         if ($completed) {
             $this->notifier->orderCompleted($order->fresh());
         }
@@ -249,8 +262,16 @@ class CaseProcessing
 
         $search->update(['status' => 'completed', 'completed_at' => now(), 'completed_by' => $staff->id]);
         $search->log('completed', $staff);
-        $this->completeOrderIfReady($search->order->fresh(), $staff);
+        $caseDone = $this->completeOrderIfReady($search->order->fresh(), $staff);
+        $this->team($search->order, $staff, 'completed the '.$search->product->name.' search'.($caseDone ? ', which completed the case' : ''));
         $this->notifier->searchCompleted($search); // "order completed" instead when it was the last search
+    }
+
+    /** A "Case Updates from the Team" notification, with the reason when there is one. */
+    private function team(Order $order, StaffUser $staff, string $what, ?string $reason = null): void
+    {
+        $reason = trim((string) $reason);
+        $this->notifier->teamUpdate('case_updated', $order, $staff, $what.($reason !== '' ? ' (reason: '.rtrim(Str::limit($reason, 160), '.').')' : ''));
     }
 
     /** Completes the case when every search is completed; true when it did. */
@@ -273,6 +294,7 @@ class CaseProcessing
             $search->update(['status' => 'ongoing', 'completed_at' => null, 'completed_by' => null, 'reopen_count' => $search->reopen_count + 1]
                 + ($search->billing_status === 'invoiced' ? ['billing_status' => 'reopened_after_invoice'] : []));
             $search->log('reopened', $staff, $reason ?? 'Findings changed');
+            $this->team($search->order, $staff, 'reopened the '.$search->product->name.' search to change its findings', $reason);
             $this->notifier->reportReopened($search->order, $search->product->name);
         }
         $this->reopenOrderIfCompleted($search->order->fresh(), $staff, $reason ?? 'Findings changed');

@@ -22,7 +22,7 @@ trait HasNotificationSettings
 
     public function wantsNotification(string $event, string $channel): bool
     {
-        return (bool) $this->notificationSetting($event, $channel, true);
+        return (bool) $this->notificationSetting($event, $channel, config("notifications.events.{$event}.defaults.{$channel}", true));
     }
 
     /** Client users: "mine" (orders I placed, the default) or "all" (every order of the company). */

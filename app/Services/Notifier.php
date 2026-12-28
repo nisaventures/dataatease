@@ -93,6 +93,49 @@ class Notifier
         }
     }
 
+    // ------------------------------------------------------------------ team notifications (staff to staff)
+
+    /** A case or one of its searches was assigned to someone other than the person assigning it. */
+    public function assigned(Order $order, ?OrderSearch $search, ?StaffUser $assignee, StaffUser $by): void
+    {
+        if ($this->muted || ! $assignee || ! $assignee->is_active || $assignee->id === $by->id) {
+            return;
+        }
+        $what = $search ? 'assigned you the '.$search->product->name.' search' : 'assigned you the case';
+        $this->toTeam('case_assigned', $order, $by, $what, collect([$assignee]));
+    }
+
+    /**
+     * Something a team member did on a case, for the rest of the team: everyone assigned
+     * to the case or one of its searches, and (by default) Owners and others who manage
+     * staff, who hear about every case. Never the person who did it.
+     */
+    public function teamUpdate(string $event, Order $order, StaffUser $by, string $what): void
+    {
+        if ($this->muted) {
+            return;
+        }
+        $assigned = collect([$order->assigned_to])->merge($order->searches()->pluck('assigned_to'))->filter()->unique();
+        $recipients = StaffUser::where('is_active', true)->whereKeyNot($by->id)->get()
+            ->filter(fn (StaffUser $s) => $s->can('cases.view')
+                && ($assigned->contains($s->id) || $s->notificationSetting($event, 'scope', $s->defaultNotificationScope($event)) === 'all'))
+            ->values();
+        $this->toTeam($event, $order, $by, $what, $recipients);
+    }
+
+    private function toTeam(string $event, Order $order, StaffUser $by, string $what, Collection $recipients): void
+    {
+        if ($recipients->isEmpty()) {
+            return;
+        }
+        $order->loadMissing(['company', 'applicant']);
+        [$subject, $body, $action] = $this->render($event, null, $this->vars($order, ['staff' => $by->name, 'update' => $what]));
+        $notification = new PlatformNotification($event, $subject, $body, $action, route('ops.cases.show', $order));
+        foreach ($recipients as $staff) {
+            $this->deliver(fn () => $staff->notify($notification), $order, $event);
+        }
+    }
+
     public function timeOffRequested(TimeOffRequest $request): void
     {
         $reviewers = StaffUser::where('is_active', true)->get()->filter(fn (StaffUser $s) => $s->can('staff.manage') && $s->id !== $request->staff_user_id);

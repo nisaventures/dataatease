@@ -47,6 +47,20 @@ class StaffUser extends Authenticatable
         ];
     }
 
+    /**
+     * Which cases a notification covers when the user has not chosen: team updates go to
+     * people who manage staff (Owners) for every case and to everyone else for their own
+     * cases; other case events cover every case, except the daily summary.
+     */
+    public function defaultNotificationScope(string $event): string
+    {
+        if (config("notifications.events.{$event}.team")) {
+            return $this->can('staff.manage') ? 'all' : 'mine';
+        }
+
+        return $event === 'due_digest' ? 'mine' : 'all';
+    }
+
     public function requiresTwoFactor(): bool
     {
         return true;

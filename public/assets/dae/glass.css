@@ -1152,3 +1152,19 @@ a.hbar-name:hover { color: var(--accent); }
 .stat-custom .field { margin-bottom: 0; }
 .stat-custom .btn { justify-self: start; }
 .stat-records .stat-foot { position: static; }
+
+/* My Notifications: the "Which cases" menu fits "Assigned to me"; plain text lines up with the menus. */
+.scope-select { min-width: 160px; }
+.scope-text { display: inline-block; padding-left: 11px; font-size: 13px; white-space: nowrap; }
+@media (max-width: 640px) {
+  .prefs-table thead { display: none; }
+  .prefs-table, .prefs-table tbody { display: block; }
+  .prefs-table tr { display: grid; grid-template-columns: 1fr auto auto; align-items: center; column-gap: 16px; row-gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  .prefs-table tr:last-child { border-bottom: 0; }
+  .prefs-table td { display: block; padding: 0; border: 0; }
+  .prefs-table td.cell-primary { grid-column: 1 / -1; }
+  .prefs-table .prefs-scope .scope-text { padding-left: 0; }
+  .prefs-table td[data-label] { display: flex; align-items: center; gap: 6px; }
+  .prefs-table td[data-label]::before { content: attr(data-label); font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .prefs-table .scope-select { min-width: 0; width: 100%; }
+}

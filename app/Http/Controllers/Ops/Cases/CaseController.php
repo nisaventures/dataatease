@@ -251,7 +251,9 @@ class CaseController extends Controller
     public function note(Request $request, string $order): RedirectResponse
     {
         $body = $request->validate(['body' => ['required', 'string', 'max:5000']])['body'];
-        self::find($order)->notes()->create(['staff_user_id' => $request->user('staff')->id, 'body' => $body]);
+        $case = self::find($order);
+        $case->notes()->create(['staff_user_id' => $request->user('staff')->id, 'body' => $body]);
+        app(Notifier::class)->teamUpdate('case_updated', $case, $request->user('staff'), 'added a note');
 
         return redirect(route('ops.cases.show', [$order, 'tab' => 'notes']))->with('status', 'Note added.');
     }
@@ -264,6 +266,7 @@ class CaseController extends Controller
         $case = self::find($order);
         $case->messages()->create(['author_type' => $staff->getMorphClass(), 'author_id' => $staff->id, 'body' => $body, 'read_by_staff_at' => now()]);
         app(Notifier::class)->messageToClient($case);
+        app(Notifier::class)->teamUpdate('case_email_sent', $case, $staff, 'sent a message to the client');
 
         return redirect(route('ops.cases.show', [$order, 'tab' => 'notes']))->with('status', 'Message sent to the client.');
     }
