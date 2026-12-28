@@ -56,12 +56,11 @@ class VerificationEmail
     {
         $a = $order->applicant;
         $address = $order->entries()->where('section_key', 'address')->first()?->data ?? [];
-        $digits = preg_replace('/\D/', '', (string) $a->national_id);
         $values = [
             'applicant_name' => $a->fullName(), 'first_name' => $a->first_name, 'middle_name' => (string) $a->middle_name, 'last_name' => $a->last_name,
             'other_names' => (string) $a->other_names,
             'date_of_birth' => $a->date_of_birth ? DateFormat::display($a->date_of_birth) : '',
-            'ssn' => $a->national_id_type === 'ssn' && strlen($digits) === 9 ? substr($digits, 0, 3).'-'.substr($digits, 3, 2).'-'.substr($digits, 5) : (string) $a->national_id,
+            'ssn' => (string) $a->formattedNationalId(),
             'ssn_last4' => (string) $a->national_id_last4,
             'email' => (string) $a->email, 'phone' => (string) $a->phone,
             'address' => collect([$address['line1'] ?? null, $address['line2'] ?? null, $address['city'] ?? null, trim(($address['state'] ?? '').' '.($address['postal_code'] ?? ''))])->filter()->implode(', '),

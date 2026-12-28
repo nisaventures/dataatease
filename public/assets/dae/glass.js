@@ -805,6 +805,32 @@ document.addEventListener('change', function (e) {
     if (el.type === 'tel') { el.value = phone(el.value); }
     else if (el.getAttribute('data-format') === 'ssn') { el.value = ssn(el); }
   });
+  /* As you type (cursor at the end): 404-555-1234 and 123-45-6789 appear while typing.
+     Numbers with a + country code are finished when the field is left. */
+  function grouped(digits, sizes) {
+    var out = [], i = 0;
+    sizes.forEach(function (n, k) {
+      if (i >= digits.length) { return; }
+      out.push(digits.slice(i, k === sizes.length - 1 ? undefined : i + n));
+      i += n;
+    });
+    return out.join('-');
+  }
+  document.addEventListener('input', function (e) {
+    var el = e.target;
+    if (!(el instanceof HTMLInputElement) || (e.inputType && e.inputType.indexOf('delete') === 0)) { return; }
+    if (el.selectionStart !== el.value.length) { return; }
+    var isTel = el.type === 'tel', isSsn = el.getAttribute('data-format') === 'ssn';
+    if (!isTel && !isSsn) { return; }
+    if (!/^[0-9\-\s().]*$/.test(el.value)) { return; }
+    if (isSsn) {
+      var country = el.form && el.form.querySelector('[name="id_country"]');
+      if (country && country.value && country.value !== 'US') { return; }
+    }
+    var digits = el.value.replace(/\D/g, '');
+    if (digits.length > (isTel ? 10 : 9) || (isTel && digits.charAt(0) === '0')) { return; }
+    el.value = grouped(digits, isTel ? [3, 3, 4] : [3, 2, 4]);
+  });
 }());
 
 /*

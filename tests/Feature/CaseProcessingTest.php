@@ -304,6 +304,28 @@ class CaseProcessingTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['event' => 'national_id_viewed', 'actor_id' => $this->staff->id]);
     }
 
+    public function test_older_ssns_and_phones_without_a_country_are_shown_in_the_standard_format(): void
+    {
+        $order = $this->requestedCase();
+        // As stored before the format rules, or imported: digits only, no ID country, typed as a generic ID.
+        $order->applicant->forceFill(['national_id' => '987654321', 'national_id_last4' => '4321', 'national_id_type' => 'national_id', 'id_country' => null])->saveQuietly();
+        DB::table('applicants')->where('id', $order->applicant_id)->update(['phone' => '(404)5551234']);
+
+        $this->get("/ops/cases/{$order->uuid}?tab=applicant")->assertSee('***-**-4321')->assertSee('404-555-1234')->assertDontSee('••••4321');
+        $this->postJson("/ops/cases/{$order->uuid}/reveal-id")->assertJson(['value' => '987-65-4321']);
+
+        // Saved again with no country: stored as an SSN from now on.
+        $order->applicant->fresh()->update(['national_id' => '111 22 3333']);
+        $fresh = $order->applicant->fresh();
+        $this->assertSame('111-22-3333', $fresh->national_id);
+        $this->assertSame('ssn', $fresh->national_id_type);
+
+        // A non-US national ID is left as typed.
+        $fresh->update(['id_country' => 'IN', 'national_id' => 'AB1234567']);
+        $this->assertSame('AB1234567', $fresh->fresh()->national_id);
+        $this->assertSame('••••4567', $fresh->fresh()->maskedNationalId());
+    }
+
     public function test_notes_stay_internal_and_messages_reach_the_client_as_data_at_ease(): void
     {
         SystemSetting::put('client_messages', true);

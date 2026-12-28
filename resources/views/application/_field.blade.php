@@ -1,6 +1,9 @@
 {{-- One applicant form field rendered from config('screening.section_fields'). --}}
 @php
     $value = old($key, $values[$key] ?? ($field['default'] ?? null));
+    if (($field['type'] ?? null) === 'tel' && is_string($value)) {
+        $value = \App\Support\Phone::format($value); // older answers were stored as typed
+    }
     $id = ($prefix ?? 'f').'-'.$key;
     $required = ($field['required'] ?? false) && empty($field['show_when']) ? true : false;
     $error = $errors->first($key);

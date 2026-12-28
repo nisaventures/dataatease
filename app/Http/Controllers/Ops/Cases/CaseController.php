@@ -279,7 +279,7 @@ class CaseController extends Controller
 
         $applicant = $order->applicant;
 
-        return response()->json(['value' => $applicant->national_id_type === 'ssn' ? Ssn::format($applicant->national_id) : $applicant->national_id]);
+        return response()->json(['value' => $applicant->formattedNationalId()]);
     }
 
     public function document(Request $request, string $order, string $document): StreamedResponse

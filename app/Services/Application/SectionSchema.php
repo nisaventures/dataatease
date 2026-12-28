@@ -100,7 +100,7 @@ class SectionSchema
                     continue; // keep the stored value
                 }
             }
-            if ($field['type'] === 'national_id' && $value && ($input['id_country'] ?? null) === 'US') {
+            if ($field['type'] === 'national_id' && $value && in_array($input['id_country'] ?? null, [null, '', 'US'], true)) {
                 $value = Ssn::format($value);
             }
             if ($field['type'] === 'tel' && $value) {

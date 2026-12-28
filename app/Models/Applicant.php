@@ -33,13 +33,13 @@ class Applicant extends Model
     protected static function booted(): void
     {
         static::saving(function (Applicant $applicant) {
-            if ($applicant->isDirty('national_id')) {
-                if ($applicant->national_id && $applicant->id_country === 'US') {
+            if ($applicant->isDirty('national_id') || $applicant->isDirty('id_country')) {
+                if ($applicant->isSsn()) {
                     $applicant->national_id = Ssn::format($applicant->national_id);
                 }
                 $digits = preg_replace('/\W/', '', (string) $applicant->national_id);
                 $applicant->national_id_last4 = $digits !== '' ? substr($digits, -4) : null;
-                $applicant->national_id_type = $applicant->national_id ? ($applicant->id_country === 'US' ? 'ssn' : 'national_id') : null;
+                $applicant->national_id_type = $applicant->national_id ? ($applicant->isSsn() ? 'ssn' : 'national_id') : null;
             }
         });
     }
@@ -59,6 +59,29 @@ class Applicant extends Model
         return trim(implode(' ', array_filter([$this->first_name, $this->middle_name, $this->last_name])));
     }
 
+    /**
+     * A US Social Security number: issued by the United States, or no ID country given
+     * (United States first) and nine digits. Older and imported records may say
+     * "national_id" or have no country; they are still shown as SSNs.
+     */
+    public function isSsn(): bool
+    {
+        if (! $this->national_id) {
+            return false;
+        }
+        if ($this->id_country && $this->id_country !== 'US') {
+            return false;
+        }
+
+        return $this->national_id_type === 'ssn' || strlen(preg_replace('/\D/', '', (string) $this->national_id)) === 9;
+    }
+
+    /** The full number as written for staff: 123-45-6789 for an SSN. */
+    public function formattedNationalId(): ?string
+    {
+        return $this->isSsn() ? Ssn::format($this->national_id) : $this->national_id;
+    }
+
     /** SSN masked for client views: ***-**-1234. */
     public function maskedNationalId(): ?string
     {
@@ -66,7 +89,7 @@ class Applicant extends Model
             return null;
         }
 
-        return $this->national_id_type === 'ssn' ? '***-**-'.$this->national_id_last4 : '••••'.$this->national_id_last4;
+        return $this->national_id_type === 'ssn' || $this->isSsn() ? '***-**-'.$this->national_id_last4 : '••••'.$this->national_id_last4;
     }
 
     public function auditCompanyId(): ?int
