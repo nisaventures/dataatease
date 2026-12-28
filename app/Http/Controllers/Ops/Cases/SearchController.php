@@ -17,7 +17,7 @@ use Illuminate\View\View;
 use RuntimeException;
 
 /**
- * One search of a case: findings with Save & Complete / Save & Keep Ongoing
+ * One search of a case: findings with Save & Complete / Save & Keep Going
  * (OP-10/11), edit and delete (OP-12), reopen (OP-13), verification attempts
  * (OP-15), third-party fee (OP-18), assignment and the manual PDF upload (RP-03).
  */

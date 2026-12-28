@@ -134,7 +134,7 @@ class CaseProcessingTest extends TestCase
         $this->get("/ops/cases/{$order->uuid}")->assertOk()->assertSee('OIG Exclusion List');
         $this->get("/ops/cases/{$order->uuid}/searches/{$oig->id}")->assertOk()->assertSee('Save &amp; Complete', false);
 
-        // Save & Complete needs the required fields; Save & Keep Ongoing does not.
+        // Save & Complete needs the required fields; Save & Keep Going does not.
         $this->post("/ops/cases/{$order->uuid}/searches/{$oig->id}/results", ['save' => 'complete', 'fields' => []])->assertSessionHasErrors('record_found');
         $this->post("/ops/cases/{$order->uuid}/searches/{$oig->id}/results", ['save' => 'ongoing', 'fields' => ['details' => 'Checked LEIE']])->assertSessionHasNoErrors();
         $this->assertSame('ongoing', $oig->fresh()->status);

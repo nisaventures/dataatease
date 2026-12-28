@@ -389,6 +389,8 @@ button.nav-link { border: 0; background: transparent; font-family: inherit; curs
 .btn-primary:hover { color: #fff; background: var(--grad); opacity: .9; transform: translateY(-1px); box-shadow: 0 6px 32px var(--grad-glow); }
 .btn-danger { color: #fff; background: #D92D3A; border-color: transparent; }
 .btn-danger:hover { color: #fff; background: #C2242F; border-color: transparent; }
+.btn-ongoing { color: var(--warning); background: var(--warning-soft); border-color: rgba(245, 182, 66, .45); font-weight: 600; }
+.btn-ongoing:hover { color: var(--warning); background: var(--warning-soft); border-color: rgba(245, 182, 66, .75); }
 .btn-ghost { background: transparent; border-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .btn-ghost:hover { background: var(--glass); border-color: transparent; }
 .btn-sm { min-height: 32px; padding: 0 12px; font-size: 13px; border-radius: 8px; }

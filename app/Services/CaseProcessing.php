@@ -23,7 +23,7 @@ use RuntimeException;
  *  - only Data At Ease staff move REQUESTED → ONGOING (searches follow);
  *  - "Save & Complete" finalises findings; when every finding a search needs is
  *    final, the search is COMPLETED; when every search is completed, so is the case;
- *  - "Save & Keep Ongoing", editing or deleting findings of a completed search
+ *  - "Save & Keep Going", editing or deleting findings of a completed search
  *    returns it to ONGOING, and the case follows;
  *  - reopening a search or the case is recorded with a reason; reopening the
  *    case reopens the package only and leaves completed searches completed.

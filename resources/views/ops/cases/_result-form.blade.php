@@ -95,7 +95,7 @@
     </fieldset>
     @if ($canSave && $order->status !== 'invited')
         <div class="save-actions">
-            <button type="submit" name="save" value="ongoing" class="btn"><x-icon name="clock" /> Save &amp; Keep Ongoing</button>
+            <button type="submit" name="save" value="ongoing" class="btn btn-ongoing"><x-icon name="clock" /> Save &amp; Keep Going</button>
             <button type="submit" name="save" value="complete" class="btn btn-primary"><x-icon name="check-circle" /> Save &amp; Complete</button>
         </div>
     @endif
