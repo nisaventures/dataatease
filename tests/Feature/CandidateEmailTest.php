@@ -76,7 +76,7 @@ class CandidateEmailTest extends TestCase
 
     public function test_email_templates_page_replaces_verification_emails(): void
     {
-        $this->get('/ops/verification-templates')->assertOk()->assertSee('Email Templates')->assertDontSee('Verification Emails')->assertSee('Email to the Candidate');
+        $this->get('/ops/verification-templates')->assertOk()->assertSee('Candidate Templates')->assertSee('Reporting Templates')->assertDontSee('Verification Emails')->assertSee('Email to the Candidate');
         $this->get('/ops')->assertSee('Searches')->assertDontSee('Result Wording');
         $this->post('/ops/verification-templates', ['name' => 'status update', 'section' => 'candidate', 'subject' => 'Update', 'body' => 'Hello {first_name}', 'is_active' => 1])->assertSessionHas('status');
         $this->assertDatabaseHas('verification_templates', ['name' => 'Status Update', 'section' => 'candidate']);

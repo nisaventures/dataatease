@@ -1123,3 +1123,11 @@ a.hbar-name:hover { color: var(--accent); }
   .page-list > li > .w-full { flex: 1 1 100%; }
 }
 .nowrap-id { white-space: nowrap; }
+
+/* Findings: label with the Reporting Templates menu beside it. */
+.field-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.template-select { width: auto; max-width: 100%; }
+.form-qa .field > .field-head { grid-column: 1; grid-row: 1 / span 3; flex-direction: column; align-items: flex-start; padding-top: 10px; }
+@media (max-width: 720px) { .form-qa .field > .field-head { grid-row: auto; padding-top: 0; } }
+.filter-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.filter-select { width: auto; min-width: 240px; max-width: 100%; }

@@ -7,6 +7,7 @@ use App\Models\Bundle;
 use App\Models\ClientUser;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\ResultTemplate;
 use App\Models\StaffUser;
 use App\Services\Billing;
 use App\Services\CaseProcessing;
@@ -195,12 +196,26 @@ class InsightsTest extends TestCase
         $this->post('/portal/views', ['page' => 'portal-orders', 'name' => 'x'])->assertNotFound();
     }
 
-    public function test_result_wording_is_switched_off(): void
+    public function test_reporting_templates_are_managed_and_offered_in_the_findings(): void
     {
-        $this->get('/ops/result-templates')->assertNotFound();
         $order = $this->placeCase([18]);
-        $search = $order->searches()->first();
-        $this->get("/ops/cases/{$order->uuid}/searches/{$search->id}")->assertOk()->assertDontSee('Insert wording')->assertDontSee('Result Wording');
+        $search = $order->searches()->with('product')->first();
+
+        $this->get('/ops/reporting-templates')->assertOk()->assertSee('Candidate Templates')->assertSee('Reporting Templates')->assertSee('No Record Found');
+        $this->post('/ops/reporting-templates', ['title' => '', 'body' => ''])->assertSessionHasErrorsIn('newTemplate', ['title', 'body']);
+        $this->post('/ops/reporting-templates', ['title' => 'clear county record', 'product_id' => $search->product_id, 'body' => 'No criminal records were found in the county searched.', 'is_active' => '1'])->assertRedirect('/ops/reporting-templates');
+        $mine = ResultTemplate::where('title', 'Clear County Record')->firstOrFail();
+        $other = ResultTemplate::create(['title' => 'Other Search Only', 'body' => 'Not for this search.', 'product_id' => Product::where('id', '!=', $search->product_id)->value('id')]);
+
+        $page = $this->get("/ops/cases/{$order->uuid}/searches/{$search->id}")->assertOk()
+            ->assertSee('Insert a Template')->assertSee('Clear County Record')->assertSee('No Record Found')->assertDontSee('Other Search Only');
+        $page->assertSee('data-insert-template="', false);
+
+        $this->put("/ops/reporting-templates/{$mine->id}", ['title' => 'Clear County Record', 'body' => 'Changed.', 'is_active' => '0'])->assertRedirect();
+        $this->assertFalse($mine->fresh()->is_active);
+        $this->get("/ops/cases/{$order->uuid}/searches/{$search->id}")->assertDontSee('Clear County Record');
+        $this->delete("/ops/reporting-templates/{$other->id}")->assertRedirect();
+        $this->assertModelMissing($other);
     }
 
     public function test_client_dashboard_shows_orders_and_searches_with_period_filters_and_no_turnaround(): void

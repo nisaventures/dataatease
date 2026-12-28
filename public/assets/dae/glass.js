@@ -920,3 +920,21 @@ document.addEventListener('change', function (e) {
     if (dirty) { e.preventDefault(); e.returnValue = ''; }
   });
 }());
+
+/* Reporting Templates (round 20): picking a template adds its text to the findings box at the cursor. */
+document.addEventListener('change', function (e) {
+  var select = e.target.closest('[data-insert-template]');
+  if (!select || !select.value) { return; }
+  var box = document.getElementById(select.getAttribute('data-insert-template'));
+  if (box) {
+    var start = typeof box.selectionStart === 'number' ? box.selectionStart : box.value.length;
+    var end = typeof box.selectionEnd === 'number' ? box.selectionEnd : box.value.length;
+    var before = box.value.slice(0, start);
+    var text = (before && !/\s$/.test(before) ? '\n' : '') + select.value;
+    box.value = before + text + box.value.slice(end);
+    box.focus();
+    box.selectionStart = box.selectionEnd = start + text.length;
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  select.value = '';
+});

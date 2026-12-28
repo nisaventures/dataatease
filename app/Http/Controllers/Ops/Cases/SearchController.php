@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Ops\Cases;
 
 use App\Http\Controllers\Controller;
 use App\Models\Document;
+use App\Models\ResultTemplate;
 use App\Models\SearchAttempt;
 use App\Models\StaffUser;
 use App\Services\Billing;
@@ -42,6 +43,7 @@ class SearchController extends Controller
             'entries' => $entries,
             'results' => $item->results->keyBy(fn ($r) => $r->applicant_entry_id ?? 0),
             'editingEntry' => $request->query('entry'),
+            'reportingTemplates' => ResultTemplate::query()->for($item->product_id)->get(['id', 'title', 'body']),
             'staff' => StaffUser::where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'requiredSections' => $item->product->requirements->pluck('section_key')->all(),
             'entriesBySection' => $order->entries()->get()->groupBy('section_key'),

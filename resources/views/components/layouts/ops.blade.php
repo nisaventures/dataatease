@@ -14,7 +14,7 @@
         'Clients & catalog' => [
             ['Clients', 'building', 'ops.clients.index', null, 'clients.view'],
             ['Searches', 'box', 'ops.products.index', null, 'products.manage'],
-            ['Email Templates', 'mail', 'ops.verification-templates.index', null, 'products.manage'],
+            ['Templates', 'mail', 'ops.verification-templates.index', null, 'products.manage', ['ops.reporting-templates.*']],
             ['Applicant Forms', 'form', 'ops.forms.index', null, 'forms.manage', ['ops.consents.*']],
         ],
         'Finance & oversight' => [

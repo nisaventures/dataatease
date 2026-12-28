@@ -40,7 +40,7 @@
                         <li><a href="{{ route('ops.cases.show', [$order, 'tab' => 'email', 'template' => $t->id]) }}" @if ($emailTemplate?->id === $t->id) aria-current="true" @endif>
                             <strong>{{ $t->name }}</strong><span class="xsmall muted">{{ $uses[$t->section] ?? 'Any Email' }}</span></a></li>
                     @empty
-                        <li class="small muted">No templates yet. Add them under Email Templates.</li>
+                        <li class="small muted">No templates yet. Add them under Templates.</li>
                     @endforelse
                 </ul>
             </div>

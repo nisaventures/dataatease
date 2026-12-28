@@ -63,7 +63,19 @@
                         @break
                     @case('textarea')
                         <div class="field {{ $err ? 'has-error' : '' }}">
-                            <label class="label" for="{{ $id }}">{{ $field->label }}@if ($field->is_required)<span class="req" aria-hidden="true">*</span>@endif</label>
+                            @if (($reportingTemplates ?? collect())->isNotEmpty())
+                                {{-- Reporting Templates: picking one adds its text to this box at the cursor. --}}
+                                <div class="field-head">
+                                    <label class="label" for="{{ $id }}">{{ $field->label }}@if ($field->is_required)<span class="req" aria-hidden="true">*</span>@endif</label>
+                                    <label class="sr-only" for="{{ $id }}-template">Add a reporting template to {{ $field->label }}</label>
+                                    <select id="{{ $id }}-template" class="select select-sm template-select" data-insert-template="{{ $id }}">
+                                        <option value="">Insert a Template</option>
+                                        @foreach ($reportingTemplates as $rt)<option value="{{ $rt->body }}">{{ $rt->title }}</option>@endforeach
+                                    </select>
+                                </div>
+                            @else
+                                <label class="label" for="{{ $id }}">{{ $field->label }}@if ($field->is_required)<span class="req" aria-hidden="true">*</span>@endif</label>
+                            @endif
                             <textarea id="{{ $id }}" name="fields[{{ $field->key }}]" class="textarea" rows="4">{{ $v }}</textarea>
                             @if ($err)<span class="field-error">{{ $err }}</span>@endif
                         </div>

@@ -1,10 +1,11 @@
-<x-layouts.ops title="Email Templates">
+<x-layouts.ops title="Candidate Templates">
     <div class="page-header">
         <div>
-            <h1>Email Templates</h1>
-            <p>Ready-made emails, filled with the case's information when used. Every template in use is offered on a case's Email Candidate tab, where the text can be changed before sending. Verification templates are also offered on matching entries in the Applicant tab.</p>
+            <h1>Templates</h1>
+            <p>Candidate Templates are ready-made emails, filled with the case's information when used. Every template in use is offered on a case's Email Candidate tab, where the text can be changed before sending. Verification templates are also offered on matching entries in the Applicant tab.</p>
         </div>
     </div>
+    @include('ops.verification-templates._tabs')
 
     <details class="card details-card mb-2" id="new-template" @if ($errors->getBag('newTemplate')->any() || $templates->isEmpty()) open @endif>
         <summary><span><x-icon name="plus" class="icon" /> New Template</span><span class="small muted">Use placeholders such as {applicant_name}</span></summary>

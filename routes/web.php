@@ -168,6 +168,11 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
             Route::post('verification-templates', [Catalogue\VerificationTemplateController::class, 'store'])->name('verification-templates.store');
             Route::put('verification-templates/{template}', [Catalogue\VerificationTemplateController::class, 'update'])->whereNumber('template')->name('verification-templates.update');
             Route::delete('verification-templates/{template}', [Catalogue\VerificationTemplateController::class, 'destroy'])->whereNumber('template')->name('verification-templates.destroy');
+            // Reporting Templates: ready-made text inserted into the findings (Details, Comment) while entering results.
+            Route::get('reporting-templates', [Catalogue\ReportingTemplateController::class, 'index'])->name('reporting-templates.index');
+            Route::post('reporting-templates', [Catalogue\ReportingTemplateController::class, 'store'])->name('reporting-templates.store');
+            Route::put('reporting-templates/{template}', [Catalogue\ReportingTemplateController::class, 'update'])->whereNumber('template')->name('reporting-templates.update');
+            Route::delete('reporting-templates/{template}', [Catalogue\ReportingTemplateController::class, 'destroy'])->whereNumber('template')->name('reporting-templates.destroy');
         });
 
         // Data migration from the legacy system (Part 10)
