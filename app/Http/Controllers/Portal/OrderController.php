@@ -224,11 +224,11 @@ class OrderController extends Controller
 
         // Work on each search (always by Data At Ease).
         $names = OrderSearch::withTrashed()->where('order_id', $order->id)->with('product')->get()->mapWithKeys(fn ($s) => [$s->id => $s->product?->name]);
-        // Reopens and changed findings are always shown, with the reopen reason (the Reopen dialogs say so).
+        // Reopens are always shown, with the reopen reason (the Reopen dialogs say so).
+        // Edits to findings are internal work and never shown: the client sees the completed result.
         $searchTitles = ['completed' => 'Search completed', 'added' => 'Search added', 'removed' => 'Search removed', 'uploaded_pdf' => 'Search report file updated',
-            'reopened' => 'Search reopened', 'edited' => 'Findings updated'];
+            'reopened' => 'Search reopened'];
         SearchActivity::whereIn('order_search_id', $names->keys())->whereIn('action', array_keys($searchTitles))->orderBy('id')->get()
-            ->reject(fn ($a) => $a->action === 'edited' && ! OrderSearch::withTrashed()->whereKey($a->order_search_id)->value('completed_at')) // drafts before completion are internal
             ->each(fn ($a) => $add($a->created_at, $searchTitles[$a->action],
                 trim(implode(' · ', array_filter([$names[$a->order_search_id] ?? null, $a->action === 'reopened' ? rtrim(ucfirst((string) $a->note), '.') : null]))) ?: null, in_array($a->action, ['added', 'removed', 'reopened'], true) ? 'Data At Ease' : null,
                 $searchTitles[$a->action].'|'.($names[$a->order_search_id] ?? $a->order_search_id)));
