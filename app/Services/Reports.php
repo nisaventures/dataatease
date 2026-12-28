@@ -6,11 +6,13 @@ use App\Models\ApplicantEntry;
 use App\Models\Document;
 use App\Models\Order;
 use App\Models\OrderSearch;
+use App\Models\SearchResult;
 use App\Services\Application\SectionSchema;
 use App\Support\Audit;
 use App\Support\DateFormat;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -33,6 +35,21 @@ class Reports
     public function fullAvailable(Order $order): bool
     {
         return $order->status === 'completed';
+    }
+
+    /**
+     * Findings saved on a search that is not completed yet (Save & Keep Going, or a
+     * reopened search): shown to the client and in the progress report, marked as not final.
+     *
+     * @return Collection<int, SearchResult>
+     */
+    public function inProgressFindings(OrderSearch $search): Collection
+    {
+        if ($search->isCompleted()) {
+            return collect();
+        }
+
+        return $search->results->sortBy('id')->filter(fn ($r) => collect($r->data ?? [])->contains(fn ($v) => $v !== null && $v !== '' && $v !== []))->values();
     }
 
     /** A progress report can be downloaded while the order is being worked on. */

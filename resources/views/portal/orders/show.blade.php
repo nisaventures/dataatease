@@ -85,6 +85,21 @@
                                             </div>
                                         @endforeach
                                     </details>
+                                @elseif (($draft = $reports->inProgressFindings($search))->isNotEmpty())
+                                    <details class="mt-1"><summary class="small">View Findings <span class="muted">(In Progress)</span></summary>
+                                        <p class="alert alert-warning small mt-1"><x-icon name="clock" /><span><strong>In Progress, Not Final.</strong> Data At Ease is still working on this search. These findings may change and should not be used for a hiring decision until the search is completed.</span></p>
+                                        @foreach ($draft as $result)
+                                            <div class="finding-entry">
+                                            @if ($title = $reports->entryTitle($result->entry))<h4 class="finding-title">{{ $title }}</h4>@endif
+                                            <dl class="summary">
+                                                @foreach (($result->labels ?? []) as $key => $label)
+                                                    @continue(! array_key_exists($key, $result->data ?? []) || in_array($result->data[$key], [null, '', []], true))
+                                                    <dt>{{ $search->product->resultFields->firstWhere('key', $key)?->label ?? $label }}</dt><dd class="pre-wrap">{{ \App\Services\Reports::displayValue($result->data[$key]) }}</dd>
+                                                @endforeach
+                                            </dl>
+                                            </div>
+                                        @endforeach
+                                    </details>
                                 @endif
                             </div>
                             @if ($search->isCompleted() && auth('client')->user()?->can('reports.download'))

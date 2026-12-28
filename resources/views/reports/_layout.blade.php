@@ -41,6 +41,8 @@
     .pill-clear { background: #e5f6ec; color: #1d7a45; }
     .pill-flag { background: #fde8e8; color: #b42318; }
     .pill-neutral { background: #eef0f3; color: #444; }
+    .pill-draft { background: #fdf3e1; color: #8a5200; }
+    .notebox.draftbox { border-color: #f0d19a; background: #fffaf0; }
     .flagbox { border: 1px solid #f3b4b4; background: #fff5f5; padding: 8px 10px; margin: 10px 0; }
     .notebox { border: 1px solid #c9d3e0; background: #f5f7fa; padding: 8px 10px; margin: 10px 0; }
     .clearbox { border: 1px solid #b9e3c8; background: #f4fbf6; padding: 8px 10px; margin: 10px 0; }

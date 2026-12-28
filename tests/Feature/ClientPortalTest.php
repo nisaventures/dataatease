@@ -16,6 +16,7 @@ use App\Notifications\AccountInvitation;
 use App\Notifications\ApplicantFormInvitation;
 use App\Services\CaseProcessing;
 use App\Services\OrderPlacement;
+use App\Services\Reports;
 use App\Support\Features;
 use Database\Seeders\ConsentDocumentSeeder;
 use Database\Seeders\DefaultFormTemplateSeeder;
@@ -406,5 +407,29 @@ class ClientPortalTest extends TestCase
         foreach (['/portal', '/portal/orders', "/portal/orders/{$order->uuid}"] as $url) {
             $this->get($url)->assertOk()->assertDontSee('turnaround', false)->assertDontSee('business days', false)->assertDontSee('ETA', false);
         }
+    }
+
+    public function test_in_progress_findings_are_shown_to_the_client_and_in_the_progress_report_as_not_final(): void
+    {
+        $order = $this->requestedOrder([3, 5]);
+        $staff = StaffUser::factory()->create();
+        $processing = app(CaseProcessing::class);
+        $processing->moveToOngoing($order, $staff);
+        $oig = $order->searches()->whereHas('product', fn ($q) => $q->where('legacy_id', 5))->first();
+        $processing->saveResult($oig, null, ['record_found' => 'yes', 'details' => 'Draft note about a listing'], false, $staff);
+
+        $this->get("/portal/orders/{$order->uuid}")->assertOk()
+            ->assertSee('View Findings')->assertSee('(In Progress)')->assertSee('In Progress, Not Final.')->assertSee('Draft note about a listing');
+
+        $this->get("/portal/orders/{$order->uuid}/progress-report")->assertOk();
+        $html = view('reports.full', ['order' => $order->fresh(), 'searches' => $order->searches()->with(['product.resultFields', 'results.entry'])->get(),
+            'title' => 'Employment Screening Progress Report', 'progress' => true, 'rightsPages' => [], 'reports' => app(Reports::class)])->render();
+        $this->assertStringContainsString('In-Progress Search Details', $html);
+        $this->assertStringContainsString('In Progress, Not Final', $html);
+        $this->assertStringContainsString('Draft note about a listing', $html);
+
+        // Once completed the findings are final: no in-progress note.
+        $processing->saveResult($oig->fresh(), $oig->results()->first()?->entry, ['record_found' => 'yes', 'details' => 'Draft note about a listing'], true, $staff);
+        $this->get("/portal/orders/{$order->uuid}")->assertDontSee('In Progress, Not Final.');
     }
 }
