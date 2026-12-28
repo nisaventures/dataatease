@@ -191,7 +191,7 @@
             @csrf
             <div class="modal-header"><h3 id="reopen-search-title">Reopen {{ $search->product->name }}?</h3><button type="button" class="btn btn-ghost btn-icon" data-modal-close aria-label="Close"><x-icon name="x" /></button></div>
             <div class="modal-body">
-                <p class="small mt-0">The search returns to Ongoing{{ $order->status === 'completed' ? ', and so does the case' : '' }}. Its report is unavailable until it is completed again.</p>
+                <p class="small mt-0">The search returns to Ongoing{{ $order->status === 'completed' ? ', and so does the case' : '' }}. Its report is unavailable until it is completed again. The reason appears in the client’s order history.</p>
                 <x-field name="reason" label="Reason" type="textarea" rows="2" id="reopen-search-reason" required />
             </div>
             <div class="modal-footer"><button type="button" class="btn" data-modal-close>Cancel</button><button type="submit" class="btn btn-primary">Reopen Search</button></div>

@@ -237,10 +237,11 @@ class ClientPortalTest extends TestCase
         $page = $this->get("/portal/orders/{$order->uuid}")->assertOk();
         $page->assertDontSee('<h3>Consents</h3>', false)->assertDontSee('Secret Staffname')
             ->assertSee('Search completed')->assertSee('Search added')->assertSee('OFAC Sanctions List')->assertSee('Submitted to Data At Ease')
-            ->assertDontSee('Search reopened')->assertDontSee('Re-check the spelling'); // the client's reopen notice setting is off
+            ->assertSee('Search reopened')->assertSee('Re-check the spelling')->assertDontSee('Reopened: Re-check'); // shown whether or not the reopen email is on
 
-        $order->company->update(['settings' => ['notify_report_reopened' => true] + $order->company->settings]);
-        $this->get("/portal/orders/{$order->uuid}")->assertSee('Search reopened');
+        // Findings changed after completion show as an update.
+        $processing->saveResult($oig->fresh(), null, ['record_found' => 'yes', 'details' => 'Listed'], true, $staff);
+        $this->get("/portal/orders/{$order->uuid}")->assertSee('Findings updated')->assertDontSee('Secret Staffname');
 
         // Badge is the last item of each search row, after the PDF button.
         $processing->saveResult($oig->fresh(), null, ['record_found' => 'no'], true, $staff);

@@ -78,7 +78,7 @@
             @csrf
             <div class="modal-header"><h3 id="reopen-case-title">Reopen the Case?</h3><button type="button" class="btn btn-ghost btn-icon" data-modal-close aria-label="Close"><x-icon name="x" /></button></div>
             <div class="modal-body">
-                <p class="small mt-0">The case returns to Ongoing so you can add, remove or manage its searches. Completed searches stay completed; to rework one, reopen that search. The full report is unavailable until the case is completed again. The client is told only if their “report reopened” email is switched on.</p>
+                <p class="small mt-0">The case returns to Ongoing so you can add, remove or manage its searches. Completed searches stay completed; to rework one, reopen that search. The full report is unavailable until the case is completed again. The reason appears in the client’s order history; the client is emailed only if their Report Reopened email is switched on.</p>
                 <x-field name="reason" label="Reason" type="textarea" rows="2" id="reopen-case-reason" required />
             </div>
             <div class="modal-footer"><button type="button" class="btn" data-modal-close>Cancel</button><button type="submit" class="btn btn-primary">Reopen Case</button></div>

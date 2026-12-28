@@ -213,23 +213,24 @@ class OrderController extends Controller
             $detail = trim(implode(' · ', array_filter([$detail, $by ? 'by '.$by : null])));
             $events->push(['at' => $at, 'title' => $title, 'detail' => $detail !== '' ? $detail : null, 'key' => $key ?? $title]);
         };
-        $showReopen = (bool) ($order->company->settings['notify_report_reopened'] ?? false);
-
         // Status changes.
         $statusTitles = ['invited' => 'Order placed', 'requested' => 'Submitted to Data At Ease', 'ongoing' => 'Ongoing', 'completed' => 'Completed', 'cancelled' => 'Canceled'];
         foreach ($order->statusHistory->sortBy('id') as $h) {
             $reopening = $h->from === 'completed';
-            $add($h->created_at, $reopening && $showReopen ? 'Reopened' : ($statusTitles[$h->to] ?? ucfirst($h->to)),
-                $h->to === 'invited' || ($reopening && ! $showReopen) ? null : $h->reason);
+            $add($h->created_at, $reopening ? 'Reopened' : ($statusTitles[$h->to] ?? ucfirst($h->to)),
+                // A reopened search reopens the order too ("Reopened: reason"): the search line already gives the reason.
+                $h->to === 'invited' || ($reopening && str_starts_with((string) $h->reason, 'Reopened: ')) ? null : $h->reason, $reopening ? 'Data At Ease' : null);
         }
 
         // Work on each search (always by Data At Ease).
         $names = OrderSearch::withTrashed()->where('order_id', $order->id)->with('product')->get()->mapWithKeys(fn ($s) => [$s->id => $s->product?->name]);
-        $searchTitles = ['completed' => 'Search completed', 'added' => 'Search added', 'removed' => 'Search removed', 'uploaded_pdf' => 'Search report file updated']
-            + ($showReopen ? ['reopened' => 'Search reopened', 'edited' => 'Findings updated'] : []);
+        // Reopens and changed findings are always shown, with the reopen reason (the Reopen dialogs say so).
+        $searchTitles = ['completed' => 'Search completed', 'added' => 'Search added', 'removed' => 'Search removed', 'uploaded_pdf' => 'Search report file updated',
+            'reopened' => 'Search reopened', 'edited' => 'Findings updated'];
         SearchActivity::whereIn('order_search_id', $names->keys())->whereIn('action', array_keys($searchTitles))->orderBy('id')->get()
             ->reject(fn ($a) => $a->action === 'edited' && ! OrderSearch::withTrashed()->whereKey($a->order_search_id)->value('completed_at')) // drafts before completion are internal
-            ->each(fn ($a) => $add($a->created_at, $searchTitles[$a->action], $names[$a->order_search_id] ?? null, in_array($a->action, ['added', 'removed', 'reopened'], true) ? 'Data At Ease' : null,
+            ->each(fn ($a) => $add($a->created_at, $searchTitles[$a->action],
+                trim(implode(' · ', array_filter([$names[$a->order_search_id] ?? null, $a->action === 'reopened' ? rtrim(ucfirst((string) $a->note), '.') : null]))) ?: null, in_array($a->action, ['added', 'removed', 'reopened'], true) ? 'Data At Ease' : null,
                 $searchTitles[$a->action].'|'.($names[$a->order_search_id] ?? $a->order_search_id)));
 
         // Everything else recorded against the order.
