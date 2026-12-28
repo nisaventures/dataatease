@@ -85,3 +85,14 @@ Every Operations Console menu item has its own permission (`config/roles.php`, g
 Per person (Staff > a person > What This Person Can Do): with a role, the role's permissions are fixed and extra ones can be ticked (stored as direct permissions, `model_has_permissions`); with **Custom Access** (role value `custom`) the person has no role and exactly the ticked permissions. Changes are audited as `role_changed` and `permissions_changed`. `StaffUser::accessLabel()` shows "Operations + 2 extra" or "Custom Access".
 
 Client setting `order_notes_required` (New Client and Client Settings > Account): "Notes for Data At Ease" on New Order is optional or required.
+
+## Team Chat (round 22)
+
+Operations Console > Team Chat (`ops/chat`, permission `chat.use`, given to every staff role): one-to-one and group conversations between staff. Tables `chat_conversations`, `chat_participants` (who is in it, `last_read_message_id`, `left_at`), `chat_messages` (soft-deleted when its author deletes it) and `chat_message_orders`.
+
+- **Privacy:** every query goes through `ChatConversation::for($staff)`; only current members can open, poll, send to or search a conversation (no Owner override). Message text is not copied into the audit history; starting chats, groups, members joining or leaving and deleted messages are audited (`chat_*` events).
+- **Mentions:** typing `@` and two letters of an Order ID or applicant name offers cases (`ops.chat.mentions`, needs `cases.view`); `@DAE-A-3` in a sent message is linked to the case (`chat_message_orders`) and shown as a link.
+- **Search:** the box finds text in your conversations, and messages that mention a case by its Order ID or applicant name (`TeamChat::search`).
+- **Live:** no websockets (cPanel): the open conversation asks for new messages every 5 seconds (`ops.chat.poll`), the sidebar badge every 30 seconds (`ops.chat.unread`). Enter sends without reloading; everything also works as plain forms.
+
+Client Portal > Team is view only (round 22): Data At Ease creates and changes client users under Clients > Users.

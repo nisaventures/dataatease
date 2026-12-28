@@ -1052,3 +1052,147 @@ document.addEventListener('change', function (e) {
     });
   });
 }());
+
+/*
+ * Team Chat (round 22).
+ *  - The sidebar badge refreshes every 30 seconds on every page.
+ *  - In a conversation: Enter sends (Shift+Enter: new line) without reloading the page,
+ *    new messages appear every 5 seconds, and typing "@" and an Order ID or a name
+ *    offers cases to link ("@DAE-A-3").
+ */
+(function () {
+  var badge = document.querySelector('[data-chat-badge]');
+  if (badge && window.fetch) {
+    var refreshBadge = function () {
+      if (document.hidden) { return; }
+      fetch(badge.getAttribute('data-url'), { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+          if (!d) { return; }
+          badge.textContent = d.unread ? String(d.unread) : '';
+          badge.hidden = !d.unread;
+          badge.setAttribute('aria-label', d.unread + ' unread');
+        }).catch(function () {});
+    };
+    setInterval(refreshBadge, 30000);
+  }
+
+  var list = document.querySelector('[data-chat-messages]');
+  var form = document.querySelector('[data-chat-form]');
+  if (!list || !form || !window.fetch) { return; }
+  var input = form.querySelector('[data-chat-input]');
+  var suggest = form.querySelector('[data-chat-suggest]');
+  var lastId = +list.getAttribute('data-last-id') || 0;
+  var token = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
+
+  function nearBottom() { return list.scrollHeight - list.scrollTop - list.clientHeight < 120; }
+  function toBottom() { list.scrollTop = list.scrollHeight; }
+  function append(html, id, force) {
+    if (!html) { return; }
+    var stick = force || nearBottom();
+    var empty = list.querySelector('[data-chat-empty]');
+    if (empty) { empty.remove(); }
+    var box = document.createElement('div');
+    box.innerHTML = html;
+    var added = null;
+    Array.prototype.slice.call(box.children).forEach(function (el) {
+      if (!document.getElementById(el.id)) { list.appendChild(el); added = el; }
+    });
+    // Keep the conversation list in step: latest message under this conversation's name.
+    var snippet = added && document.querySelector('[data-chat-snippet="' + list.getAttribute('data-uuid') + '"]');
+    if (snippet) {
+      var who = added.getAttribute('data-author'), text = (added.querySelector('.chat-text') || {}).textContent || '';
+      var prefix = who === 'You' ? 'You: ' : (snippet.getAttribute('data-group') === '1' ? who + ': ' : '');
+      snippet.textContent = prefix + text.trim().replace(/\s+/g, ' ').slice(0, 70);
+    }
+    if (id) { lastId = Math.max(lastId, id); }
+    if (stick) { toBottom(); }
+  }
+
+  // Open at the newest message, or at the message in the address (#message-12).
+  var target = location.hash && document.getElementById(location.hash.slice(1));
+  if (target) { target.classList.add('is-target'); target.scrollIntoView({ block: 'center' }); } else { toBottom(); }
+
+  function poll() {
+    if (document.hidden) { return; }
+    fetch(list.getAttribute('data-poll') + '?after=' + lastId, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { if (d) { append(d.html, d.last_id, false); } })
+      .catch(function () {});
+  }
+  setInterval(poll, 5000);
+
+  var sending = false;
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (sending || !input.value.trim()) { return; }
+    sending = true;
+    var data = new FormData(form);
+    fetch(form.action, { method: 'POST', body: data, credentials: 'same-origin', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': token } })
+      .then(function (r) { if (!r.ok) { throw new Error('send'); } return r.json(); })
+      .then(function (d) { input.value = ''; append(d.html, d.last_id, true); })
+      .catch(function () { form.submit(); }) // fall back to a normal post
+      .then(function () { sending = false; input.focus(); });
+  });
+
+  // Mentions: "@" then at least two characters of an Order ID or a name.
+  var options = [], active = -1, timer = null;
+  function mentionQuery() {
+    var before = input.value.slice(0, input.selectionStart);
+    var m = before.match(/(^|\s)@([^\s@]{2,40}(?: [^\s@]{1,40})?)$/);
+    return m ? m[2] : null;
+  }
+  function closeSuggest() { suggest.hidden = true; suggest.innerHTML = ''; options = []; active = -1; input.setAttribute('aria-expanded', 'false'); }
+  function choose(i) {
+    var o = options[i];
+    if (!o) { return; }
+    var pos = input.selectionStart, before = input.value.slice(0, pos), after = input.value.slice(pos);
+    var start = before.lastIndexOf('@');
+    var text = '@' + o.reference + (o.name ? ' (' + o.name + ')' : '') + ' ';
+    input.value = before.slice(0, start) + text + after;
+    var caret = start + text.length;
+    input.setSelectionRange(caret, caret);
+    closeSuggest();
+    input.focus();
+  }
+  function highlight(i) {
+    active = i;
+    Array.prototype.forEach.call(suggest.children, function (li, k) { li.setAttribute('aria-selected', k === i ? 'true' : 'false'); });
+  }
+  input.addEventListener('input', function () {
+    var q = mentionQuery();
+    clearTimeout(timer);
+    if (!q) { closeSuggest(); return; }
+    timer = setTimeout(function () {
+      fetch(input.getAttribute('data-mentions') + '?q=' + encodeURIComponent(q), { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+        .then(function (r) { return r.ok ? r.json() : []; })
+        .then(function (rows) {
+          options = rows || [];
+          suggest.innerHTML = '';
+          options.forEach(function (o, i) {
+            var li = document.createElement('li');
+            li.setAttribute('role', 'option');
+            li.id = 'chat-suggest-' + i;
+            var ref = document.createElement('strong'); ref.textContent = o.reference;
+            var name = document.createElement('span'); name.textContent = o.name || '';
+            li.appendChild(ref); li.appendChild(name);
+            li.addEventListener('mousedown', function (ev) { ev.preventDefault(); choose(i); });
+            suggest.appendChild(li);
+          });
+          suggest.hidden = options.length === 0;
+          input.setAttribute('aria-expanded', options.length ? 'true' : 'false');
+          highlight(options.length ? 0 : -1);
+        }).catch(closeSuggest);
+    }, 200);
+  });
+  input.addEventListener('keydown', function (e) {
+    if (!suggest.hidden && options.length) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); highlight((active + 1) % options.length); return; }
+      if (e.key === 'ArrowUp') { e.preventDefault(); highlight((active - 1 + options.length) % options.length); return; }
+      if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); choose(active < 0 ? 0 : active); return; }
+      if (e.key === 'Escape') { closeSuggest(); return; }
+    }
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit', { cancelable: true })); }
+  });
+  input.addEventListener('blur', function () { setTimeout(closeSuggest, 150); });
+}());

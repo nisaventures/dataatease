@@ -132,21 +132,14 @@ class PackagesTest extends TestCase
             ->assertSee('Packages')->assertSee('Created by the client ('.$this->admin->name.')')->assertSee('Set up by Data At Ease');
     }
 
-    public function test_team_members_can_be_deactivated_reactivated_and_deleted(): void
+    public function test_team_page_has_role_descriptions_and_no_actions(): void
     {
         $this->actingAs($this->admin, 'client');
         $manager = ClientUser::factory()->create(['company_id' => $this->admin->company_id, 'is_active' => true]);
         $manager->assignRole('Client Manager');
 
-        $this->get('/portal/team')->assertOk()->assertSee('Deactivate')->assertSee('Delete')
-            ->assertSee('Complete access is provided, encompassing both team management and the company profile.', false);
-        $this->put("/portal/team/{$manager->id}/access")->assertRedirect();
-        $this->assertFalse($manager->fresh()->is_active);
-        $this->put("/portal/team/{$manager->id}/access")->assertRedirect();
-        $this->assertTrue($manager->fresh()->is_active);
-        $this->delete("/portal/team/{$manager->id}")->assertRedirect();
-        $this->assertSoftDeleted($manager);
-        $this->delete("/portal/team/{$this->admin->id}")->assertForbidden();
+        $this->get('/portal/team')->assertOk()->assertDontSee('Deactivate')->assertDontSee('Delete')
+            ->assertSee('Complete access, including this team list, the company profile and packages.', false);
         $this->get('/portal/packages')->assertOk()->assertSee('custom-built collection')->assertDontSee('luster');
     }
 

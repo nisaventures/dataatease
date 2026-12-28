@@ -7,6 +7,7 @@
     $nav = [
         'Overview' => [
             ['Dashboard', 'dashboard', 'ops.dashboard', null],
+            ['Team Chat', 'chat', 'ops.chat.index', null, 'chat.use'],
         ],
         'Screening' => [
             ['Work Queues', 'inbox', 'ops.cases.index', null, 'cases.view'],
@@ -48,6 +49,7 @@
         <x-brand :href="route('ops.dashboard')" sub="Operations Console" class="sidebar-brand" />
         <nav class="nav">
             @foreach ($nav as $section => $items)
+                @continue(collect($items)->every(fn ($i) => (($i[4] ?? null) && ! $staff->can($i[4])) || (isset($i[6]) && $staff->can($i[6]))))
                 <div class="nav-section">{{ $section }}</div>
                 @foreach ($items as $item)
                     @php [$label, $icon, $route, $soon] = $item; $permission = $item[4] ?? null; @endphp
@@ -62,6 +64,10 @@
                         @endphp
                         <a href="{{ route($route) }}" class="nav-link" @if ($active) aria-current="page" @endif title="{{ $label }}" @isset($hotkeys[$route]) data-hotkey="g {{ $hotkeys[$route] }}" aria-keyshortcuts="G {{ strtoupper($hotkeys[$route]) }}" @endisset>
                             <x-icon :name="$icon" /><span class="nav-label">{{ $label }}</span>
+                            @if ($route === 'ops.chat.index')
+                                @php $chatUnread = app(\App\Services\TeamChat::class)->unreadTotal($staff); @endphp
+                                <span class="nav-count" data-chat-badge data-url="{{ route('ops.chat.unread') }}" @if (! $chatUnread) hidden @endif aria-label="{{ $chatUnread }} unread">{{ $chatUnread ?: '' }}</span>
+                            @endif
                         </a>
                     @else
                         <span class="nav-link is-disabled" title="{{ $label }} (arrives in {{ $soon }})" aria-disabled="true">

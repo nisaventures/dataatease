@@ -13,7 +13,6 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\StaffUser;
 use App\Models\SystemSetting;
-use App\Notifications\AccountInvitation;
 use App\Notifications\ApplicantFormInvitation;
 use App\Services\CaseProcessing;
 use App\Services\OrderPlacement;
@@ -63,28 +62,29 @@ class ClientPortalTest extends TestCase
 
     // ------------------------------------------------------------------ team (CP-12)
 
-    public function test_administrator_manages_the_team_within_the_user_limit(): void
+    public function test_team_page_only_lists_the_team(): void
     {
         $this->admin->company->update(['max_users' => 2]);
+        $other = ClientUser::factory()->for($this->admin->company)->create(['name' => 'Morgan Lee']);
+        $other->assignRole('Client Manager');
 
-        $this->get('/portal/team')->assertOk()->assertSee($this->admin->email);
-        $this->post('/portal/team', ['name' => 'Morgan', 'email' => 'morgan@client.test', 'role' => 'Client Manager'])->assertRedirect();
-        $morgan = ClientUser::where('email', 'morgan@client.test')->firstOrFail();
-        $this->assertSame($this->admin->company_id, $morgan->company_id);
-        Notification::assertSentTo($morgan, AccountInvitation::class);
+        $this->get('/portal/team')->assertOk()->assertSee($this->admin->email)->assertSee('Morgan Lee')->assertSee('2 of 2 active users')
+            ->assertSee('Data At Ease sets up your team')
+            ->assertDontSee('Send Invitation')->assertDontSee('Deactivate')->assertDontSee('Edit Role')->assertDontSee('Delete');
 
-        $this->post('/portal/team', ['name' => 'Third', 'email' => 'third@client.test', 'role' => 'Client Manager'])->assertSessionHasErrors('email');
-
-        $this->put("/portal/team/{$morgan->id}", ['role' => 'Client Manager', 'is_active' => 0])->assertRedirect();
-        $this->assertFalse($morgan->fresh()->is_active);
-        $this->put("/portal/team/{$this->admin->id}", ['role' => 'Client Manager', 'is_active' => 1])->assertSessionHas('warning');
-        $this->assertTrue($this->admin->fresh()->hasRole('Client Administrator'));
+        // Changes are made by Data At Ease only: the old actions are gone.
+        $this->post('/portal/team', ['name' => 'Third', 'email' => 'third@client.test', 'role' => 'Client Manager'])->assertStatus(405);
+        $this->put("/portal/team/{$other->id}", ['role' => 'Client Manager', 'is_active' => 0])->assertNotFound();
+        $this->put("/portal/team/{$other->id}/access")->assertNotFound();
+        $this->delete("/portal/team/{$other->id}")->assertNotFound();
+        $this->assertTrue($other->fresh()->is_active);
+        $this->assertDatabaseMissing('client_users', ['email' => 'third@client.test']);
     }
 
     public function test_team_is_isolated_and_limited_to_administrators(): void
     {
-        $outsider = ClientUser::factory()->create();
-        $this->put("/portal/team/{$outsider->id}", ['role' => 'Client Manager', 'is_active' => 0])->assertNotFound();
+        $outsider = ClientUser::factory()->create(['name' => 'Other Company Person']);
+        $this->get('/portal/team')->assertOk()->assertDontSee('Other Company Person');
 
         $manager = ClientUser::factory()->for($this->admin->company)->create();
         $manager->assignRole('Client Manager');

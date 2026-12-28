@@ -26,9 +26,9 @@ return [
         'billing.view' => 'View billing', 'billing.manage' => 'Manage invoices', 'pricing.manage' => 'Change prices and fees',
         'audit.view' => 'View audit history and Activity Explorer', 'insights.view' => 'View management insights', 'staff.manage' => 'Manage staff and roles', 'settings.manage' => 'System settings, email setup and holidays',
         'templates.manage' => 'Manage candidate and reporting templates', 'staff-quality.view' => 'View staff quality', 'time-off.review' => 'Approve or reject time off',
-        'emails.manage' => 'Edit system emails', 'migration.manage' => 'Run the data migration', 'design-system.view' => 'View the design system',
+        'chat.use' => 'Use Team Chat', 'emails.manage' => 'Edit system emails', 'migration.manage' => 'Run the data migration', 'design-system.view' => 'View the design system',
         'orders.view' => 'View orders', 'orders.create' => 'Place orders', 'orders.edit-requested' => 'Edit orders while Requested',
-        'reports.download' => 'Download reports', 'invoices.view' => 'View invoices', 'packages.manage' => 'Manage packages', 'users.manage' => 'Manage team members', 'company.edit' => 'Edit company details',
+        'reports.download' => 'Download reports', 'invoices.view' => 'View invoices', 'packages.manage' => 'Manage packages', 'users.manage' => 'View the team list', 'company.edit' => 'Edit company details',
     ],
 
     'staff' => [
@@ -42,10 +42,12 @@ return [
             'audit.view', 'insights.view', 'staff.manage', 'settings.manage',
             // Round 21: one permission per menu item that shared one before.
             'templates.manage', 'staff-quality.view', 'time-off.review', 'emails.manage', 'migration.manage', 'design-system.view',
+            'chat.use', // round 22
         ],
 
         /* The permission table on Staff & Roles and on each staff member, in sidebar order. */
         'groups' => [
+            'Team' => ['chat.use'],
             'Screening' => ['cases.view', 'cases.manage', 'cases.reopen', 'results.enter', 'results.edit', 'results.delete', 'applicants.edit', 'reports.upload'],
             'Clients & Catalog' => ['clients.view', 'clients.manage', 'clients.impersonate-view', 'clients.sign-in-as', 'products.manage', 'templates.manage', 'forms.manage'],
             'Finance & Oversight' => ['billing.view', 'billing.manage', 'pricing.manage', 'insights.view', 'staff-quality.view', 'time-off.review', 'audit.view'],
@@ -57,17 +59,17 @@ return [
             'Owner' => ['*'],
 
             'Operations' => [
-                'cases.view', 'cases.manage', 'cases.reopen',
+                'chat.use', 'cases.view', 'cases.manage', 'cases.reopen',
                 'results.enter', 'results.edit', 'results.delete',
                 'applicants.edit', 'reports.upload', 'clients.view', 'audit.view',
             ],
 
             'Billing' => [
-                'cases.view', 'clients.view', 'billing.view', 'billing.manage', 'pricing.manage',
+                'chat.use', 'cases.view', 'clients.view', 'billing.view', 'billing.manage', 'pricing.manage',
             ],
 
             'Read-only' => [
-                'cases.view', 'clients.view', 'billing.view', 'audit.view',
+                'chat.use', 'cases.view', 'clients.view', 'billing.view', 'audit.view',
             ],
         ],
     ],

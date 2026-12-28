@@ -9,6 +9,8 @@ use App\Models\ApplicantInvitation;
 use App\Models\AuditLog;
 use App\Models\Bundle;
 use App\Models\CaseNote;
+use App\Models\ChatConversation;
+use App\Models\ChatMessage;
 use App\Models\ClientPrice;
 use App\Models\ClientUser;
 use App\Models\Company;
@@ -100,6 +102,8 @@ class AppServiceProvider extends ServiceProvider
             'document' => Document::class,
             'system_setting' => SystemSetting::class,
             'order_message' => OrderMessage::class,
+            'chat_conversation' => ChatConversation::class,
+            'chat_message' => ChatMessage::class,
             'invoice' => Invoice::class,
             'invoice_line' => InvoiceLine::class,
             'payment' => Payment::class,

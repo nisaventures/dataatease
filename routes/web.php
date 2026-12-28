@@ -145,6 +145,20 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
             });
         });
 
+        // Team Chat (round 22): private messages between staff, one to one or in groups.
+        Route::prefix('chat')->name('chat.')->middleware('permission:chat.use,staff')->group(function () {
+            Route::get('/', [Ops\Chat\ChatController::class, 'index'])->name('index');
+            Route::post('/', [Ops\Chat\ChatController::class, 'store'])->middleware('throttle:30,1')->name('store');
+            Route::get('unread', [Ops\Chat\ChatController::class, 'unread'])->name('unread');
+            Route::get('mentions', [Ops\Chat\ChatController::class, 'mentions'])->name('mentions');
+            Route::get('{conversation}', [Ops\Chat\ChatController::class, 'show'])->whereUuid('conversation')->name('show');
+            Route::post('{conversation}/messages', [Ops\Chat\ChatController::class, 'send'])->whereUuid('conversation')->middleware('throttle:60,1')->name('send');
+            Route::get('{conversation}/poll', [Ops\Chat\ChatController::class, 'poll'])->whereUuid('conversation')->name('poll');
+            Route::delete('{conversation}/messages/{message}', [Ops\Chat\ChatController::class, 'destroy'])->whereUuid('conversation')->whereNumber('message')->name('message.destroy');
+            Route::put('{conversation}/members', [Ops\Chat\ChatController::class, 'members'])->whereUuid('conversation')->name('members');
+            Route::post('{conversation}/leave', [Ops\Chat\ChatController::class, 'leave'])->whereUuid('conversation')->name('leave');
+        });
+
         // Time off: every staff member requests; reviewers (staff.manage) approve or reject.
         Route::get('time-off', [Ops\Insights\TimeOffController::class, 'index'])->name('time-off.index');
         Route::post('time-off', [Ops\Insights\TimeOffController::class, 'store'])->middleware('throttle:20,1')->name('time-off.store');
@@ -316,12 +330,8 @@ Route::prefix('portal')->name('portal.')->group(function () use ($authRoutes) {
 
         // Team and company profile (Part 4)
         Route::middleware('permission:users.manage,client')->group(function () {
+            // View only: Data At Ease manages client users in the Operations Console.
             Route::get('team', [Portal\TeamController::class, 'index'])->name('team.index');
-            Route::post('team', [Portal\TeamController::class, 'store'])->name('team.store');
-            Route::put('team/{member}', [Portal\TeamController::class, 'update'])->whereNumber('member')->name('team.update');
-            Route::post('team/{member}/resend', [Portal\TeamController::class, 'resend'])->whereNumber('member')->name('team.resend');
-            Route::put('team/{member}/access', [Portal\TeamController::class, 'access'])->whereNumber('member')->name('team.access');
-            Route::delete('team/{member}', [Portal\TeamController::class, 'destroy'])->whereNumber('member')->name('team.destroy');
         });
         Route::middleware('permission:company.edit,client')->group(function () {
             Route::get('company', [Portal\CompanyController::class, 'edit'])->name('company.edit');
