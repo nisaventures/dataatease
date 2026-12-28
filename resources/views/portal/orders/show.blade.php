@@ -197,7 +197,7 @@
             <section class="card">
                 <div class="card-header"><h3>Documents</h3></div>
                 <div class="card-body small">
-                    @forelse ($order->documents->whereNotIn('category', ['report_version']) as $doc)
+                    @forelse ($order->documents->whereNotIn('category', \App\Models\Document::HIDDEN_FROM_CLIENTS) as $doc)
                         <p class="mt-0"><a href="{{ route('portal.orders.document', [$order, $doc->uuid]) }}"><x-icon name="download" class="icon" /> {{ $doc->original_name }}</a><br><span class="muted">{{ $doc->categoryLabel() }} · {{ $doc->readableSize() }}</span></p>
                     @empty
                         <p class="muted mb-0">None.</p>

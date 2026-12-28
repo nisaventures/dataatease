@@ -13,6 +13,7 @@ use App\Notifications\PlatformNotification;
 use App\Services\CaseProcessing;
 use App\Services\OrderPlacement;
 use App\Services\Reports;
+use App\Support\ReportHtml;
 use Database\Seeders\ConsentDocumentSeeder;
 use Database\Seeders\DefaultFormTemplateSeeder;
 use Database\Seeders\ProductCatalogSeeder;
@@ -174,39 +175,76 @@ class CandidateEmailTest extends TestCase
         $this->get("/portal/orders/{$order->uuid}/progress-report")->assertNotFound();
     }
 
-    public function test_staff_correct_a_completed_report_and_the_earlier_version_is_kept(): void
+    public function test_staff_edit_any_text_of_a_completed_report_and_the_earlier_version_is_kept(): void
     {
         Storage::fake('local');
         $order = $this->placeCase([18]);
         $search = $order->searches()->with('product')->first();
-        app(CaseProcessing::class)->saveResult($search, null, ['record_found' => 'no'], true, auth('staff')->user());
+        app(CaseProcessing::class)->saveResult($search, null, ['record_found' => 'yes', 'details' => 'One record'], true, auth('staff')->user());
         $order->refresh();
         $this->assertSame('completed', $order->status);
-        $result = $search->results()->first();
-        $fields = $result->data;
 
         $this->get("/ops/cases/{$order->uuid}")->assertSee('Edit Report');
-        $this->get("/ops/cases/{$order->uuid}/report/edit")->assertOk()->assertSee('What Was Corrected');
+        $this->get("/ops/cases/{$order->uuid}/report/edit")->assertOk()->assertSee('Click any text in the report')->assertSee('data-report-frame', false);
+        $page = $this->get("/ops/cases/{$order->uuid}/report/edit/page")->assertOk()
+            ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
+            ->assertSee('data-region="body"', false)
+            ->assertSee('follow the adverse action process if you intend to act on this information');
+        // The framed report may use its own styles but can never run a script.
+        $this->assertStringStartsWith("default-src 'none'", (string) $page->headers->get('Content-Security-Policy'));
+        $this->assertStringNotContainsString('script-src', (string) $page->headers->get('Content-Security-Policy'));
 
-        $this->put("/ops/cases/{$order->uuid}/report/edit", ['applicant' => ['first_name' => 'Samar', 'last_name' => 'Desai'], 'results' => [$result->id => $fields]])->assertSessionHasErrors('reason');
-        $this->put("/ops/cases/{$order->uuid}/report/edit", [
-            'applicant' => ['first_name' => 'Samar', 'middle_name' => '', 'last_name' => 'Desaai', 'date_of_birth' => ''],
-            'results' => [$result->id => ['record_found' => 'yes'] + $fields],
-            'reason' => 'Typo in the last name',
-        ])->assertRedirect()->assertSessionHasNoErrors();
+        $regions = [
+            'sub' => 'Employment Screening Services',
+            'doc' => '<strong>Employment Screening Report</strong>Order ID '.$order->reference,
+            'footer' => 'CONFIDENTIAL.',
+            'body' => '<h2>Report Summary</h2><div class="flagbox" onclick="alert(1)" style="color:red"><strong>1 search needs review.</strong> Please call us before you decide.</div><script>alert(1)</script><img src="x"><a href="https://evil.test">link text</a>',
+        ];
+        $this->put("/ops/cases/{$order->uuid}/report/edit", ['regions' => $regions, 'changed' => 1])->assertSessionHasErrors('reason');
+        $this->put("/ops/cases/{$order->uuid}/report/edit", ['regions' => $regions, 'changed' => 0, 'reason' => 'Nothing'])->assertSessionHas('status', 'Nothing was changed.');
+        $this->put("/ops/cases/{$order->uuid}/report/edit", ['regions' => $regions, 'changed' => 1, 'reason' => 'Changed the summary wording'])
+            ->assertRedirect()->assertSessionHasNoErrors();
 
         $order->refresh();
-        $this->assertSame('completed', $order->status, 'The report stays Completed.');
-        $this->assertSame('Desaai', $order->applicant->last_name);
-        $this->assertSame('yes', $result->fresh()->data['record_found']);
-        $this->assertTrue((bool) $search->fresh()->record_found);
-        $version = $order->documents()->where('category', 'report_version')->first();
-        $this->assertNotNull($version);
-        $this->assertStringStartsWith('%PDF', Storage::disk('local')->get($version->path));
-        $this->assertDatabaseHas('audit_logs', ['event' => 'report_corrected', 'reason' => 'Typo in the last name']);
+        $this->assertSame('completed', $order->status, 'The order stays Completed.');
+        $reports = app(Reports::class);
+        $source = $reports->editedSource($order);
+        $this->assertNotNull($source);
+        $this->assertStringContainsString('Please call us before you decide.', $source['body']);
+        $this->assertStringContainsString('class="flagbox"', $source['body']);
+        foreach (['script', 'onclick', 'style=', '<img', 'href', 'evil.test'] as $bad) {
+            $this->assertStringNotContainsString($bad, $source['body']);
+        }
+        $this->assertStringContainsString('link text', $source['body']);
 
+        $upload = $order->reportUploads()->first();
+        $this->assertStringStartsWith('%PDF', Storage::disk('local')->get($upload->path));
+        $version = $order->documents()->where('category', 'report_version')->first();
+        $this->assertStringStartsWith('%PDF', Storage::disk('local')->get($version->path));
+        $this->assertDatabaseHas('audit_logs', ['event' => 'report_edited', 'reason' => 'Changed the summary wording']);
+
+        // The editor now opens the edited text; it can start over from the case data.
+        $this->get("/ops/cases/{$order->uuid}/report/edit/page")->assertSee('Please call us before you decide.');
+        $this->get("/ops/cases/{$order->uuid}/report/edit/page?from_case=1")->assertDontSee('Please call us before you decide.');
+        $this->get("/ops/cases/{$order->uuid}?tab=documents")->assertSee('Edited PDF')->assertDontSee('Edited report text');
+
+        // A second edit keeps the first edited PDF as an earlier version.
+        $regions['body'] = '<p>Second version.</p>';
+        $this->put("/ops/cases/{$order->uuid}/report/edit", ['regions' => $regions, 'changed' => 1, 'reason' => 'Second edit'])->assertSessionHasNoErrors();
+        $this->assertSame(2, $order->documents()->where('category', 'report_version')->count());
+        $this->assertSame(1, $order->reportUploads()->count());
+
+        $source = $order->documents()->where('category', 'report_source')->first();
         $this->actingAs($this->client, 'client');
-        $this->get("/portal/orders/{$order->uuid}")->assertOk()->assertDontSee($version->original_name);
+        $this->get("/portal/orders/{$order->uuid}/report")->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->get("/portal/orders/{$order->uuid}")->assertOk()->assertDontSee($version->original_name)->assertDontSee($source->original_name);
         $this->get("/portal/orders/{$order->uuid}/documents/{$version->uuid}")->assertNotFound();
+        $this->get("/portal/orders/{$order->uuid}/documents/{$source->uuid}")->assertNotFound();
+    }
+
+    public function test_report_text_cleaner_keeps_only_document_markup(): void
+    {
+        $clean = ReportHtml::clean('<p class="pill pill-flag" data-x="1">Hi <b>there</b><iframe src="x"></iframe></p><td colspan="2" rowspan="abc">x</td><font color="red">kept</font><!-- note -->');
+        $this->assertSame('<p class="pill pill-flag">Hi <b>there</b></p><td colspan="2">x</td>kept', $clean);
     }
 }

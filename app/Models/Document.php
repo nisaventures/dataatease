@@ -25,8 +25,12 @@ class Document extends Model
         'signature' => 'Hand-drawn signature',
         'report_upload' => 'Uploaded report',
         'report_version' => 'Earlier report version',
+        'report_source' => 'Edited report text',
         'internal' => 'Internal',
     ];
+
+    /** Files for Data At Ease only: never listed or downloadable in the Client Portal. */
+    public const HIDDEN_FROM_CLIENTS = ['report_version', 'report_source'];
 
     protected $fillable = ['owner_type', 'owner_id', 'category', 'disk', 'path', 'original_name', 'mime', 'size', 'sha256', 'uploaded_by_type', 'uploaded_by_id'];
 

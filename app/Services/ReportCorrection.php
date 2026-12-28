@@ -6,98 +6,61 @@ use App\Models\Document;
 use App\Models\Order;
 use App\Models\StaffUser;
 use App\Support\Audit;
-use App\Support\DateFormat;
+use App\Support\ReportHtml;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Corrections to a completed report (a typo in a name, a wrong date, wording
- * in the findings). The report keeps its Completed status; the PDF the client
- * downloads is regenerated from the corrected data. The version the client had
- * before is kept as an "earlier report version" file, for Data At Ease only.
+ * Edits to a completed report made on the Edit Report page, where any text of
+ * the report can be changed. The edited report becomes the PDF the client
+ * downloads; the version the client had before is kept as an "earlier report
+ * version" file, for Data At Ease only. The order stays Completed.
  */
 class ReportCorrection
 {
-    public function __construct(private Reports $reports, private CaseProcessing $processing) {}
+    public const MAX_REGION_BYTES = 1_000_000;
+
+    public function __construct(private Reports $reports) {}
 
     /**
-     * @param  array{first_name?: string, middle_name?: ?string, last_name?: string, date_of_birth?: ?string}  $applicant
-     * @param  array<int, array<string, mixed>>  $results  findings by result ID
+     * @param  array<string, mixed>  $regions  edited HTML by region (see ReportHtml::REGIONS)
+     * @return bool false when nothing was changed
      */
-    public function correct(Order $order, array $applicant, array $results, StaffUser $staff, string $reason): bool
+    public function saveEdited(Order $order, array $regions, StaffUser $staff, string $reason): bool
     {
         abort_unless($order->status === 'completed', 404);
-        $order->load(['applicant', 'searches.product.resultFields', 'searches.results']);
-
-        $person = $this->validateApplicant($applicant);
-        $changes = [];
-        $errors = [];
-        foreach ($order->searches as $search) {
-            foreach ($search->results->where('state', 'final') as $result) {
-                if (! array_key_exists($result->id, $results)) {
-                    continue;
-                }
-                try {
-                    [$data, $labels] = $this->processing->validateFindings($search->product->resultFields, (array) $results[$result->id], true);
-                } catch (ValidationException $e) {
-                    foreach ($e->errors() as $key => $messages) {
-                        $errors["results.{$result->id}.{$key}"] = $messages;
-                    }
-
-                    continue;
-                }
-                if ($data != ($result->data ?? [])) {
-                    $changes[] = [$search, $result, $data, $labels];
-                }
+        foreach (ReportHtml::REGIONS as $key) {
+            if (strlen((string) ($regions[$key] ?? '')) > self::MAX_REGION_BYTES) {
+                throw ValidationException::withMessages(['regions' => 'The report is too long to save.']);
             }
         }
-        if ($errors) {
-            throw ValidationException::withMessages($errors);
+        $regions = ReportHtml::cleanRegions($regions);
+        if (ReportHtml::text($regions['body']) === '') {
+            throw ValidationException::withMessages(['regions' => 'The report cannot be empty.']);
         }
-
-        $order->applicant->fill($person);
-        if (! $order->applicant->isDirty() && ! $changes) {
+        if ($regions === $this->reports->editedSource($order)) {
             return false;
         }
 
         $before = $this->reports->currentFullPdf($order);
+        $pdf = $this->reports->editedPdf($order, $regions);
 
-        DB::transaction(function () use ($order, $changes, $staff, $reason, $before) {
-            Audit::withReason($reason, function () use ($order, $changes, $staff) {
-                $order->applicant->save();
-                foreach ($changes as [$search, $result, $data, $labels]) {
-                    $flag = $search->product->resultFields->firstWhere('is_record_flag', true);
-                    $result->update(['data' => $data, 'labels' => $labels, 'updated_by' => $staff->id,
-                        'record_found' => $flag && isset($data[$flag->key]) ? $data[$flag->key] === 'yes' : null]);
-                    $this->processing->refreshRecordFound($search);
-                    $search->log('edited', $staff, 'Report corrected');
-                    // An uploaded PDF for this search would hide the correction: keep it as an earlier version.
-                    $search->uploads()->update(['category' => 'report_version']);
+        DB::transaction(function () use ($order, $regions, $staff, $reason, $before, $pdf) {
+            Audit::withReason($reason, function () use ($order, $regions, $staff, $before, $pdf) {
+                $stamp = now()->format('m-d-Y g-i A');
+                if ($order->reportUploads()->exists()) {
+                    // The PDF the client had becomes an earlier version.
+                    $order->reportUploads()->update(['category' => 'report_version']);
+                } else {
+                    Document::storeContents($order, $before, "Employment Screening Report before edit ({$stamp}).pdf", 'application/pdf', 'report_version', $staff);
                 }
+                $upload = Document::storeContents($order, $pdf, "Employment Screening Report {$order->reference}.pdf", 'application/pdf', 'report_upload', $staff);
+                Document::storeContents($order, json_encode(['pdf' => $upload->uuid, 'regions' => $regions], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                    "Edited report text ({$stamp}).json", 'application/json', 'report_source', $staff);
             });
-
-            $name = 'Employment Screening Report before correction ('.now()->format('m-d-Y g-i A').').pdf';
-            Document::storeContents($order, $before, $name, 'application/pdf', 'report_version', $staff);
-            $order->reportUploads()->update(['category' => 'report_version']);
-            Audit::event('report_corrected', $order, ['searches' => collect($changes)->map(fn ($c) => $c[0]->product->name)->unique()->values()->all()], $reason);
+            Audit::event('report_edited', $order, [], $reason);
         });
 
         return true;
-    }
-
-    private function validateApplicant(array $input): array
-    {
-        $input = array_map(fn ($v) => is_string($v) ? trim($v) : $v, $input);
-        if (! empty($input['date_of_birth'])) {
-            $input['date_of_birth'] = DateFormat::toIso($input['date_of_birth']);
-        }
-
-        return Validator::make($input, [
-            'first_name' => ['required', 'string', 'max:100'],
-            'middle_name' => ['nullable', 'string', 'max:100'],
-            'last_name' => ['required', 'string', 'max:100'],
-            'date_of_birth' => ['nullable', 'date', 'before:today', 'after:1900-01-01'],
-        ], ['date_of_birth.date' => 'Enter the date as '.DateFormat::placeholder().'.'], ['first_name' => 'first name', 'last_name' => 'last name', 'date_of_birth' => 'date of birth'])->validate();
     }
 }

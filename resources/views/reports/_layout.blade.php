@@ -1,6 +1,11 @@
 @php
     $applicant = $order->applicant;
     $dob = $applicant->date_of_birth ? \Carbon\Carbon::parse($applicant->date_of_birth) : null;
+    // $regions: text edited by Data At Ease on the Edit Report page replaces the generated text.
+    // $editor: the same page shown on screen, inside the editor, instead of as a PDF.
+    $regions ??= null;
+    $editor ??= false;
+    $logo = resource_path('reports/logo.png');
 @endphp
 <!doctype html>
 <html lang="en">
@@ -47,18 +52,35 @@
     .notice { text-align: center; }
     .notice img { height: 590pt; width: auto; }
     .legal { font-size: 7.5pt; color: #555; border-top: 1px solid #ddd; margin-top: 18px; padding-top: 8px; }
+@if ($editor)
+    html { background: #e7e7ec; }
+    body { box-sizing: border-box; display: flex; flex-direction: column; width: 8.5in; min-height: 11in; margin: 24px auto; padding: 40px 46px; background: #fff; box-shadow: 0 6px 30px rgba(0, 0, 0, .18); }
+    header { position: relative; top: 0; margin-bottom: 26px; }
+    footer { position: relative; bottom: 0; order: 2; height: auto; margin-top: 26px; }
+    footer .conf { position: static; width: auto; padding-top: 6px; }
+    .page-break { margin: 26px -46px; border-top: 2px dashed #c4c4cc; }
+    .appendix-note { order: 3; margin: 26px -46px 0; padding: 12px 46px 0; border-top: 2px dashed #c4c4cc; color: #666; font-size: 8pt; text-align: center; }
+    [data-region] { border-radius: 3px; outline: 1px dashed transparent; outline-offset: 3px; }
+    [data-region]:hover { outline-color: #e7a3c6; }
+    [data-region]:focus { outline: 2px solid #D4418E; }
+@endif
 </style>
 </head>
 <body>
 <header>
-    <img class="logo" src="{{ resource_path('reports/logo.png') }}" alt="">
+    <img class="logo" src="{{ $editor ? 'data:image/png;base64,'.base64_encode((string) @file_get_contents($logo)) : $logo }}" alt="">
     <div class="brand">DATA<span>@</span>EASE</div>
-    <div class="sub">Employment Screening Services</div>
-    <div class="doc"><strong>{{ $title }}</strong>Order ID {{ $order->reference }}<br>{{ $applicant->fullName() }}</div>
+    <div class="sub" data-region="sub">@if ($regions){!! $regions['sub'] !!}@else Employment Screening Services @endif</div>
+    <div class="doc" data-region="doc">@if ($regions){!! $regions['doc'] !!}@else<strong>{{ $title }}</strong>Order ID {{ $order->reference }}<br>{{ $applicant->fullName() }}@endif</div>
 </header>
 <footer>
-    <div class="conf">CONFIDENTIAL. This consumer report contains personal information protected by the Fair Credit Reporting Act and state law. It may be used only for the permissible purpose for which it was requested and must not be shared with anyone else.</div>
+    <div class="conf" data-region="footer">@if ($regions){!! $regions['footer'] !!}@else CONFIDENTIAL. This consumer report contains personal information protected by the Fair Credit Reporting Act and state law. It may be used only for the permissible purpose for which it was requested and must not be shared with anyone else. @endif</div>
 </footer>
+
+<div data-region="body">
+@if ($regions)
+{!! $regions['body'] !!}
+@else
 
 <table class="grid">
     <tr>
@@ -87,7 +109,13 @@
     Information comes from public records and from the sources listed, as available on the dates shown. Users of this report must comply with the Fair Credit Reporting Act,
     including the pre-adverse and adverse action requirements, and with applicable state and local laws. For questions about this report, contact assistance@dataatease.com.
 </div>
+@endif
+</div>
 
+@if ($editor)
+    @if (! empty($rightsPages))<div class="appendix-note">The FCRA Summary of Rights pages follow here in the PDF, unchanged.</div>@endif
+@else
 @yield('appendix')
+@endif
 </body>
 </html>

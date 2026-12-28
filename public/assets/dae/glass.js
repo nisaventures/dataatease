@@ -849,3 +849,74 @@ document.addEventListener('change', function (e) {
     form.addEventListener('submit', function (e) { if (document.activeElement === box) { e.preventDefault(); clearTimeout(timer); run(); } });
   });
 }());
+
+/*
+ * Edit Report (round 19): the report is shown in a frame that runs no scripts
+ * of its own. This makes its marked parts (data-region) editable, keeps the
+ * frame as tall as the report, and copies the edited text into the form when
+ * it is saved. Pasted text arrives as plain text.
+ */
+(function () {
+  var frame = document.querySelector('[data-report-frame]');
+  var form = document.querySelector('[data-report-form]');
+  if (!frame || !form) { return; }
+  var changed = form.querySelector('[data-report-changed]');
+  var status = form.querySelector('[data-report-status]');
+  var dirty = false;
+
+  function doc() { try { return frame.contentDocument; } catch (e) { return null; } }
+  function fit() {
+    var d = doc();
+    if (d && d.documentElement) { frame.style.height = (d.documentElement.scrollHeight + 8) + 'px'; }
+  }
+  function markDirty() {
+    if (!dirty) { dirty = true; changed.value = '1'; if (status) { status.textContent = 'Unsaved changes.'; } }
+    fit();
+  }
+
+  frame.addEventListener('load', function () {
+    var d = doc();
+    if (!d) { return; }
+    d.querySelectorAll('[data-region]').forEach(function (el) {
+      el.setAttribute('contenteditable', 'true');
+      el.setAttribute('spellcheck', 'true');
+    });
+    try { d.execCommand('styleWithCSS', false, false); } catch (e) {}
+    d.addEventListener('input', markDirty);
+    d.addEventListener('paste', function (e) {
+      e.preventDefault();
+      var text = (e.clipboardData || window.clipboardData).getData('text/plain');
+      d.execCommand('insertText', false, text);
+    });
+    d.addEventListener('keydown', function (e) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); form.querySelector('#report-reason').focus(); }
+    });
+    fit();
+    setTimeout(fit, 300);
+  });
+  window.addEventListener('resize', fit);
+
+  form.querySelectorAll('[data-report-cmd]').forEach(function (btn) {
+    btn.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    btn.addEventListener('click', function () {
+      var d = doc();
+      if (!d) { return; }
+      d.execCommand(btn.getAttribute('data-report-cmd'), false, null);
+      markDirty();
+    });
+  });
+
+  form.addEventListener('submit', function () {
+    var d = doc();
+    if (!d) { return; }
+    form.querySelectorAll('[data-report-region]').forEach(function (input) {
+      var el = d.querySelector('[data-region="' + input.getAttribute('data-report-region') + '"]');
+      input.value = el ? el.innerHTML : '';
+    });
+    dirty = false;
+  });
+
+  window.addEventListener('beforeunload', function (e) {
+    if (dirty) { e.preventDefault(); e.returnValue = ''; }
+  });
+}());

@@ -52,9 +52,10 @@ class ReportController extends Controller
     public function removeUpload(Request $request, string $order): RedirectResponse
     {
         $order = CaseController::find($order);
-        $order->reportUploads()->get()->each->delete();
+        // Kept as an earlier version (Data At Ease only) rather than deleted.
+        $order->reportUploads()->update(['category' => 'report_version']);
         Audit::event('report_upload_removed', $order, ['type' => 'full']);
 
-        return back()->with('status', 'Uploaded report removed. The client gets the automatic report again.');
+        return back()->with('status', 'The client gets the automatic report again. The removed PDF is kept under Files as an earlier version.');
     }
 }

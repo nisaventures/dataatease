@@ -94,12 +94,7 @@ class Reports
             return $this->stream($upload, $name);
         }
 
-        return $this->pdf('reports.full', [
-            'order' => $order,
-            'searches' => $order->searches()->with(['product.resultFields', 'results.entry'])->get(),
-            'title' => 'Employment Screening Report',
-            'rightsPages' => glob(resource_path('reports/fcra-summary-of-rights-*.png')) ?: [],
-        ])->download($name);
+        return $this->pdf('reports.full', $this->fullData($order))->download($name);
     }
 
     /** The full report the client gets today (uploaded PDF or automatic), as PDF bytes. */
@@ -109,12 +104,50 @@ class Reports
             return Storage::disk($upload->disk)->get($upload->path);
         }
 
-        return $this->pdf('reports.full', [
+        return $this->pdf('reports.full', $this->fullData($order))->output();
+    }
+
+    /**
+     * The text Data At Ease last edited on the Edit Report page, if the client
+     * still downloads the PDF made from it (null after a new upload or removal).
+     *
+     * @return array<string, string>|null
+     */
+    public function editedSource(Order $order): ?array
+    {
+        $upload = $this->fullUpload($order);
+        $source = $order->documents()->where('category', 'report_source')->latest('id')->first();
+        if (! $upload || ! $source) {
+            return null;
+        }
+        $data = json_decode((string) Storage::disk($source->disk)->get($source->path), true);
+
+        return is_array($data) && ($data['pdf'] ?? null) === $upload->uuid && is_array($data['regions'] ?? null) ? $data['regions'] : null;
+    }
+
+    /** The full report as an HTML page for the editor: the edited text if there is one, otherwise the text made from the case. */
+    public function editorHtml(Order $order, bool $fromCase = false): string
+    {
+        $data = $this->fullData($order) + ['reports' => $this, 'generatedAt' => now(), 'editor' => true];
+        $regions = $fromCase ? null : $this->editedSource($order);
+
+        return view($regions ? 'reports.edited' : 'reports.full', $data + ['regions' => $regions])->render();
+    }
+
+    /** PDF bytes of the full report with the edited text. */
+    public function editedPdf(Order $order, array $regions): string
+    {
+        return $this->pdf('reports.edited', $this->fullData($order) + ['regions' => $regions])->output();
+    }
+
+    private function fullData(Order $order): array
+    {
+        return [
             'order' => $order,
             'searches' => $order->searches()->with(['product.resultFields', 'results.entry'])->get(),
             'title' => 'Employment Screening Report',
             'rightsPages' => glob(resource_path('reports/fcra-summary-of-rights-*.png')) ?: [],
-        ])->output();
+        ];
     }
 
     /** Signed authorization: every consent the applicant accepted, with the exact text and signing details (RP-07). */

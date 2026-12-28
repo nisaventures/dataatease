@@ -52,3 +52,18 @@ The legacy system was two copies of similar code sharing one database and one se
 ## Time zone
 
 `config/app.php` uses `APP_TIMEZONE`, default `America/New_York` (Atlanta, with daylight saving). All timestamps are stored and shown on Atlanta time.
+
+## Editing a completed report
+
+`/ops/cases/{order}/report/edit` shows the full report as a page that looks like
+the PDF. The report itself is served by `report/edit/page` inside a frame, with
+its own Content Security Policy (styles only, no scripts) so the PDF stylesheet
+can be reused unchanged; `glass.js` makes the parts marked `data-region` (header
+subtitle, header document block, body, footer) editable from the parent page.
+
+On save, `ReportCorrection::saveEdited()` cleans the HTML (`App\Support\ReportHtml`:
+document markup and report classes only), renders the PDF with `reports.edited`,
+and stores it as the order's `report_upload`, which is what the client downloads.
+The PDF the client had before becomes a `report_version` file and the edited
+text is kept as a `report_source` file, so the next edit starts from it. Both
+categories are in `Document::HIDDEN_FROM_CLIENTS`. Per-search PDFs are not changed.

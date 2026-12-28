@@ -77,6 +77,7 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
                 Route::get('progress-report', [Cases\ReportController::class, 'progress'])->name('progress-report');
                 Route::middleware('permission:results.edit,staff')->group(function () {
                     Route::get('report/edit', [Cases\ReportEditController::class, 'edit'])->name('report.edit');
+                    Route::get('report/edit/page', [Cases\ReportEditController::class, 'page'])->name('report.page');
                     Route::put('report/edit', [Cases\ReportEditController::class, 'update'])->name('report.update');
                 });
                 Route::get('authorization', [Cases\ReportController::class, 'authorization'])->name('authorization');
