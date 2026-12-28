@@ -22,14 +22,15 @@
             <div class="{{ in_array($field->type, ['textarea'], true) ? 'span-full' : '' }} qa-row">
                 @switch($field->type)
                     @case('yes_no')
-                        <fieldset class="field {{ $err ? 'has-error' : '' }}">
-                            <legend class="label">{{ $field->label }}@if ($field->is_required)<span class="req" aria-hidden="true">*</span>@endif @if ($field->is_record_flag)<span class="xsmall muted">· Flags {{ $field->flagAnswer() === 'no' ? 'No' : 'Yes' }}</span>@endif</legend>
-                            <div class="row">
+                        {{-- A radio group labelled by its question, laid out on the same grid as the other answers. --}}
+                        <div class="field field-choice {{ $err ? 'has-error' : '' }}" role="radiogroup" aria-labelledby="{{ $id }}-label" @if ($field->is_required) aria-required="true" @endif>
+                            <span class="label" id="{{ $id }}-label">{{ $field->label }}&#8288;@if ($field->is_required)<span class="req" aria-hidden="true">*</span>@endif @if ($field->is_record_flag)<span class="label-note">Flags {{ $field->flagAnswer() === 'no' ? 'No' : 'Yes' }}</span>@endif</span>
+                            <div class="choice-row">
                                 <label class="check"><input type="radio" name="fields[{{ $field->key }}]" value="yes" @checked($v === 'yes')> Yes</label>
                                 <label class="check"><input type="radio" name="fields[{{ $field->key }}]" value="no" @checked($v === 'no')> No</label>
                             </div>
                             @if ($err)<span class="field-error">{{ $err }}</span>@endif
-                        </fieldset>
+                        </div>
                         @break
                     @case('select')
                         <div class="field {{ $err ? 'has-error' : '' }}">

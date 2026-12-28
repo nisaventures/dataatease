@@ -94,7 +94,7 @@
             @else
                 <ul class="page-list">
                     @foreach ($overdue->take(8) as $order)
-                        <li><span class="w-full"><a href="{{ route('ops.cases.show', $order) }}"><strong>{{ $order->applicant->fullName() }}</strong></a><span class="small muted"> · {{ $order->company->name }} · {{ $order->reference }}</span></span><x-status-badge :status="$order->status" /><x-days-badge :order="$order" /></li>
+                        <li><span class="w-full"><a href="{{ route('ops.cases.show', $order) }}"><strong>{{ $order->applicant->fullName() }}</strong></a><span class="small muted"> · {{ $order->company->name }} · <span class="nowrap-id">{{ $order->reference }}</span></span></span><x-status-badge :status="$order->status" /><x-days-badge :order="$order" /></li>
                     @endforeach
                 </ul>
             @endif
