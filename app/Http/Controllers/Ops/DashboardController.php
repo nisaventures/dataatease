@@ -10,6 +10,7 @@ use App\Models\Order;
 use App\Models\OrderSearch;
 use App\Models\SearchActivity;
 use App\Models\StaffUser;
+use App\Support\RecordsFoundPeriod;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -26,6 +27,7 @@ class DashboardController extends Controller
         $period = fn (string $key, string $default) => array_key_exists((string) $request->query($key), self::PERIODS) ? (string) $request->query($key) : $default;
         $periods = ['clients' => $period('clients', '30d'), 'trend' => $period('trend', 'month')];
         $client = $request->integer('client') ? Company::find($request->integer('client')) : null;
+        $records = RecordsFoundPeriod::fromDashboard($request);
 
         $open = Order::whereIn('status', ['requested', 'ongoing'])->with(['searches.product', 'applicant', 'company'])->limit(2000)->get();
         $counts = Order::selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
@@ -41,7 +43,8 @@ class DashboardController extends Controller
             'overdue' => $open->filter(fn ($o) => $o->ageTone() === 'danger')->sortByDesc(fn ($o) => $o->businessDays())->values(),
             'dueSoon' => $open->filter(fn ($o) => $o->ageTone() === 'warning')->count(),
             'avgDays' => round((float) $open->map->businessDays()->filter(fn ($d) => $d !== null)->avg(), 1),
-            'recordsThisMonth' => OrderSearch::where('record_found', true)->whereDoesntHave('product.resultFields', fn ($q) => $q->where('is_record_flag', true)->where('flag_when', 'no'))->where('completed_at', '>=', now()->startOfMonth())->count(),
+            'records' => $records,
+            'recordsCount' => $records->count(),
             'completedThisMonth' => Order::where('status', 'completed')->where('completed_at', '>=', now()->startOfMonth())->count(),
             'workload' => $workload,
             'periods' => $periods,

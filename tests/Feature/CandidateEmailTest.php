@@ -247,4 +247,29 @@ class CandidateEmailTest extends TestCase
         $clean = ReportHtml::clean('<p class="pill pill-flag" data-x="1">Hi <b>there</b><iframe src="x"></iframe></p><td colspan="2" rowspan="abc">x</td><font color="red">kept</font><!-- note -->');
         $this->assertSame('<p class="pill pill-flag">Hi <b>there</b></p><td colspan="2">x</td>kept', $clean);
     }
+
+    public function test_records_found_card_has_periods_and_opens_the_cases(): void
+    {
+        $flagged = $this->placeCase([18]);
+        $clear = $this->placeCase([18]);
+        $clear->applicant->update(['first_name' => 'Clearcase']);
+        $staff = auth('staff')->user();
+        app(CaseProcessing::class)->saveResult($flagged->searches()->first(), null, ['record_found' => 'yes', 'details' => 'One record'], true, $staff);
+        app(CaseProcessing::class)->saveResult($clear->searches()->first(), null, ['record_found' => 'no'], true, $staff);
+
+        $page = $this->get('/ops')->assertOk()->assertSee('Records Found')->assertSee('In searches completed this month');
+        $this->assertSame(1, $page->viewData('recordsCount'));
+        $page->assertSee(route('ops.cases.index', ['queue' => 'all', 'records' => 1, 'from' => now()->startOfMonth()->toDateString(), 'to' => now()->toDateString()]));
+
+        foreach (['30d' => 'in the last 30 days', 'ytd' => 'this year', 'year' => 'in the last 12 months'] as $period => $words) {
+            $this->assertSame(1, $this->get('/ops?records='.$period)->assertSee('In searches completed '.$words)->viewData('recordsCount'));
+        }
+        $old = now()->subYears(2)->toImmutable();
+        $this->assertSame(0, $this->get('/ops?records=custom&records_from='.$old->format('m/d/Y').'&records_to='.$old->addDays(5)->format('m/d/Y'))
+            ->assertSee('In searches completed '.$old->format('m/d/Y'))->viewData('recordsCount'));
+
+        $this->get('/ops/cases?queue=all&records=1&from='.now()->startOfMonth()->toDateString().'&to='.now()->toDateString())->assertOk()
+            ->assertSee('Showing cases with a record found')->assertSee($flagged->reference)->assertDontSee('Clearcase');
+        $this->get('/ops/cases?queue=all&records=1&from='.$old->toDateString().'&to='.$old->toDateString())->assertOk()->assertDontSee($flagged->reference.'<');
+    }
 }

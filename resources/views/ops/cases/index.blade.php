@@ -14,10 +14,14 @@
         @endforeach
     </nav>
 
+    @if ($records)
+        <div class="alert alert-info filter-note" role="status"><x-icon name="flag" /><span>Showing cases with a record found in searches completed {{ $records->range() }}. <a href="{{ route('ops.cases.index', array_filter(['queue' => $queue, 'q' => $search, 'client' => request('client'), 'assignee' => request('assignee')])) }}">Show all cases</a></span></div>
+    @endif
     <form method="POST" action="{{ route('ops.cases.bulk') }}" id="bulk-form">@csrf</form>
     <div class="table-wrap">
         <form class="table-toolbar" method="GET" action="{{ route('ops.cases.index') }}" data-no-loading data-live-search="#cases-results">
             <input type="hidden" name="queue" value="{{ $queue }}">
+            @if ($records)<input type="hidden" name="records" value="1"><input type="hidden" name="from" value="{{ $records->from->toDateString() }}"><input type="hidden" name="to" value="{{ $records->to->toDateString() }}">@endif
             <div class="row">
                 <label class="search-box"><span class="sr-only">Search Cases</span><x-icon name="search" class="icon" /><input type="search" name="q" value="{{ $search }}" class="input" placeholder="Name, email, Order ID"></label>
                 <label class="sr-only" for="client">Client</label>

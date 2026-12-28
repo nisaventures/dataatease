@@ -938,3 +938,21 @@ document.addEventListener('change', function (e) {
   }
   select.value = '';
 });
+
+/* Records Found card: a period applies at once; "Custom Dates" shows the From and To boxes first. */
+(function () {
+  var form = document.querySelector('[data-records-period]');
+  if (!form) { return; }
+  var select = form.querySelector('[data-records-select]');
+  var custom = form.querySelector('[data-records-custom]');
+  select.addEventListener('change', function () {
+    if (select.value === 'custom') {
+      custom.hidden = false;
+      var first = custom.querySelector('input[type="text"]');
+      if (first) { first.focus(); }
+      return;
+    }
+    custom.querySelectorAll('input').forEach(function (i) { i.disabled = true; });
+    form.submit();
+  });
+}());

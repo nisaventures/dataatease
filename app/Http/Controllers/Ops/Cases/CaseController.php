@@ -16,6 +16,7 @@ use App\Services\Notifier;
 use App\Services\VerificationEmail;
 use App\Support\Audit;
 use App\Support\Features;
+use App\Support\RecordsFoundPeriod;
 use App\Support\Ssn;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -46,10 +47,12 @@ class CaseController extends Controller
         $queue = array_key_exists($request->query('queue'), self::QUEUES) ? $request->query('queue') : 'requested';
         $me = $request->user('staff');
         $search = trim((string) $request->query('q'));
+        $records = RecordsFoundPeriod::fromQueue($request);
 
         $query = Order::query()->with(['company', 'applicant', 'searches.product', 'assignee'])
             ->when($request->integer('client'), fn ($q, $id) => $q->where('company_id', $id))
             ->when($request->integer('assignee'), fn ($q, $id) => $q->where('assigned_to', $id))
+            ->when($records, fn ($q) => $q->whereHas('searches', fn ($s) => $records->searches($s)))
             ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q->where('reference', 'like', "%{$search}%")->orWhere('client_reference', 'like', "%{$search}%")
                 ->orWhereHas('applicant', fn ($a) => $a->where('first_name', 'like', "%{$search}%")->orWhere('last_name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"))));
 
@@ -73,7 +76,7 @@ class CaseController extends Controller
         }
 
         return view('ops.cases.index', [
-            'orders' => $orders, 'queue' => $queue, 'search' => $search,
+            'orders' => $orders, 'queue' => $queue, 'search' => $search, 'records' => $records,
             'counts' => $this->queueCounts($me),
             'clients' => Company::orderBy('name')->get(['id', 'name']),
             'staff' => StaffUser::where('is_active', true)->orderBy('name')->get(['id', 'name']),

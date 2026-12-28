@@ -54,9 +54,13 @@ class ApplicantFormTest extends TestCase
             Notification::assertSentOnDemand(ApplicantFormInvitation::class, function ($n, $channels, $notifiable) use (&$token) {
                 $token = $n->token;
                 $mail = $n->toMail($notifiable);
-                $this->assertSame($n->order->company->name.': Jamie Rivera – Please complete your Employment Screening form', $mail->subject);
-                $this->assertContains('The form takes about 5 minutes to complete.', $mail->outroLines);
-                $this->assertStringContainsString('If you are not Jamie Rivera, please disregard this email', implode(' ', $mail->outroLines));
+                $this->assertSame('Action Required: '.$n->order->company->name.': Employment Screening form for Jamie Rivera', $mail->subject);
+                $this->assertSame('Dear Jamie,', $mail->greeting);
+                $this->assertContains('Data At Ease is conducting your Employment Screening on behalf of '.$n->order->company->name.' as part of your application process.', $mail->introLines);
+                $this->assertSame('Open My Secure Form', $mail->actionText);
+                $this->assertStringContainsString('This secure link was created exclusively for you.', implode(' ', $mail->outroLines));
+                $this->assertStringContainsString('assistance@dataatease.com', implode(' ', $mail->outroLines));
+                $this->assertStringNotContainsStringIgnoringCase('background', implode(' ', array_merge([$mail->subject], $mail->introLines, $mail->outroLines, [$mail->salutation])));
                 $this->assertStringContainsString('This email was sent by Data At Ease Employment Screening Services.', (string) $mail->render());
 
                 return array_key_exists('jamie@example.com', $notifiable->routes['mail']);

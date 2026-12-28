@@ -6,6 +6,7 @@ use App\Models\Order;
 use Carbon\CarbonInterface;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\HtmlString;
 
 /** Email to the applicant with their secure, expiring form link. */
 class ApplicantFormInvitation extends Notification
@@ -28,14 +29,14 @@ class ApplicantFormInvitation extends Notification
         $name = $applicant->first_name.' '.$applicant->last_name;
 
         return (new MailMessage)
-            ->subject("{$company}: {$name} – Please complete your Employment Screening form")
-            ->greeting('Hello '.$applicant->first_name.',')
-            ->line("{$company} has asked Data At Ease to conduct an Employment Screening as part of your application. Please complete the secure form below.")
-            ->action('Open my secure form', route('apply.open', ['token' => $this->token]))
-            ->line('The form takes about 5 minutes to complete.')
-            ->line("This secure link was created for {$name} and is valid until {$this->expiresAt->appDate()}. If you are not {$name}, please disregard this email and do not use the link.")
-            ->line('Please do not forward this email or share the link with anyone.')
-            ->line('Order ID: '.$this->order->reference)
-            ->salutation("Thank you,\nData At Ease");
+            ->subject("Action Required: {$company}: Employment Screening form for {$name}")
+            ->greeting('Dear '.$applicant->first_name.',')
+            ->line("Data At Ease is conducting your Employment Screening on behalf of {$company} as part of your application process.")
+            ->line('To begin, please complete your secure online form using the button below.')
+            ->action('Open My Secure Form', route('apply.open', ['token' => $this->token]))
+            ->line(new HtmlString('<strong>Important Security Information</strong><br>This secure link was created exclusively for you. To protect your personal information, please do not forward this email or share the link. If you are not the intended recipient, please do not access the link, and delete this email.'))
+            ->line(new HtmlString('<strong>Need Assistance?</strong><br>If you have questions or have trouble accessing or completing the form, please contact our support team at <a href="mailto:assistance@dataatease.com">assistance@dataatease.com</a>.'))
+            ->line('Thank you for your time and cooperation.')
+            ->salutation("Sincerely,\nThe Data At Ease Team\nEmployment Screening Services\n\n*This is an automated message from Data At Ease regarding your Employment Screening.*");
     }
 }
