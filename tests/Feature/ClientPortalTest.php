@@ -6,6 +6,7 @@ use App\Http\Controllers\Ops\Cases\CaseController;
 use App\Http\Controllers\Portal\DashboardController;
 use App\Http\Controllers\Portal\OrderController;
 use App\Models\ApplicantInvitation;
+use App\Models\AuditLog;
 use App\Models\ClientUser;
 use App\Models\Company;
 use App\Models\Order;
@@ -437,5 +438,29 @@ class ClientPortalTest extends TestCase
         // Once completed the findings are final: no in-progress note.
         $processing->saveResult($oig->fresh(), $oig->results()->first()?->entry, ['record_found' => 'yes', 'details' => 'Draft note about a listing'], true, $staff);
         $this->get("/portal/orders/{$order->uuid}")->assertDontSee('In Progress, Not Final.');
+    }
+
+    public function test_a_browser_signed_in_to_both_areas_credits_portal_actions_to_the_client(): void
+    {
+        $order = $this->requestedOrder([3]);
+        $order->transitionTo('ongoing', 'Started');
+        $staff = $this->signInStaff(); // same browser, also signed in to the Operations Console
+        $this->actingAs($this->admin, 'client');
+
+        $this->post("/portal/orders/{$order->uuid}/searches", ['products' => [$this->product(8)->id]])->assertRedirect();
+        $log = AuditLog::where('event', 'searches_added')->latest('id')->first();
+        $this->assertSame(['client', $this->admin->name], [$log->actor_type, $log->actor_name]);
+        $this->get("/portal/orders/{$order->uuid}")->assertSee('OFAC Sanctions List · by '.e($this->admin->name), false)->assertDontSee('by Data At Ease');
+
+        // A row recorded before this fix under the staff member is read as the client who signed in from that browser.
+        AuditLog::create(['actor_type' => 'client', 'actor_id' => $this->admin->id, 'actor_name' => $this->admin->name, 'event' => 'login',
+            'ip_address' => '203.0.113.9', 'user_agent' => 'Old Browser', 'created_at' => now()->subMinutes(5)]);
+        AuditLog::create(['actor_type' => 'staff', 'actor_id' => $staff->id, 'actor_name' => $staff->name, 'event' => 'searches_added',
+            'auditable_type' => 'order', 'auditable_id' => $order->id, 'order_id' => $order->id, 'company_id' => $order->company_id,
+            'new_values' => ['searches' => ['Imaginary Search']], 'ip_address' => '203.0.113.9', 'user_agent' => 'Old Browser',
+            'url' => 'https://example.com/data/portal/orders/'.$order->uuid.'/searches', 'created_at' => now()]);
+        $this->get("/portal/orders/{$order->uuid}")->assertSee('Imaginary Search · by '.e($this->admin->name), false)->assertDontSee('by Data At Ease');
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($staff, 'staff')->get("/ops/cases/{$order->uuid}?tab=history")->assertOk()->assertSee('Client user');
     }
 }

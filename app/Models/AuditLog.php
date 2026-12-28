@@ -33,6 +33,28 @@ class AuditLog extends Model
         static::deleting(fn () => throw new LogicException('Audit log entries are immutable.'));
     }
 
+    /**
+     * Who really acted, as [actor_type, actor_name]. Before round 20, an action taken in
+     * the Client Portal by a browser that was also signed in to the Operations Console
+     * was recorded under the staff member. Such rows (a portal address, a staff actor,
+     * not "signed in as" a client) are read as the client user who last signed in from
+     * the same browser before it. The row itself is never changed (audit rows are immutable).
+     *
+     * @return array{0: ?string, 1: ?string}
+     */
+    public function realActor(): array
+    {
+        $path = (string) parse_url((string) $this->url, PHP_URL_PATH);
+        if ($this->actor_type !== 'staff' || ! preg_match('#/portal(/|$)#', $path) || str_contains((string) $this->actor_name, '(signed in as')) {
+            return [$this->actor_type, $this->actor_name];
+        }
+        $client = self::where('event', 'login')->where('actor_type', 'client')
+            ->where('ip_address', $this->ip_address)->where('user_agent', $this->user_agent)
+            ->where('created_at', '<=', $this->created_at)->latest('id')->value('actor_name');
+
+        return ['client', $client];
+    }
+
     public function auditable(): MorphTo
     {
         return $this->morphTo();

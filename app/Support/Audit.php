@@ -140,7 +140,10 @@ class Audit
             return ['staff', $staff->getKey(), Impersonation::actorName($staff->name)];
         }
 
-        $actor ??= static::$defaultActor ?? Auth::guard('staff')->user() ?? Auth::guard('client')->user();
+        // One browser can be signed in to both areas: the area of the request decides who is acting.
+        $actor ??= static::$defaultActor ?? (request()->is('portal', 'portal/*')
+            ? (Auth::guard('client')->user() ?? Auth::guard('staff')->user())
+            : (Auth::guard('staff')->user() ?? Auth::guard('client')->user()));
 
         return match (true) {
             $actor instanceof StaffUser => ['staff', $actor->getKey(), $actor->name],

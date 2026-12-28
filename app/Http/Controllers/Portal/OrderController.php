@@ -240,8 +240,9 @@ class OrderController extends Controller
         $seenOpen = false;
         AuditLog::where('order_id', $order->id)->orderBy('id')->get()->each(function (AuditLog $log) use ($add, $sections, &$seenOpen) {
             $v = $log->new_values ?? [];
-            $by = match ($log->actor_type) {
-                'client' => $log->actor_name,
+            [$actorType, $actorName] = $log->realActor();
+            $by = match ($actorType) {
+                'client' => $actorName,
                 'applicant' => 'the applicant',
                 'staff' => 'Data At Ease',
                 default => null,
@@ -249,7 +250,7 @@ class OrderController extends Controller
             match ($log->event) {
                 'searches_added' => $add($log->created_at, 'Search added', implode(', ', (array) ($v['searches'] ?? [])), $by, 'Search added|'.implode(', ', (array) ($v['searches'] ?? []))),
                 'search_removed' => $add($log->created_at, 'Search removed', $v['search'] ?? null, $by, 'Search removed|'.($v['search'] ?? '')),
-                'applicant_invited' => $add($log->created_at, 'Form link emailed to the applicant', $v['to'] ?? null, $log->actor_type === 'client' ? $by : null),
+                'applicant_invited' => $add($log->created_at, 'Form link emailed to the applicant', $v['to'] ?? null, $actorType === 'client' ? $by : null),
                 'applicant_email_changed' => $add($log->created_at, "Applicant's email changed", ($v['to'] ?? null), $by),
                 'applicant_reminded' => $add($log->created_at, 'Reminder emailed to the applicant'),
                 'invitation_opened' => $seenOpen ? null : ($seenOpen = true) && $add($log->created_at, 'Applicant opened the form link'),
@@ -258,9 +259,9 @@ class OrderController extends Controller
                 'document_uploaded' => $add($log->created_at, 'Document uploaded', Document::CATEGORIES[$v['category'] ?? ''] ?? null, $by),
                 'applicant_information_changed' => $add($log->created_at, 'Applicant information updated', $sections[$v['section'] ?? ''] ?? null, $by),
                 'report_uploaded' => $add($log->created_at, ($v['type'] ?? null) === 'full' ? 'Full report file updated' : 'Search report file updated', $v['search'] ?? null, 'Data At Ease'),
-                'report_downloaded' => $log->actor_type === 'client' ? $add($log->created_at, ['full' => 'Full report downloaded', 'progress' => 'Progress report downloaded'][$v['type'] ?? ''] ?? 'Search report downloaded', $v['search'] ?? null, $by) : null,
-                'authorization_downloaded' => $log->actor_type === 'client' ? $add($log->created_at, 'Signed authorization downloaded', null, $by) : null,
-                'document_downloaded' => $log->actor_type === 'client' ? $add($log->created_at, 'Document downloaded', null, $by) : null,
+                'report_downloaded' => $actorType === 'client' ? $add($log->created_at, ['full' => 'Full report downloaded', 'progress' => 'Progress report downloaded'][$v['type'] ?? ''] ?? 'Search report downloaded', $v['search'] ?? null, $by) : null,
+                'authorization_downloaded' => $actorType === 'client' ? $add($log->created_at, 'Signed authorization downloaded', null, $by) : null,
+                'document_downloaded' => $actorType === 'client' ? $add($log->created_at, 'Document downloaded', null, $by) : null,
                 'updated' => $log->auditable_type === 'order' && ($changed = array_intersect(array_keys($v), ['client_reference', 'instructions']))
                     ? $add($log->created_at, 'Order details updated', ucfirst(implode(', ', array_map(fn ($f) => $f === 'client_reference' ? 'your reference' : 'notes for Data At Ease', $changed))), $by) : null,
                 default => null,

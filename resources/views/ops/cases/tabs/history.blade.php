@@ -25,7 +25,8 @@
                         @foreach ($group['logs'] as $log)
                             <tr>
                                 <td class="nowrap">{{ $log->created_at->appDateTime() }}</td>
-                                <td>{{ $log->actor_name ?? 'System' }}<span class="cell-sub">{{ $log->actor_type === 'client' ? 'Client user' : ucfirst($log->actor_type ?? 'system') }}</span></td>
+                                @php [$actorType, $actorName] = $log->realActor(); @endphp
+                                <td>{{ $actorName ?? ($actorType === 'client' ? 'Client user' : 'System') }}<span class="cell-sub">{{ $actorType === 'client' ? 'Client user' : ucfirst($actorType ?? 'system') }}</span></td>
                                 <td>{{ \App\Support\ActivityLabels::event($log->event) }}{{ \App\Support\Text::times($times[$log->id]) }}<span class="cell-sub">{{ \App\Support\ActivityLabels::record($log->auditable_type) }}</span></td>
                                 <td><x-audit-diff :log="$log" /></td>
                                 <td class="small">{{ $log->reason ?? '—' }}</td>
