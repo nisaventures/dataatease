@@ -4,9 +4,6 @@
             <h1>Good {{ now()->hour < 12 ? 'morning' : (now()->hour < 17 ? 'afternoon' : 'evening') }}, {{ strtok(auth('staff')->user()->name, ' ') }}</h1>
             <p>{{ now()->format('l') }}, {{ now()->appDate() }} · Atlanta time {{ now()->format('g:i A T') }}</p>
         </div>
-        @can('cases.view')
-            <div class="page-actions"><a href="{{ route('ops.cases.index') }}" class="btn btn-primary"><x-icon name="inbox" /> Work Queues</a></div>
-        @endcan
     </div>
 
     <div class="grid grid-5 mb-2">
