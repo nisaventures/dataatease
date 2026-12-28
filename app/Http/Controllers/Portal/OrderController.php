@@ -229,6 +229,8 @@ class OrderController extends Controller
         $searchTitles = ['completed' => 'Search completed', 'added' => 'Search added', 'removed' => 'Search removed', 'uploaded_pdf' => 'Search report file updated',
             'reopened' => 'Search reopened'];
         SearchActivity::whereIn('order_search_id', $names->keys())->whereIn('action', array_keys($searchTitles))->orderBy('id')->get()
+            // Searches the client added or removed themselves are listed from the audit history below, with their name.
+            ->reject(fn ($a) => in_array($a->action, ['added', 'removed'], true) && ! $a->staff_user_id)
             ->each(fn ($a) => $add($a->created_at, $searchTitles[$a->action],
                 trim(implode(' · ', array_filter([$names[$a->order_search_id] ?? null, $a->action === 'reopened' ? rtrim(ucfirst((string) $a->note), '.') : null]))) ?: null, in_array($a->action, ['added', 'removed', 'reopened'], true) ? 'Data At Ease' : null,
                 $searchTitles[$a->action].'|'.($names[$a->order_search_id] ?? $a->order_search_id)));

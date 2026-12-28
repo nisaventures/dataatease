@@ -146,6 +146,12 @@ class ClientPortalTest extends TestCase
         $added = $order->searches()->where('product_id', $this->product(8)->id)->firstOrFail();
         $this->assertSame('ongoing', $added->status);
         $this->assertStringContainsString('Added by the client', $added->activity()->first()->note);
+        // History: one line, credited to the client user who added it (not to Data At Ease).
+        $history = $this->get("/portal/orders/{$order->uuid}")->getContent();
+        $history = substr($history, strpos($history, 'id="history"'));
+        $this->assertSame(1, substr_count($history, '<strong>Search added</strong> · OFAC Sanctions List'));
+        $this->assertStringNotContainsString('Search added x2', $history);
+        $this->assertStringContainsString('OFAC Sanctions List · by '.e($this->admin->name), $history);
         $this->delete("/portal/orders/{$order->uuid}/searches/{$added->id}")->assertSessionHas('warning', fn ($m) => str_contains($m, 'can no longer be removed'));
         $this->assertNotSoftDeleted($added);
         $this->get("/portal/orders/{$order->uuid}/edit/identity")->assertRedirect("/portal/orders/{$order->uuid}");
