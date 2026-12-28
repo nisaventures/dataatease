@@ -33,7 +33,7 @@
 
     <aside class="stack">
         <section class="card">
-            <div class="card-header row-between"><h3>Templates</h3>@can('products.manage')<a href="{{ route('ops.verification-templates.index') }}" class="small">Manage Templates</a>@endcan</div>
+            <div class="card-header row-between"><h3>Templates</h3>@can('templates.manage')<a href="{{ route('ops.verification-templates.index') }}" class="small">Manage Templates</a>@endcan</div>
             <div class="card-body">
                 <ul class="template-list">
                     @forelse ($emailTemplates as $t)

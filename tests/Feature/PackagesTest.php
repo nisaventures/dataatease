@@ -149,4 +149,29 @@ class PackagesTest extends TestCase
         $this->delete("/portal/team/{$this->admin->id}")->assertForbidden();
         $this->get('/portal/packages')->assertOk()->assertSee('custom-built collection')->assertDontSee('luster');
     }
+
+    public function test_package_picker_lists_each_packages_searches_and_hides_placeholder_descriptions(): void
+    {
+        $a = $this->admin->company->bundles()->create(['name' => 'Healthcare Hire', 'description' => '-', 'is_active' => true]);
+        $a->products()->sync($this->ids([2, 3]));
+        $b = $this->admin->company->bundles()->create(['name' => 'Driver Hire', 'description' => 'For drivers', 'is_active' => true]);
+        $b->products()->sync($this->ids([5]));
+
+        $html = $this->get('/portal/orders/new')->assertOk()
+            ->assertSee('Find a package or a search')->assertSee('2 packages')
+            ->assertSee('Healthcare Hire')->assertSee('2 searches')->assertSee('For drivers')->assertDontSee('2 searches · -')
+            ->getContent();
+        // Each package carries the names of its searches (shown, and used by the filter).
+        $names = Product::whereIn('legacy_id', [2, 3])->orderBy('name')->pluck('name')->map(fn ($n) => mb_strtolower($n))->implode(' ');
+        $this->assertStringContainsString(e('healthcare hire '), $html);
+        foreach (explode(' ', $names) as $word) {
+            $this->assertStringContainsString(e($word), $html);
+        }
+
+        // Notes for Data At Ease: required for this client when switched on.
+        $this->admin->company->update(['settings' => ['order_notes_required' => true] + $this->admin->company->settings]);
+        $this->get('/portal/orders/new')->assertSee('Notes for Data At Ease')->assertDontSee('Notes for Data At Ease (Optional)');
+        $this->post('/portal/orders', $this->applicant(['search_mode' => 'package', 'bundle_id' => $a->id]))->assertSessionHasErrors('instructions');
+        $this->post('/portal/orders', $this->applicant(['search_mode' => 'package', 'bundle_id' => $a->id, 'instructions' => 'Hiring for the night shift.']))->assertSessionHasNoErrors();
+    }
 }

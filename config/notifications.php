@@ -97,7 +97,7 @@ return [
             'action' => 'Open the case',
         ],
         'time_off_requested' => [
-            'label' => 'Time Off Requested', 'audience' => 'staff', 'permission' => 'staff.manage', 'scope' => 'Requests to review',
+            'label' => 'Time Off Requested', 'audience' => 'staff', 'permission' => 'time-off.review', 'scope' => 'Requests to review',
             'description' => 'A staff member requested time off and it is waiting for review (reviewers only).',
             'subject' => 'Time off request: {staff} ({period})',
             'body' => '{staff} requested {type} for {period} ({days}). Please approve or reject it under Staff Quality > Time Off.',

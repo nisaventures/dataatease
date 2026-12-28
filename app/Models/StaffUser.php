@@ -47,6 +47,18 @@ class StaffUser extends Authenticatable
         ];
     }
 
+    /** "Operations", "Operations + 2 extra" or "Custom Access", for lists and headings. */
+    public function accessLabel(): string
+    {
+        $role = $this->roles->first()?->name;
+        $extra = $this->permissions->count();
+        if (! $role) {
+            return 'Custom Access';
+        }
+
+        return $role.($extra && $role !== 'Owner' ? ' + '.$extra.' extra' : '');
+    }
+
     /**
      * Which cases a notification covers when the user has not chosen: team updates go to
      * people who manage staff (Owners) for every case and to everyone else for their own

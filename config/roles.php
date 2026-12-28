@@ -24,7 +24,9 @@ return [
         'clients.view' => 'View clients', 'clients.manage' => 'Manage clients and their users', 'clients.impersonate-view' => 'View as client', 'clients.sign-in-as' => 'Sign in as a client user',
         'products.manage' => 'Manage product catalog', 'forms.manage' => 'Manage forms and consent texts',
         'billing.view' => 'View billing', 'billing.manage' => 'Manage invoices', 'pricing.manage' => 'Change prices and fees',
-        'audit.view' => 'View audit history and Activity Explorer', 'insights.view' => 'View management insights and staff quality', 'staff.manage' => 'Manage staff and roles', 'settings.manage' => 'System settings and holidays',
+        'audit.view' => 'View audit history and Activity Explorer', 'insights.view' => 'View management insights', 'staff.manage' => 'Manage staff and roles', 'settings.manage' => 'System settings, email setup and holidays',
+        'templates.manage' => 'Manage candidate and reporting templates', 'staff-quality.view' => 'View staff quality', 'time-off.review' => 'Approve or reject time off',
+        'emails.manage' => 'Edit system emails', 'migration.manage' => 'Run the data migration', 'design-system.view' => 'View the design system',
         'orders.view' => 'View orders', 'orders.create' => 'Place orders', 'orders.edit-requested' => 'Edit orders while Requested',
         'reports.download' => 'Download reports', 'invoices.view' => 'View invoices', 'packages.manage' => 'Manage packages', 'users.manage' => 'Manage team members', 'company.edit' => 'Edit company details',
     ],
@@ -38,6 +40,16 @@ return [
             'products.manage', 'forms.manage',
             'billing.view', 'billing.manage', 'pricing.manage',
             'audit.view', 'insights.view', 'staff.manage', 'settings.manage',
+            // Round 21: one permission per menu item that shared one before.
+            'templates.manage', 'staff-quality.view', 'time-off.review', 'emails.manage', 'migration.manage', 'design-system.view',
+        ],
+
+        /* The permission table on Staff & Roles and on each staff member, in sidebar order. */
+        'groups' => [
+            'Screening' => ['cases.view', 'cases.manage', 'cases.reopen', 'results.enter', 'results.edit', 'results.delete', 'applicants.edit', 'reports.upload'],
+            'Clients & Catalog' => ['clients.view', 'clients.manage', 'clients.impersonate-view', 'clients.sign-in-as', 'products.manage', 'templates.manage', 'forms.manage'],
+            'Finance & Oversight' => ['billing.view', 'billing.manage', 'pricing.manage', 'insights.view', 'staff-quality.view', 'time-off.review', 'audit.view'],
+            'Administration' => ['staff.manage', 'settings.manage', 'emails.manage', 'migration.manage', 'design-system.view'],
         ],
 
         'roles' => [

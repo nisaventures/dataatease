@@ -84,6 +84,19 @@ class ClientsModuleTest extends TestCase
         $this->assertSame('Contract on hold', AuditLog::where('auditable_type', 'company')->where('event', 'updated')->latest('id')->value('reason'));
     }
 
+    public function test_notes_for_data_at_ease_can_be_made_required_per_client(): void
+    {
+        $this->signInStaff();
+        $this->get('/ops/clients/create')->assertOk()->assertSee('Notes for Data At Ease on New Orders');
+        $this->post('/ops/clients', ['name' => 'Notes Required Inc.', 'email' => 'ops@notes.test', 'country_code' => 'US', 'max_users' => 3, 'order_notes' => 'required'])->assertRedirect();
+        $company = Company::where('name', 'Notes Required Inc.')->firstOrFail();
+        $this->assertTrue($company->setting('order_notes_required'));
+
+        $this->put("/ops/clients/{$company->id}/settings", ['status' => 'active', 'max_users' => 3, 'order_notes' => 'optional', 'reason' => 'Client asked'])->assertRedirect();
+        $this->assertFalse($company->fresh()->setting('order_notes_required'));
+        $this->get("/ops/clients/{$company->id}?tab=settings")->assertSee('Notes for Data At Ease on New Orders');
+    }
+
     public function test_client_prices_override_standard_prices_with_a_reason(): void
     {
         $this->seed([ConsentDocumentSeeder::class, ProductCatalogSeeder::class]);

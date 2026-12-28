@@ -46,9 +46,11 @@ class ClientController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $notes = $request->validate(['order_notes' => ['nullable', Rule::in(['optional', 'required'])]])['order_notes'] ?? 'optional';
         $company = Company::create($this->validateProfile($request) + [
             'status' => 'active',
             'max_users' => $request->integer('max_users', 3),
+            'settings' => ['order_notes_required' => $notes === 'required'] + Company::DEFAULT_SETTINGS,
         ]);
 
         return to_route('ops.clients.show', $company)->with('status', "{$company->name} was added. Invite their first user next.");
@@ -91,12 +93,18 @@ class ClientController extends Controller
             'require_two_factor' => ['boolean'],
             'notify' => ['array'],
             'notify.*' => ['boolean'],
+            'order_notes' => ['nullable', Rule::in(['optional', 'required'])],
             'reason' => ['required', 'string', 'min:5', 'max:500'],
         ]);
 
         $settings = $company->settings ?? [];
         foreach (array_keys(Company::DEFAULT_SETTINGS) as $key) {
-            $settings[$key] = (bool) ($data['notify'][$key] ?? false);
+            if (str_starts_with($key, 'notify_')) {
+                $settings[$key] = (bool) ($data['notify'][$key] ?? false);
+            }
+        }
+        if (isset($data['order_notes'])) {
+            $settings['order_notes_required'] = $data['order_notes'] === 'required';
         }
 
         Audit::withReason($data['reason'], fn () => $company->update([

@@ -77,3 +77,11 @@ categories are in `Document::HIDDEN_FROM_CLIENTS`. Per-search PDFs are not chang
 - **Case Updates from the Team** (`case_updated`): a search completed, reopened (with the reason), completed findings changed, searches added or removed, a note added, a case completed or reopened (`CaseProcessing::team()`).
 
 Team updates go to everyone assigned to the case or one of its searches, and to staff who chose "All cases". Staff who manage staff (Owners) default to "All cases"; everyone else defaults to the cases assigned to them. The person who made the change is never notified. Both team updates are bell-only by default; each person can switch email on under My Notifications. An event's `defaults` key sets the default channels, and `scope` (a label) replaces the "Which cases" menu when it does not apply.
+
+## Staff access (round 21)
+
+Every Operations Console menu item has its own permission (`config/roles.php`, grouped under `staff.groups` in sidebar order): Templates `templates.manage`, Staff Quality `staff-quality.view`, time-off approvals `time-off.review`, System Emails `emails.manage`, Data Migration `migration.manage`, Design System `design-system.view` (Owner only by default). Migration `2027_01_01_000100_split_staff_permissions_per_menu_item` gave each new permission to the roles and people that had the permission it split from.
+
+Per person (Staff > a person > What This Person Can Do): with a role, the role's permissions are fixed and extra ones can be ticked (stored as direct permissions, `model_has_permissions`); with **Custom Access** (role value `custom`) the person has no role and exactly the ticked permissions. Changes are audited as `role_changed` and `permissions_changed`. `StaffUser::accessLabel()` shows "Operations + 2 extra" or "Custom Access".
+
+Client setting `order_notes_required` (New Client and Client Settings > Account): "Notes for Data At Ease" on New Order is optional or required.

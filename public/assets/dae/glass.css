@@ -1168,3 +1168,28 @@ a.hbar-name:hover { color: var(--accent); }
   .prefs-table td[data-label]::before { content: attr(data-label); font-size: 12px; color: var(--muted); white-space: nowrap; }
   .prefs-table .scope-select { min-width: 0; width: 100%; }
 }
+
+/* Staff member access (round 21) */
+.access-list { border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin: 8px 0 18px; }
+.access-list legend { padding: 0 6px; font-weight: 600; color: var(--ink); }
+.access-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 28px; }
+.access-groups[hidden] { display: none; }
+.access-group h4 { margin: 0 0 8px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.access-item { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.access-item input:disabled + span { color: var(--ink); }
+.access-from { margin-left: auto; font-size: 11px; font-weight: 600; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
+@media (max-width: 760px) { .access-groups { grid-template-columns: 1fr; } }
+.matrix .matrix-group th { background: var(--glass); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); text-align: left; padding-top: 14px; }
+
+/* Package picker on New Order (round 21) */
+.package-grid { padding: 0; }
+.package-grid.is-scrolling { max-height: 420px; overflow-y: auto; padding: 2px 6px 2px 2px; }
+.package-includes { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 6px; font-size: 13px; color: var(--muted); }
+.package-selected { border: 1px solid var(--accent-border); background: var(--accent-soft); border-radius: var(--r-md); padding: 12px 16px; margin-bottom: 14px; }
+.package-selected[hidden] { display: none; }
+.package-selected-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 8px; }
+.package-selected-head .label { margin: 0; }
+.package-picker [data-package-chips] { display: none; }
+.package-selected .type-list { max-width: none; display: flex; flex-wrap: wrap; }
+.access-item { align-items: flex-start; }
+.access-item input { margin-top: 2px; flex: none; }

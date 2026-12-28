@@ -982,3 +982,73 @@ document.addEventListener('change', function (e) {
     form.submit();
   });
 }());
+
+/*
+ * Staff member access (round 21): the role's permissions are ticked and fixed;
+ * extra ones can be ticked on top. "Custom Access" frees every box; Owner hides
+ * the list (Owners can do everything).
+ */
+(function () {
+  var select = document.querySelector('select[data-access-role]');
+  var list = document.querySelector('[data-access-list]');
+  if (!select || !list) { return; }
+  var boxes = Array.prototype.slice.call(list.querySelectorAll('input[type="checkbox"]'));
+  // Only this person's own permissions count as extras, so changing the role does not carry the old role's over.
+  var extra = {}, wasCustom = select.value === 'custom', lastGranted = [];
+  boxes.forEach(function (b) { extra[b.value] = b.hasAttribute('data-direct') || (wasCustom && b.checked); });
+  function note(which) {
+    list.querySelectorAll('[data-access-note]').forEach(function (n) { n.hidden = n.getAttribute('data-access-note') !== which; });
+  }
+  function apply() {
+    var option = select.options[select.selectedIndex];
+    var granted = (option.getAttribute('data-permissions') || '').split(',').filter(Boolean);
+    var owner = granted.indexOf('*') !== -1;
+    var custom = select.value === 'custom';
+    if (custom && !wasCustom) { lastGranted.forEach(function (p) { extra[p] = true; }); } // start Custom Access from the previous role
+    wasCustom = custom;
+    lastGranted = owner ? [] : granted;
+    list.querySelector('[data-access-groups]').hidden = owner;
+    note(owner ? 'owner' : (custom ? 'custom' : 'role'));
+    boxes.forEach(function (b) {
+      var fromRole = !custom && granted.indexOf(b.value) !== -1;
+      b.disabled = owner || fromRole;
+      b.checked = fromRole || (!owner && extra[b.value]);
+      b.closest('label').querySelector('.access-from').hidden = !fromRole;
+    });
+  }
+  boxes.forEach(function (b) { b.addEventListener('change', function () { extra[b.value] = b.checked; }); });
+  select.addEventListener('change', apply);
+  apply();
+}());
+
+/* Package picker on New Order (round 21): filter by package or search name; show the chosen package's searches. */
+(function () {
+  document.querySelectorAll('[data-package-picker]').forEach(function (picker) {
+    var filter = picker.querySelector('[data-package-filter]');
+    var options = Array.prototype.slice.call(picker.querySelectorAll('[data-option]'));
+    var empty = picker.querySelector('[data-package-empty]');
+    var panel = picker.querySelector('[data-package-selected]');
+    filter.addEventListener('input', function () {
+      var words = filter.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      var shown = 0;
+      options.forEach(function (o) {
+        var text = o.getAttribute('data-option');
+        var match = words.every(function (w) { return text.indexOf(w) !== -1; });
+        o.hidden = !match;
+        if (match) { shown++; }
+      });
+      empty.hidden = shown !== 0;
+      var count = picker.querySelector('[data-package-count]'), total = +count.getAttribute('data-total');
+      count.textContent = words.length ? shown + ' of ' + total + ' packages' : total + (total === 1 ? ' package' : ' packages');
+    });
+    picker.addEventListener('change', function (e) {
+      var input = e.target;
+      if (input.name !== 'bundle_id') { return; }
+      panel.hidden = false;
+      panel.querySelector('[data-package-selected-name]').textContent = input.getAttribute('data-package-name');
+      panel.querySelector('[data-package-selected-count]').textContent = input.getAttribute('data-package-count');
+      var chips = input.closest('label').querySelector('[data-package-chips]');
+      panel.querySelector('[data-package-selected-chips]').innerHTML = chips ? chips.innerHTML : '';
+    });
+  });
+}());

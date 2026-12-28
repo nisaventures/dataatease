@@ -14,22 +14,22 @@
         'Clients & catalog' => [
             ['Clients', 'building', 'ops.clients.index', null, 'clients.view'],
             ['Searches', 'box', 'ops.products.index', null, 'products.manage'],
-            ['Templates', 'mail', 'ops.verification-templates.index', null, 'products.manage', ['ops.reporting-templates.*']],
+            ['Templates', 'mail', 'ops.verification-templates.index', null, 'templates.manage', ['ops.reporting-templates.*']],
             ['Applicant Forms', 'form', 'ops.forms.index', null, 'forms.manage', ['ops.consents.*']],
         ],
         'Finance & oversight' => [
             ['Billing', 'receipt', 'ops.billing.overview', null, 'billing.view'],
             ['Insights', 'chart', 'ops.insights.overview', null, 'insights.view'],
-            ['Staff Quality', 'trending', 'ops.insights.staff', null, 'insights.view', ['ops.time-off.*']],
-            ['Time Off', 'calendar', 'ops.time-off.index', null, null, [], 'insights.view'], // for staff who do not see Staff Quality
+            ['Staff Quality', 'trending', 'ops.insights.staff', null, 'staff-quality.view', ['ops.time-off.*']],
+            ['Time Off', 'calendar', 'ops.time-off.index', null, null, [], 'staff-quality.view'], // for staff who do not see Staff Quality
             ['Activity Explorer', 'activity', 'ops.activity.index', null, 'audit.view'],
         ],
         'Administration' => [
             ['Staff & Roles', 'users', 'ops.staff.index', null, 'staff.manage'],
             ['System Settings', 'settings', 'ops.settings.index', null, 'settings.manage'],
-            ['System Emails', 'form', 'ops.templates.index', null, 'settings.manage'],
-            ['Data Migration', 'archive', 'ops.migration.index', null, 'settings.manage'],
-            ['Design System', 'palette', 'ops.design-system', null],
+            ['System Emails', 'form', 'ops.templates.index', null, 'emails.manage'],
+            ['Data Migration', 'archive', 'ops.migration.index', null, 'migration.manage'],
+            ['Design System', 'palette', 'ops.design-system', null, 'design-system.view'],
         ],
     ];
     $navRoutes = collect($nav)->flatten(1)->pluck(2)->filter();

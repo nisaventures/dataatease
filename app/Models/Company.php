@@ -31,6 +31,7 @@ class Company extends Model
         'notify_report_reopened' => false,
         'notify_search_completed' => true,
         'notify_order_completed' => true,
+        'order_notes_required' => false, // "Notes for Data At Ease" on New Order: optional or required
     ];
 
     protected function casts(): array

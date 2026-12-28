@@ -136,8 +136,8 @@ class OrderController extends Controller
             'products.*' => ['integer', Rule::exists('products', 'id')->where('status', 'active')],
             'fill_mode' => ['required', Rule::in(['applicant', 'client'])],
             'client_reference' => ['nullable', 'string', 'max:100'],
-            'instructions' => ['nullable', 'string', 'max:2000'],
-        ]);
+            'instructions' => [$company->setting('order_notes_required') ? 'required' : 'nullable', 'string', 'max:2000'],
+        ], ['instructions.required' => 'Please write a note for Data At Ease about this order.']);
 
         // Either a package (its searches) or à la carte (the ticked searches).
         $mode = $data['search_mode'] ?? (($data['bundle_id'] ?? null) ? 'package' : 'a_la_carte');

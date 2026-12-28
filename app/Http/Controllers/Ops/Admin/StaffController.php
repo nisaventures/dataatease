@@ -20,7 +20,7 @@ class StaffController extends Controller
     public function index(): View
     {
         return view('ops.staff.index', [
-            'staff' => StaffUser::with('roles')->orderByDesc('is_active')->orderBy('name')->get(),
+            'staff' => StaffUser::with('roles', 'permissions')->orderByDesc('is_active')->orderBy('name')->get(),
             'roles' => $this->roles(),
         ]);
     }
@@ -53,8 +53,10 @@ class StaffController extends Controller
     public function edit(StaffUser $staff): View
     {
         return view('ops.staff.edit', [
-            'member' => $staff->load('roles'),
+            'member' => $staff->load('roles', 'permissions'),
             'roles' => $this->roles(),
+            'rolePermissions' => Role::where('guard_name', 'staff')->with('permissions')->get()
+                ->mapWithKeys(fn ($r) => [$r->name => $r->name === 'Owner' ? ['*'] : $r->permissions->pluck('name')->all()]),
             'logs' => AuditLog::where(fn ($q) => $q->where('actor_type', 'staff')->where('actor_id', $staff->id))
                 ->orWhere(fn ($q) => $q->where('auditable_type', 'staff_user')->where('auditable_id', $staff->id))
                 ->latest('id')->limit(25)->get(),
@@ -67,8 +69,10 @@ class StaffController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('staff_users', 'email')->ignore($staff->id)],
             'phone' => ['nullable', 'string', 'max:40'],
-            'role' => ['required', Rule::in($this->roles())],
+            'role' => ['required', Rule::in([...$this->roles(), self::CUSTOM])],
             'is_active' => ['required', 'boolean'],
+            'permissions' => ['array'],
+            'permissions.*' => [Rule::in(config('roles.staff.permissions'))],
             'reason' => ['required', 'string', 'min:5', 'max:500'],
         ]);
 
@@ -80,7 +84,7 @@ class StaffController extends Controller
             return back()->withErrors(['role' => 'There must always be at least one active Owner.'])->withInput();
         }
 
-        Audit::withReason($data['reason'], function () use ($staff, $data) {
+        Audit::withReason($data['reason'], function () use ($staff, $data, $request) {
             $staff->update([
                 'name' => $data['name'],
                 'email' => mb_strtolower($data['email']),
@@ -88,10 +92,25 @@ class StaffController extends Controller
                 'is_active' => $data['is_active'],
             ]);
 
-            if (! $staff->hasRole($data['role'])) {
-                $old = $staff->getRoleNames()->all();
-                $staff->syncRoles([$data['role']]);
-                Audit::event('role_changed', $staff, ['from' => $old, 'to' => [$data['role']]]);
+            $oldRoles = $staff->getRoleNames()->all();
+            $newRoles = $data['role'] === self::CUSTOM ? [] : [$data['role']];
+            if ($oldRoles !== $newRoles) {
+                $staff->syncRoles($newRoles);
+                Audit::event('role_changed', $staff, ['from' => $oldRoles ?: ['Custom Access'], 'to' => $newRoles ?: ['Custom Access']]);
+            }
+
+            // Permissions for this person on top of the role (or all of them with Custom Access).
+            // The form sends nothing for an Owner, who has every permission.
+            if ($request->has('access_form') && $data['role'] !== 'Owner') {
+                $fromRole = $newRoles ? Role::findByName($newRoles[0], 'staff')->permissions->pluck('name')->all() : [];
+                $direct = collect($data['permissions'] ?? [])->diff($fromRole)->unique()->sort()->values()->all();
+                $old = $staff->getDirectPermissions()->pluck('name')->sort()->values()->all();
+                if ($old !== $direct) {
+                    $staff->syncPermissions($direct);
+                    Audit::event('permissions_changed', $staff, ['removed' => array_values(array_diff($old, $direct)), 'added' => array_values(array_diff($direct, $old))]);
+                }
+            } elseif ($data['role'] === 'Owner' && $staff->getDirectPermissions()->isNotEmpty()) {
+                $staff->syncPermissions([]);
             }
         });
 
@@ -122,6 +141,9 @@ class StaffController extends Controller
     }
 
     /** @return list<string> */
+    /** The "role" value for a person with their own set of permissions and no role. */
+    public const CUSTOM = 'custom';
+
     private function roles(): array
     {
         return Role::where('guard_name', 'staff')->orderBy('id')->pluck('name')->all();

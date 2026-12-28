@@ -1,8 +1,8 @@
 <x-layouts.ops title="Roles & Permissions">
     <div class="page-header">
         <div>
-            <h1>Staff &amp; roles</h1>
-            <p>What each staff role may do. The Owner role always has every permission and cannot be narrowed.</p>
+            <h1>Staff &amp; Roles</h1>
+            <p>What each staff role may do. The Owner role always has every permission and cannot be narrowed. To give one person more or less than their role, open them under Staff.</p>
         </div>
     </div>
     @include('ops.staff._tabs')
@@ -21,7 +21,9 @@
                         </tr>
                     </thead>
                     <tbody>
-                    @foreach ($permissions as $permission)
+                    @foreach (config('roles.staff.groups') as $group => $groupPermissions)
+                        <tr class="matrix-group"><th colspan="{{ $roles->count() + 1 }}" scope="colgroup">{{ $group }}</th></tr>
+                    @foreach (array_values(array_intersect($groupPermissions, $permissions->all())) as $permission)
                         <tr>
                             <td class="cell-primary">{{ (config('roles.labels')[$permission] ?? $permission) }}<span class="cell-sub">{{ $permission }}</span></td>
                             @foreach ($roles as $role)
@@ -34,6 +36,7 @@
                                 </td>
                             @endforeach
                         </tr>
+                    @endforeach
                     @endforeach
                     </tbody>
                 </table>

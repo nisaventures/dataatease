@@ -39,19 +39,12 @@
                 @error('bundle_id')<div class="alert alert-danger"><x-icon name="alert" /><span>{{ $message }}</span></div>@enderror
 
                 <div data-mode-panel="package" @if ($mode !== 'package') hidden @endif>
-                    @forelse ($bundles as $bundle)
-                        <label class="choice package-choice">
-                            <input type="radio" name="bundle_id" value="{{ $bundle->id }}" @checked((int) old('bundle_id') === $bundle->id || ($bundles->count() === 1 && ! old('bundle_id')))>
-                            <span>
-                                <strong>{{ $bundle->name }}</strong>
-                                <span class="small muted">{{ $bundle->products->count() }} {{ str('search')->plural($bundle->products->count()) }}@if ($bundle->description) · {{ $bundle->description }}@endif</span>
-                                <span class="type-list mt-1">@foreach ($bundle->products as $p)<span class="type-chip">{{ $p->name }}</span>@endforeach</span>
-                            </span>
-                        </label>
-                    @empty
+                    @if ($bundles->isNotEmpty())
+                        @include('portal._package-picker', ['bundles' => $bundles, 'selectedId' => (int) old('bundle_id', $bundles->count() === 1 ? $bundles->first()->id : 0)])
+                    @else
                         <div class="empty"><x-icon name="layers" /><h3>No Packages Yet</h3>
                             <p>@can('packages.manage')<a href="{{ route('portal.packages.index') }}">Create a package</a> for the searches you order most, or choose à la carte.@else Your administrator can create packages. In the meantime, choose à la carte.@endcan</p></div>
-                    @endforelse
+                    @endif
                 </div>
 
                 <div data-mode-panel="a_la_carte" @if ($mode !== 'a_la_carte') hidden @endif>
@@ -67,7 +60,8 @@
                     <span><strong>Email the Applicant a Secure Link</strong><span class="small muted">Recommended. The applicant enters their details and signs the authorization electronically.</span></span></label>
                 <label class="choice"><input type="radio" name="fill_mode" value="client" @checked(old('fill_mode') === 'client')>
                     <span><strong>I Will Complete It on the Applicant's Behalf</strong><span class="small muted">You will need to upload the authorization signed by the applicant.</span></span></label>
-                <x-field name="instructions" label="Notes for Data At Ease (Optional)" type="textarea" rows="2" />
+                @php $notesRequired = (bool) auth('client')->user()->company->setting('order_notes_required'); @endphp
+                <x-field name="instructions" :label="$notesRequired ? 'Notes for Data At Ease' : 'Notes for Data At Ease (Optional)'" type="textarea" rows="2" :required="$notesRequired" />
             </div>
         </section>
 

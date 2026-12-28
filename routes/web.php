@@ -59,8 +59,8 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
         Route::post('system/update', [Ops\SystemUpdateController::class, 'update'])->middleware('throttle:5,1')->name('system.update');
 
         // Living style guide for the Liquid Glass design system.
-        Route::get('design-system', [Ops\DesignSystemController::class, 'index'])->name('design-system');
-        Route::get('design-system/applicant', [Ops\DesignSystemController::class, 'applicant'])->name('design-system.applicant');
+        Route::get('design-system', [Ops\DesignSystemController::class, 'index'])->middleware('permission:design-system.view,staff')->name('design-system');
+        Route::get('design-system/applicant', [Ops\DesignSystemController::class, 'applicant'])->middleware('permission:design-system.view,staff')->name('design-system.applicant');
 
         // Cases: work queues, workspace, findings and reports (Parts 5–6)
         Route::get('search', [Ops\SearchController::class, 'index'])->name('search');
@@ -149,7 +149,7 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
         Route::get('time-off', [Ops\Insights\TimeOffController::class, 'index'])->name('time-off.index');
         Route::post('time-off', [Ops\Insights\TimeOffController::class, 'store'])->middleware('throttle:20,1')->name('time-off.store');
         Route::post('time-off/{timeOff}/cancel', [Ops\Insights\TimeOffController::class, 'cancel'])->whereNumber('timeOff')->name('time-off.cancel');
-        Route::put('time-off/{timeOff}/review', [Ops\Insights\TimeOffController::class, 'review'])->whereNumber('timeOff')->middleware('permission:staff.manage,staff')->name('time-off.review');
+        Route::put('time-off/{timeOff}/review', [Ops\Insights\TimeOffController::class, 'review'])->whereNumber('timeOff')->middleware('permission:time-off.review,staff')->name('time-off.review');
 
         // Activity Explorer, management insights and staff quality (Part 9)
         Route::middleware('permission:audit.view,staff')->group(function () {
@@ -159,11 +159,13 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
         Route::prefix('insights')->name('insights.')->middleware('permission:insights.view,staff')->group(function () {
             Route::get('/', [Ops\Insights\InsightsController::class, 'overview'])->name('overview');
             Route::get('export/{table}', [Ops\Insights\InsightsController::class, 'export'])->whereIn('table', ['clients', 'products', 'months'])->name('export');
+        });
+        Route::prefix('insights')->name('insights.')->middleware('permission:staff-quality.view,staff')->group(function () {
             Route::get('staff', [Ops\Insights\StaffQualityController::class, 'index'])->name('staff');
             Route::get('staff/export', [Ops\Insights\StaffQualityController::class, 'export'])->name('staff.export');
             Route::get('staff/{staff}', [Ops\Insights\StaffQualityController::class, 'show'])->whereNumber('staff')->name('staff.show');
         });
-        Route::middleware('permission:products.manage,staff')->group(function () {
+        Route::middleware('permission:templates.manage,staff')->group(function () {
             Route::get('verification-templates', [Catalogue\VerificationTemplateController::class, 'index'])->name('verification-templates.index');
             Route::post('verification-templates', [Catalogue\VerificationTemplateController::class, 'store'])->name('verification-templates.store');
             Route::put('verification-templates/{template}', [Catalogue\VerificationTemplateController::class, 'update'])->whereNumber('template')->name('verification-templates.update');
@@ -176,7 +178,7 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
         });
 
         // Data migration from the legacy system (Part 10)
-        Route::prefix('migration')->name('migration.')->middleware('permission:settings.manage,staff')->group(function () {
+        Route::prefix('migration')->name('migration.')->middleware('permission:migration.manage,staff')->group(function () {
             Route::get('/', [Admin\MigrationController::class, 'index'])->name('index');
             Route::post('run', [Admin\MigrationController::class, 'run'])->middleware('throttle:6,1')->name('run');
             Route::post('invite', [Admin\MigrationController::class, 'invite'])->middleware('throttle:6,1')->name('invite');
@@ -198,15 +200,17 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
             Route::post('roles', [Admin\RoleController::class, 'store'])->name('roles.store');
             Route::put('roles', [Admin\RoleController::class, 'update'])->name('roles.update');
         });
+        Route::middleware('permission:emails.manage,staff')->group(function () {
+            Route::get('templates', [Admin\TemplateController::class, 'index'])->name('templates.index');
+            Route::get('templates/{event}', [Admin\TemplateController::class, 'edit'])->name('templates.edit');
+            Route::post('templates/{event}', [Admin\TemplateController::class, 'save'])->name('templates.save');
+            Route::delete('templates/{event}', [Admin\TemplateController::class, 'reset'])->name('templates.reset');
+        });
         Route::middleware('permission:settings.manage,staff')->group(function () {
             Route::get('holidays', [Admin\HolidayController::class, 'index'])->name('holidays.index');
             Route::post('holidays', [Admin\HolidayController::class, 'store'])->name('holidays.store');
             Route::post('holidays/federal', [Admin\HolidayController::class, 'addFederal'])->name('holidays.federal');
             Route::delete('holidays/{holiday}', [Admin\HolidayController::class, 'destroy'])->name('holidays.destroy');
-            Route::get('templates', [Admin\TemplateController::class, 'index'])->name('templates.index');
-            Route::get('templates/{event}', [Admin\TemplateController::class, 'edit'])->name('templates.edit');
-            Route::post('templates/{event}', [Admin\TemplateController::class, 'save'])->name('templates.save');
-            Route::delete('templates/{event}', [Admin\TemplateController::class, 'reset'])->name('templates.reset');
             Route::get('settings', [Admin\SystemSettingsController::class, 'index'])->name('settings.index');
             Route::put('settings', [Admin\SystemSettingsController::class, 'update'])->name('settings.update');
             Route::get('email', [Admin\EmailController::class, 'index'])->name('email.index');

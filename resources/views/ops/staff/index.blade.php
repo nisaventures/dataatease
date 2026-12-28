@@ -1,7 +1,7 @@
 <x-layouts.ops title="Staff & Roles">
     <div class="page-header">
         <div>
-            <h1>Staff &amp; roles</h1>
+            <h1>Staff &amp; Roles</h1>
             <p>Data At Ease team members who use the Operations Console. Two-step login is mandatory for everyone.</p>
         </div>
     </div>
@@ -16,7 +16,7 @@
                     @foreach ($staff as $member)
                         <tr>
                             <td class="cell-primary">{{ $member->name }}@if ($member->is(auth('staff')->user())) <span class="badge badge-accent no-dot">You</span>@endif<span class="cell-sub">{{ $member->email }}</span></td>
-                            <td>{{ $member->roles->pluck('name')->implode(', ') ?: '—' }}</td>
+                            <td>{{ $member->accessLabel() }}</td>
                             <td><span class="badge {{ $member->is_active ? 'badge-completed' : '' }}">{{ $member->is_active ? 'Active' : 'Inactive' }}</span></td>
                             <td>{{ $member->two_factor_confirmed_at ? 'Set up' : 'Pending first sign-in' }}</td>
                             <td class="nowrap">{{ $member->last_login_at?->appDateTime() ?? 'Never' }}</td>

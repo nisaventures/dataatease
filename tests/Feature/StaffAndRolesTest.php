@@ -96,4 +96,50 @@ class StaffAndRolesTest extends TestCase
         $this->post('/ops/holidays', ['date' => '2028-12-26', 'name' => 'Duplicate'])->assertSessionHasErrors('date');
         $this->get('/ops/holidays?year=2028')->assertOk()->assertSee('Office closure');
     }
+
+    public function test_every_menu_item_has_its_own_permission_and_people_can_have_custom_access(): void
+    {
+        $owner = $this->signInStaff();
+        $ops = StaffUser::factory()->withTwoFactor('JBSWY3DPEHPK3PXP')->create(['name' => 'Opal Operations']);
+        $ops->assignRole('Operations');
+
+        // The role table lists the new permissions under the sidebar headings.
+        $this->get('/ops/roles')->assertOk()->assertSee('Clients &amp; Catalog', false)
+            ->assertSee('Manage candidate and reporting templates')->assertSee('View the design system')->assertSee('Edit system emails');
+
+        // Operations by default: no Templates, Design System, System Emails or Data Migration.
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($ops, 'staff');
+        foreach (['/ops/verification-templates', '/ops/design-system', '/ops/templates', '/ops/migration', '/ops/insights/staff'] as $url) {
+            $this->get($url)->assertForbidden();
+        }
+        $this->get('/ops')->assertDontSee('Design System')->assertDontSee('System Emails');
+
+        // The Owner gives this one person Templates and the Design System on top of the role.
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($owner, 'staff');
+        $this->get("/ops/staff/{$ops->id}")->assertOk()->assertSee('What This Person Can Do')->assertSee('Custom Access (choose below)');
+        $base = ['name' => $ops->name, 'email' => $ops->email, 'is_active' => 1, 'access_form' => 1, 'reason' => 'Covers templates this month'];
+        $this->put("/ops/staff/{$ops->id}", $base + ['role' => 'Operations', 'permissions' => ['cases.view', 'templates.manage', 'design-system.view']])->assertRedirect();
+        $ops = $ops->fresh();
+        $this->assertSame(['design-system.view', 'templates.manage'], $ops->getDirectPermissions()->pluck('name')->sort()->values()->all()); // the role's own are not copied
+        $this->assertSame('Operations + 2 extra', $ops->accessLabel());
+        $this->assertDatabaseHas('audit_logs', ['event' => 'permissions_changed', 'auditable_id' => $ops->id]);
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($ops, 'staff');
+        $this->get('/ops/verification-templates')->assertOk();
+        $this->get('/ops/design-system')->assertOk();
+
+        // Custom Access: exactly what is ticked, less than the Operations role.
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($owner, 'staff');
+        $this->put("/ops/staff/{$ops->id}", $base + ['role' => 'custom', 'permissions' => ['cases.view']])->assertRedirect();
+        $ops = $ops->fresh();
+        $this->assertSame([], $ops->getRoleNames()->all());
+        $this->assertSame('Custom Access', $ops->accessLabel());
+        $this->assertTrue($ops->can('cases.view'));
+        $this->assertFalse($ops->can('cases.manage'));
+        $this->get('/ops/staff')->assertSee('Custom Access');
+    }
 }

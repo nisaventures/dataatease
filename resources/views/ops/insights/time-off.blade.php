@@ -8,11 +8,11 @@
 <x-layouts.ops title="Time Off">
     <div class="page-header">
         <div>
-            <h1>{{ $me->can('insights.view') ? 'Staff Quality' : 'Time Off' }}</h1>
+            <h1>{{ $me->can('staff-quality.view') ? 'Staff Quality' : 'Time Off' }}</h1>
             <p>Request time off and follow its review.@if ($reviewer) Approve or reject requests, and see the days each employee has taken by month or for the year.@endif Weekends and holidays are not counted as days off.</p>
         </div>
     </div>
-    @can('insights.view')@include('ops.insights._tabs')@endcan
+    @can('staff-quality.view')@include('ops.insights._tabs')@endcan
 
     <div class="grid grid-2">
         <section class="card" id="request">

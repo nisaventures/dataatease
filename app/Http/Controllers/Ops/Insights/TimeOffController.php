@@ -24,7 +24,7 @@ class TimeOffController extends Controller
     {
         /** @var StaffUser $me */
         $me = $request->user('staff');
-        $reviewer = $me->can('staff.manage');
+        $reviewer = $me->can('time-off.review');
         $year = (int) $request->integer('year', now()->year);
         $year = $year >= 2000 && $year <= 2100 ? $year : now()->year;
         $month = $request->integer('month');

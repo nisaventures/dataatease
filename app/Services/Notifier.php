@@ -138,7 +138,7 @@ class Notifier
 
     public function timeOffRequested(TimeOffRequest $request): void
     {
-        $reviewers = StaffUser::where('is_active', true)->get()->filter(fn (StaffUser $s) => $s->can('staff.manage') && $s->id !== $request->staff_user_id);
+        $reviewers = StaffUser::where('is_active', true)->get()->filter(fn (StaffUser $s) => $s->can('time-off.review') && $s->id !== $request->staff_user_id);
         $this->toStaffMembers('time_off_requested', $request, $reviewers);
     }
 
