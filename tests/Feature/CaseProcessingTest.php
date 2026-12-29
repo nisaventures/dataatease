@@ -287,9 +287,9 @@ class CaseProcessingTest extends TestCase
         $entry = $order->entries()->first();
         $entry->update(['original_data' => $entry->data]);
 
-        $this->put("/ops/cases/{$order->uuid}/applicant/employment", ['entry_id' => $entry->id, 'employer' => 'Acme Health', 'position' => 'Nurse', 'city' => 'Atlanta', 'country_code' => 'US', 'start' => '01/2020', 'is_current' => '1', 'may_contact' => 'yes'])
+        $this->put("/ops/cases/{$order->uuid}/applicant/employment", ['entry_id' => $entry->id, 'employer' => 'Acme Health', 'position' => 'Nurse', 'line1' => '1 Peachtree St', 'postal_code' => '30303', 'city' => 'Atlanta', 'country_code' => 'US', 'start' => '01/2020', 'is_current' => '1', 'may_contact' => 'yes'])
             ->assertSessionHasErrors('reason');
-        $this->put("/ops/cases/{$order->uuid}/applicant/employment", ['entry_id' => $entry->id, 'employer' => 'Acme Health', 'position' => 'Nurse', 'city' => 'Atlanta', 'country_code' => 'US', 'start' => '01/2020', 'is_current' => '1', 'may_contact' => 'yes', 'reason' => 'Employer confirmed legal name'])
+        $this->put("/ops/cases/{$order->uuid}/applicant/employment", ['entry_id' => $entry->id, 'employer' => 'Acme Health', 'position' => 'Nurse', 'line1' => '1 Peachtree St', 'postal_code' => '30303', 'city' => 'Atlanta', 'country_code' => 'US', 'start' => '01/2020', 'is_current' => '1', 'may_contact' => 'yes', 'reason' => 'Employer confirmed legal name'])
             ->assertRedirect();
         $this->assertSame('Acme Health', $entry->fresh()->data['employer']);
         $this->assertSame('Acme', $entry->fresh()->original_data['employer']);

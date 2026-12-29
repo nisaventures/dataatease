@@ -133,7 +133,11 @@ class ApplicantFormTest extends TestCase
         // Employment: at least one entry; "currently working" makes the end date optional, unticking needs it again.
         $this->post('/apply/form/section_employment')->assertSessionHasErrors('entries');
         $this->get('/apply/form/section_employment?entry=new')->assertOk()->assertSee('id="f-employer"', false)->assertSee('data-show-when="is_current|!=|1"', false)->assertDontSee('<x-field', false);
-        $job = ['employer' => 'Acme', 'position' => 'Nurse', 'city' => 'Atlanta', 'country_code' => 'US', 'start' => '2020-01', 'may_contact' => 'yes'];
+        // The employer's full address is asked for, with the same address lookup as Current Address (round 25).
+        $this->get('/apply/form/section_employment?entry=new')->assertSee('Employer Street Address')->assertSee('data-address-search', false)->assertSee('data-postal-lookup', false);
+        $this->post('/apply/form/section_employment/entries', ['employer' => 'Acme', 'position' => 'Nurse', 'city' => 'Atlanta', 'country_code' => 'US', 'start' => '2020-01', 'may_contact' => 'yes', 'is_current' => '1'])
+            ->assertSessionHasErrors(['line1', 'postal_code']);
+        $job = ['employer' => 'Acme', 'position' => 'Nurse', 'line1' => '1 Peachtree St', 'postal_code' => '30303', 'city' => 'Atlanta', 'country_code' => 'US', 'start' => '2020-01', 'may_contact' => 'yes'];
         $this->post('/apply/form/section_employment/entries', $job + ['is_current' => '0'])->assertSessionHasErrors('end');
         $this->post('/apply/form/section_employment/entries', $job + ['is_current' => '1', 'end' => '2019-01'])->assertSessionHasNoErrors();
         $entry = $order->entries()->where('section_key', 'employment')->first();

@@ -121,7 +121,7 @@ class ClientPortalTest extends TestCase
         $this->assertSame('Rivera-Lopez', $order->applicant->fresh()->last_name);
         $this->assertSame('123-45-6789', $order->applicant->fresh()->national_id, 'Leaving the SSN empty keeps it.');
 
-        $job = ['employer' => 'Acme Health', 'position' => 'Nurse', 'city' => 'Atlanta', 'country_code' => 'US', 'start' => '01/2020', 'is_current' => '1', 'may_contact' => 'yes'];
+        $job = ['employer' => 'Acme Health', 'position' => 'Nurse', 'line1' => '1 Peachtree St', 'postal_code' => '30303', 'city' => 'Atlanta', 'country_code' => 'US', 'start' => '01/2020', 'is_current' => '1', 'may_contact' => 'yes'];
         $this->put("/portal/orders/{$order->uuid}/edit/employment", $job + ['entry_id' => $entry->id])->assertRedirect();
         $this->assertSame('Acme Health', $entry->fresh()->data['employer']);
         $this->assertSame('Acme', $entry->fresh()->original_data['employer'], 'The applicant\'s original answer is kept.');
