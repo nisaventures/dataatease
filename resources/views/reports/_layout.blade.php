@@ -18,14 +18,14 @@
     header { position: fixed; top: -92px; left: 0; right: 0; height: 70px; border-bottom: 2px solid #D4418E; }
     header .logo { position: absolute; left: 0; top: 0; width: 38px; height: 38px; }
     header .brand { position: absolute; left: 48px; top: 0; font-size: 15pt; line-height: 1; font-weight: bold; color: #1d1d24; }
-    header .brand span { color: #D4418E; }
+    header .brand span { color: #D4418E; position: relative; top: -2px; }
     header .sub { position: absolute; left: 48px; top: 27px; font-size: 8pt; line-height: 1; color: #555; }
     header .doc { position: absolute; right: 0; top: 0; text-align: right; font-size: 8pt; color: #555; }
     header .doc strong { display: block; font-size: 10.5pt; color: #1d1d24; }
     footer { position: fixed; bottom: -48px; left: 0; right: 0; height: 36px; border-top: 1px solid #ccc; font-size: 7pt; color: #666; }
     footer .conf { position: absolute; left: 0; top: 6px; width: 78%; }
     h1 { font-size: 16pt; margin: 0 0 4px; color: #1d1d24; }
-    h2 { font-size: 11.5pt; margin: 18px 0 6px; padding: 6px 10px; background: #f4eef3; border-left: 4px solid #D4418E; color: #1d1d24; }
+    h2 { font-size: 11.5pt; margin: 18px 0 6px; padding: 3px 10px 9px; background: #f4eef3; border-left: 4px solid #D4418E; color: #1d1d24; }
     h3 { font-size: 10pt; margin: 12px 0 4px; color: #1d1d24; }
     .muted { color: #666; }
     .small { font-size: 8pt; }
