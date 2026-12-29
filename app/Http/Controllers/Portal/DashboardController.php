@@ -55,7 +55,8 @@ class DashboardController extends Controller
 
         return Order::forCompany($company)->whereIn('id', $recentIds)->with(['applicant', 'statusHistory', 'company'])->get()
             ->map(function (Order $order) use ($perOrder) {
-                $lines = OrderController::timeline($order);
+                // Repeats ("Report downloaded x4, x3, x2…") show once, as the latest with its count.
+                $lines = OrderController::timeline($order)->unique(fn ($l) => preg_replace('/ x\d+$/', '', $l['title']).'|'.($l['detail'] ?? ''))->values();
 
                 return ['order' => $order, 'lines' => $lines->take($perOrder), 'more' => max(0, $lines->count() - $perOrder), 'last' => $lines->first()['at'] ?? $order->updated_at];
             })

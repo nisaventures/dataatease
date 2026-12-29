@@ -18,6 +18,7 @@ use App\Notifications\ApplicantFormInvitation;
 use App\Services\CaseProcessing;
 use App\Services\OrderPlacement;
 use App\Services\Reports;
+use App\Support\Audit;
 use App\Support\Features;
 use App\Support\SimpleXlsx;
 use Database\Seeders\ConsentDocumentSeeder;
@@ -525,5 +526,25 @@ class ClientPortalTest extends TestCase
         $this->assertSame(['Adams'], $names($this->get('/ops/cases?queue=all&product='.$this->product(3)->id.'&q=Adams')));
         $this->assertSame([], $names($this->get('/ops/cases?queue=all&ordered_from='.now()->addDay()->format('m/d/Y'))));
         $this->assertCount(2, $names($this->get('/ops/cases?queue=all&ordered_from='.now()->format('m/d/Y').'&ordered_until='.now()->format('m/d/Y'))));
+    }
+
+    public function test_repeated_activity_is_one_line_with_a_count_on_both_dashboards(): void
+    {
+        $order = $this->requestedOrder();
+        $staff = $this->signInStaff();
+        foreach ([$staff, $staff, $this->admin] as $who) {
+            Audit::event('report_downloaded', $order, ['type' => 'full'], actor: $who);
+        }
+        $html = $this->get('/ops')->assertOk()->assertSee('Report downloaded x3')->getContent();
+        $this->assertSame(1, substr_count($html, 'Report downloaded'));
+        $this->assertStringContainsString(e($this->admin->name).' and '.e($staff->name).' · Latest ', $html); // newest first
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($this->admin, 'client');
+        Audit::event('report_downloaded', $order, ['type' => 'progress'], actor: $this->admin);
+        Audit::event('report_downloaded', $order, ['type' => 'progress'], actor: $this->admin);
+        $portal = $this->get('/portal')->assertOk()->getContent();
+        $this->assertSame(1, substr_count($portal, 'Progress report downloaded'));
+        $this->assertStringContainsString('Progress report downloaded x2', $portal);
     }
 }

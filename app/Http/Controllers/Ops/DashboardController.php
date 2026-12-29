@@ -98,14 +98,30 @@ class DashboardController extends Controller
         $byOrder = $logs->whereNotNull('order_id')->groupBy('order_id')->take($orders);
         $cases = Order::withTrashed()->with(['applicant', 'company'])->whereIn('id', $byOrder->keys())->get()->keyBy('id');
 
-        $groups = $byOrder->map(fn ($items, $id) => ['order' => $cases[$id] ?? null, 'logs' => $items->take($perOrder), 'more' => max(0, $items->count() - $perOrder), 'last' => $items->first()->created_at])
-            ->filter(fn ($g) => $g['order'])->values();
+        $groups = $byOrder->map(function ($items, $id) use ($cases, $perOrder) {
+            $lines = self::collapse($items);
 
-        $other = $logs->whereNull('order_id')->take($perOrder);
+            return ['order' => $cases[$id] ?? null, 'lines' => $lines->take($perOrder), 'more' => max(0, $lines->count() - $perOrder), 'last' => $items->first()->created_at];
+        })->filter(fn ($g) => $g['order'])->values();
+
+        $other = $logs->whereNull('order_id');
         if ($other->isNotEmpty()) {
-            $groups->push(['order' => null, 'logs' => $other, 'more' => 0, 'last' => $other->first()->created_at]);
+            $groups->push(['order' => null, 'lines' => self::collapse($other)->take($perOrder), 'more' => 0, 'last' => $other->first()->created_at]);
         }
 
         return $groups;
+    }
+
+    /**
+     * The same thing done several times ("Report downloaded" by three people) is one line
+     * with a count and the people who did it (round 25), shown where it last happened.
+     *
+     * @return Collection<int, array{log: AuditLog, count: int, actors: list<string>}>
+     */
+    private static function collapse(Collection $logs): Collection
+    {
+        return $logs->groupBy(fn (AuditLog $l) => implode('|', [$l->event, $l->auditable_type, $l->product_id, $l->reason]))
+            ->map(fn ($same) => ['log' => $same->first(), 'count' => $same->count(), 'actors' => $same->map(fn ($l) => $l->actor_name ?? 'System')->unique()->values()->all()])
+            ->sortByDesc(fn ($line) => $line['log']->id)->values();
     }
 }
