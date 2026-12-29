@@ -158,6 +158,7 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
             Route::get('{conversation}', [Ops\Chat\ChatController::class, 'show'])->whereUuid('conversation')->name('show');
             Route::post('{conversation}/messages', [Ops\Chat\ChatController::class, 'send'])->whereUuid('conversation')->middleware('throttle:60,1')->name('send');
             Route::get('{conversation}/poll', [Ops\Chat\ChatController::class, 'poll'])->whereUuid('conversation')->name('poll');
+            Route::put('{conversation}/messages/{message}', [Ops\Chat\ChatController::class, 'update'])->whereUuid('conversation')->whereNumber('message')->name('message.update');
             Route::delete('{conversation}/messages/{message}', [Ops\Chat\ChatController::class, 'destroy'])->whereUuid('conversation')->whereNumber('message')->name('message.destroy');
             Route::put('{conversation}/members', [Ops\Chat\ChatController::class, 'members'])->whereUuid('conversation')->name('members');
             Route::post('{conversation}/leave', [Ops\Chat\ChatController::class, 'leave'])->whereUuid('conversation')->name('leave');

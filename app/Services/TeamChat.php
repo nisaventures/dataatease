@@ -126,6 +126,23 @@ class TeamChat
         $existing ? $existing->delete() : $message->reactions()->create(['staff_user_id' => $me->id, 'reaction' => $reaction]);
     }
 
+    /** The author changes the text of a message; it then shows "Edited". Case mentions follow the new text. */
+    public function edit(ChatMessage $message, StaffUser $me, string $body): ChatMessage
+    {
+        $body = trim($body);
+        if ($body === trim((string) $message->body)) {
+            return $message;
+        }
+        DB::transaction(function () use ($message, $me, $body) {
+            $message->update(['body' => $body, 'edited_at' => now()]);
+            preg_match_all(self::MENTION, $body, $m);
+            $message->orders()->sync($m[1] ? Order::whereIn('reference', array_map('strtoupper', $m[1]))->pluck('id') : []);
+            Audit::event('chat_message_edited', $message->conversation, ['message' => $message->id], actor: $me);
+        });
+
+        return $message;
+    }
+
     public function delete(ChatMessage $message, StaffUser $me): void
     {
         $message->delete();

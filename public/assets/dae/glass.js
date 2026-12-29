@@ -1248,6 +1248,7 @@ document.addEventListener('change', function (e) {
     Array.prototype.slice.call(box.children).forEach(function (el) {
       if (!document.getElementById(el.id)) { list.appendChild(el); added = el; }
     });
+    if (added) { wireImages(list); }
     // A new reply: update (or add) the "N Replies" link on the message it answers.
     var parentId = added && added.getAttribute('data-reply-parent');
     var parent = parentId && !list.hasAttribute('data-in-thread') && document.getElementById('message-' + parentId);
@@ -1293,6 +1294,10 @@ document.addEventListener('change', function (e) {
         if (!d) { return; }
         append(d.html, d.last_id, false);
         Object.keys(d.reactions || {}).forEach(function (id) { swapReactions(id, d.reactions[id]); });
+        Object.keys(d.edits || {}).forEach(function (id) {
+          var article = list.querySelector('.chat-message[data-message-id="' + id + '"]');
+          if (article && !article.classList.contains('is-editing') && article.getAttribute('data-edited') !== String(d.edits[id].at)) { replaceArticle(article, d.edits[id].html); }
+        });
       })
       .catch(function () {});
   }
@@ -1326,6 +1331,73 @@ document.addEventListener('change', function (e) {
         if (queued) { queued = false; if (input.value.trim()) { form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit', { cancelable: true })); } }
       });
   });
+
+  // Edit your own message (round 25): the text turns into a box; Enter saves, Esc cancels.
+  function stopEditing(article) {
+    var f = article.querySelector('[data-chat-edit-form]');
+    if (!f) { return; }
+    var box = f.querySelector('textarea');
+    box.value = box.defaultValue;
+    f.hidden = true;
+    article.classList.remove('is-editing');
+  }
+  function replaceArticle(article, html) {
+    var holder = document.createElement('div');
+    holder.innerHTML = html;
+    var fresh = holder.querySelector('.chat-message');
+    if (fresh) { article.replaceWith(fresh); wireImages(fresh); }
+  }
+  list.addEventListener('click', function (e) {
+    var edit = e.target.closest('[data-chat-edit]');
+    var cancel = e.target.closest('[data-chat-edit-cancel]');
+    if (edit) {
+      var article = edit.closest('.chat-message');
+      var f = article.querySelector('[data-chat-edit-form]');
+      if (!f) { return; }
+      article.classList.add('is-editing');
+      f.hidden = false;
+      var box = f.querySelector('textarea');
+      box.focus();
+      box.setSelectionRange(box.value.length, box.value.length);
+    } else if (cancel) {
+      stopEditing(cancel.closest('.chat-message'));
+    }
+  });
+  list.addEventListener('keydown', function (e) {
+    var box = e.target.closest('[data-chat-edit-form] textarea');
+    if (!box) { return; }
+    if (e.key === 'Escape') { e.preventDefault(); stopEditing(box.closest('.chat-message')); }
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); box.form.requestSubmit(); }
+  });
+  list.addEventListener('submit', function (e) {
+    var f = e.target.closest('[data-chat-edit-form]');
+    if (!f) { return; }
+    e.preventDefault();
+    var article = f.closest('.chat-message');
+    fetch(f.action, { method: 'POST', body: new FormData(f), credentials: 'same-origin', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': token } })
+      .then(function (r) {
+        if (r.status === 422) { return r.json().then(function (b) { var k = Object.keys(b.errors || {}); alert(k.length ? b.errors[k[0]][0] : 'The message could not be saved.'); return null; }); }
+        if (!r.ok) { throw new Error('edit'); }
+        return r.json();
+      })
+      .then(function (d) { if (d) { replaceArticle(article, d.html); } })
+      .catch(function () { f.submit(); });
+  });
+
+  // An image that cannot be shown becomes a link to open or download it.
+  function wireImages(root) {
+    Array.prototype.forEach.call(root.querySelectorAll('img[data-chat-img]'), function (img) {
+      function broken() {
+        var a = img.closest('.chat-image');
+        if (!a || a.classList.contains('is-broken')) { return; }
+        a.classList.add('is-broken');
+        a.textContent = 'Open image: ' + (img.getAttribute('alt') || 'attachment');
+      }
+      if (img.complete && img.naturalWidth === 0 && img.getAttribute('src')) { broken(); }
+      img.addEventListener('error', broken);
+    });
+  }
+  wireImages(list);
 
   // Reactions (round 25): toggled without reloading.
   list.addEventListener('submit', function (e) {

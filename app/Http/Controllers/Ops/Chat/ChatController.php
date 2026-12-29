@@ -132,10 +132,12 @@ class ChatController extends Controller
 
         // Reactions on recent messages, so others' reactions appear without reloading.
         $me = $request->user('staff');
-        $reactions = $chat->messages()->with('reactions.staff')->latest('id')->limit(100)->get()
-            ->mapWithKeys(fn ($m) => [$m->id => view('ops.chat._reactions', ['message' => $m, 'me' => $me, 'open' => $chat])->render()]);
+        $recent = $chat->messages()->with(self::WITH)->withCount('replies')->where('id', '<=', $after)->latest('id')->limit(100)->get();
+        $reactions = $recent->mapWithKeys(fn ($m) => [$m->id => view('ops.chat._reactions', ['message' => $m, 'me' => $me, 'open' => $chat])->render()]);
+        // Edited messages, so everyone sees the new text (the page compares data-edited).
+        $edits = $recent->whereNotNull('edited_at')->mapWithKeys(fn ($m) => [$m->id => ['at' => $m->edited_at->getTimestamp(), 'html' => $this->messagesHtml($request, $chat, collect([$m]))]]);
 
-        return response()->json(['html' => $this->messagesHtml($request, $chat, $messages), 'last_id' => $messages->last()?->id ?? $after, 'reactions' => $reactions]);
+        return response()->json(['html' => $this->messagesHtml($request, $chat, $messages), 'last_id' => $messages->last()?->id ?? $after, 'reactions' => $reactions, 'edits' => $edits]);
     }
 
     /** Add or remove a reaction (👍 ❓ ✅ ❌). */
@@ -162,9 +164,34 @@ class ChatController extends Controller
         abort_if(ChatMessage::withTrashed()->find($doc->owner_id)?->trashed(), 404);
         $inline = $doc->isImage() && ! $request->boolean('download');
 
-        return Storage::disk($doc->disk)->response($doc->path, $doc->original_name, [
-            'Content-Type' => $doc->mime, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, max-age=86400',
+        $disk = Storage::disk($doc->disk);
+        abort_unless($disk->exists($doc->path), 404);
+        // Stray output from the host (a blank line, a notice) would corrupt the image, so clear it first.
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+
+        return $disk->response($doc->path, $doc->original_name, [
+            'Content-Type' => $doc->mime, 'Content-Length' => (string) $disk->size($doc->path),
+            'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, max-age=86400',
         ], $inline ? 'inline' : 'attachment');
+    }
+
+    /** The author edits their own message (round 25). */
+    public function update(Request $request, string $conversation, int $message): RedirectResponse|JsonResponse
+    {
+        $chat = $this->conversation($request, $conversation);
+        $item = $chat->messages()->findOrFail($message);
+        abort_unless($item->staff_user_id === $request->user('staff')->id, 403, 'You can edit only your own messages.');
+        $required = $item->attachments()->exists() ? 'nullable' : 'required';
+        $body = (string) $request->validate(['body' => [$required, 'string', 'max:5000']], ['body.required' => 'Write a message, or delete it instead.'])['body'];
+        $this->chat->edit($item, $request->user('staff'), $body);
+
+        if ($request->expectsJson()) {
+            return response()->json(['html' => $this->messagesHtml($request, $chat, collect([$item->fresh(self::WITH)->loadCount('replies')]))]);
+        }
+
+        return redirect()->to(route('ops.chat.show', $chat).'#message-'.$item->id)->with('status', 'Message edited.');
     }
 
     public function destroy(Request $request, string $conversation, int $message): RedirectResponse

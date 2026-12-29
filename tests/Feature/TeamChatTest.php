@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AuditLog;
 use App\Models\ChatConversation;
 use App\Models\ClientUser;
 use App\Models\Product;
@@ -222,5 +223,30 @@ class TeamChatTest extends TestCase
         $this->as($raj)->get($url)->assertNotFound();
         $this->as($owner)->postJson("/ops/chat/{$chat->uuid}/messages", ['files' => [UploadedFile::fake()->create('virus.exe', 1)]])->assertStatus(422);
         $this->postJson("/ops/chat/{$chat->uuid}/messages", [])->assertJsonValidationErrors(['body' => 'Write a message or attach a file.']);
+    }
+
+    public function test_authors_edit_their_own_messages_and_everyone_sees_edited(): void
+    {
+        $owner = $this->signInStaff();
+        $megha = $this->staff('Megha Shah');
+        $chat = app(TeamChat::class)->direct($owner, $megha);
+        $mine = app(TeamChat::class)->send($chat, $owner, 'I am out.');
+        $hers = app(TeamChat::class)->send($chat, $megha, 'Thanks.');
+        $url = "/ops/chat/{$chat->uuid}";
+
+        $this->get($url)->assertSee('aria-label="Edit this message"', false)->assertSee('data-chat-edit-form', false);
+        $this->putJson("{$url}/messages/{$mine->id}", ['body' => 'I am out until 3 PM.'])->assertOk()
+            ->assertJsonPath('html', fn ($h) => str_contains($h, 'I am out until 3 PM.') && str_contains($h, '>Edited</span>'));
+        $this->assertNotNull($mine->fresh()->edited_at);
+        $this->assertTrue(AuditLog::where('event', 'chat_message_edited')->exists());
+
+        // Others see it as edited, also through the live refresh.
+        $this->as($megha)->get($url)->assertSee('I am out until 3 PM.')->assertSee('>Edited</span>', false);
+        $this->getJson("{$url}/poll?after={$hers->id}")->assertJsonPath("edits.{$mine->id}.at", $mine->fresh()->edited_at->getTimestamp());
+
+        // Nobody can edit someone else's message, and a message cannot be emptied.
+        $this->putJson("{$url}/messages/{$mine->id}", ['body' => 'Hijacked'])->assertForbidden();
+        $this->as($owner)->putJson("{$url}/messages/{$mine->id}", ['body' => ''])->assertJsonValidationErrors(['body' => 'Write a message, or delete it instead.']);
+        $this->assertSame('I am out until 3 PM.', $mine->fresh()->body);
     }
 }

@@ -1368,3 +1368,13 @@ a.hbar-name:hover { color: var(--accent); }
 .chat-files { align-items: flex-start; }
 .chat-reactions .reaction-empty { order: 1; }
 .select-visibility { width: 82px; }
+
+/* Team Chat: edit a message (round 25) */
+.chat-edited { font-size: 12px; color: var(--muted); font-style: italic; }
+
+.chat-edit { display: grid; gap: 6px; margin-top: 4px; min-width: min(420px, 70vw); }
+.chat-edit[hidden] { display: none; }
+.chat-edit-actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.chat-edit-actions .muted { margin-right: auto; }
+.chat-message.is-editing .chat-text, .chat-message.is-editing .chat-reactions { display: none; }
+.chat-image.is-broken { display: flex; align-items: center; gap: 8px; padding: 8px 12px; color: var(--ink); text-decoration: none; font-size: 13px; }
