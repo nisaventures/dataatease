@@ -33,6 +33,7 @@ class ApplicationController extends Controller
     {
         /** @var ApplicationContext $context */
         $context = $request->attributes->get('application');
+        $context->order->useCurrentConsentWording();
 
         return new ApplicationForm($context);
     }

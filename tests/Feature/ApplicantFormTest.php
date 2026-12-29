@@ -6,11 +6,15 @@ use App\Models\ApplicantInvitation;
 use App\Models\AuditLog;
 use App\Models\ClientUser;
 use App\Models\Company;
+use App\Models\ConsentDocument;
+use App\Models\ConsentDocumentVersion;
 use App\Models\Document;
+use App\Models\FormTemplateVersion;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\StaffUser;
 use App\Notifications\ApplicantFormInvitation;
+use App\Services\OrderPlacement;
 use App\Services\Reports;
 use Database\Seeders\ConsentDocumentSeeder;
 use Database\Seeders\DefaultFormTemplateSeeder;
@@ -297,5 +301,27 @@ class ApplicantFormTest extends TestCase
         $this->get('/portal/orders/new')->assertOk();
         $this->get('/portal')->assertOk()->assertSee('Jamie Rivera');
         $this->get('/portal/orders/'.Order::first()->uuid)->assertOk()->assertSee('Waiting for the applicant')->assertDontSee('turnaround');
+    }
+
+    public function test_new_consent_wording_reaches_unsigned_orders_and_signed_ones_keep_their_text(): void
+    {
+        [$unsigned] = $this->placeOrder($this->products(5));
+        $signed = app(OrderPlacement::class)->place($this->client->company, $this->client, ['first_name' => 'Al', 'last_name' => 'Ng', 'email' => 'al@example.com'],
+            [Product::where('legacy_id', 5)->value('id')], null, 'applicant');
+        $signed->consents()->create(['page_key' => 'authorization', 'consent_document_version_id' => ConsentDocumentVersion::value('id'), 'text_sha256' => str_repeat('a', 64), 'typed_name' => 'Al Ng', 'signed_at' => now()]);
+        $before = $unsigned->form_template_version_id;
+
+        ConsentDocument::where('key', 'fcra_authorization')->first()->publishVersion('I, {applicant}, authorize {company} (new text).', 'Counsel update');
+
+        $this->actingAs($this->client, 'client')->get("/portal/orders/{$unsigned->uuid}/release")->assertOk()
+            ->assertSee('I, '.$unsigned->applicant->fullName().', authorize '.$this->client->company->name.' (new text).')->assertSee('Disclosure and Authorization');
+        $this->assertNotSame($before, $unsigned->fresh()->form_template_version_id);
+        $this->get("/portal/orders/{$signed->uuid}/release")->assertOk()->assertDontSee('(new text)');
+        $this->assertSame($before, $signed->fresh()->form_template_version_id, 'Signed orders keep the text that was signed.');
+
+        $new = app(OrderPlacement::class)->place($this->client->company, $this->client, ['first_name' => 'Bo', 'last_name' => 'Li', 'email' => 'bo@example.com'],
+            [Product::where('legacy_id', 5)->value('id')], null, 'applicant');
+        $this->assertStringContainsString('(new text)', $new->releasePages()->first()['consent']['body']);
+        $this->assertSame(2, FormTemplateVersion::count(), 'One new form version, not one per order.');
     }
 }

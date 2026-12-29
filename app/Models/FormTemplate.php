@@ -4,12 +4,14 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\TitleCased;
+use App\Support\Audit;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 
 /**
  * An applicant form for a country (optionally a state or a single client).
@@ -119,6 +121,46 @@ class FormTemplate extends Model
 
             return $data;
         })->all();
+    }
+
+    /**
+     * Consent wording published in the Operations Console reaches the form (round 25): when a
+     * consent used by the latest published version has a newer version, a new form version is
+     * published with only the consent texts refreshed (draft page edits are left unpublished).
+     * Returns the latest version.
+     */
+    public function publishConsentUpdates(): ?FormTemplateVersion
+    {
+        $latest = $this->versions()->first();
+        if (! $latest) {
+            return null;
+        }
+        $docs = ConsentDocument::with('currentVersion')->whereIn('id', collect($latest->pages)->pluck('consent_document_id')->filter())->get()->keyBy('id');
+        $changed = false;
+        $pages = collect($latest->pages)->map(function (array $page) use ($docs, &$changed) {
+            $doc = $docs[$page['consent_document_id'] ?? 0] ?? null;
+            $current = $doc?->currentVersion;
+            if ($current && isset($page['consent']) && ($page['consent']['version_id'] ?? null) !== $current->id) {
+                $page['consent'] = ['key' => $doc->key, 'title' => $doc->title, 'version_id' => $current->id, 'version' => $current->version, 'body' => $current->body];
+                $changed = true;
+            }
+
+            return $page;
+        })->all();
+        if (! $changed) {
+            return $latest;
+        }
+
+        return DB::transaction(function () use ($pages) {
+            $next = (int) $this->versions()->lockForUpdate()->max('version') + 1;
+            $version = $this->versions()->create([
+                'version' => $next, 'pages' => $pages, 'published_at' => now(),
+                'change_note' => 'Consent wording updated (published automatically when the consent text changed).',
+            ]);
+            Audit::event('form_consents_updated', $this, ['version' => $next]);
+
+            return $version;
+        });
     }
 
     public function auditCompanyId(): ?int

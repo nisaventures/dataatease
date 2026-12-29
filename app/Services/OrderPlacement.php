@@ -81,7 +81,7 @@ class OrderPlacement
             throw new RuntimeException('No published applicant form is available. Publish one in the Operations Console form builder.');
         }
 
-        return $template->versions()->first();
+        return $template->publishConsentUpdates() ?? $template->versions()->first();
     }
 
     /**

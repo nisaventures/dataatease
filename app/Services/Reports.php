@@ -187,8 +187,9 @@ class Reports
     {
         return $this->pdf('reports.signed-release', [
             'order' => $order,
-            'pages' => $order->authorizationPages(),
+            'pages' => $order->releasePages(),
             'title' => 'Signed Disclosure and Authorization',
+            'compact' => true,
         ] + $signing)->output();
     }
 

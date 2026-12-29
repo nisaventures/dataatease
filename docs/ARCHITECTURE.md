@@ -122,3 +122,7 @@ Report PDFs end with notices from `App\Support\ReportNotices`, stacked: WARNING 
 ## Two-step login per role (round 25)
 
 Staff & Roles > Roles & Permissions > Two-Step Login: on or off per staff role (Owner included) and for Custom Access people, stored in system setting `staff_two_factor` (role name or `__custom` => bool; missing = on). `StaffUser::requiresTwoFactor()` reads it; `asksForTwoFactor()` decides whether sign-in asks for a code (for staff only when required; clients unchanged). Changes need a reason and are audited (`two_factor_policy_changed`).
+
+## Consent wording reaches the form (round 25)
+
+A published applicant-form version holds a copy of each consent text. `FormTemplate::publishConsentUpdates()` publishes a new version with only the consent texts refreshed when a consent has a newer version (called when an order is placed). `Order::useCurrentConsentWording()` moves an order nobody has signed yet to that version (same pages); it runs when the form or the printable release is opened. Signed orders keep the text that was signed. The printable release (`portal/orders/release`) and the hand-signed release PDF (`reports/signed-release`) use the signed-authorization layout and only the signature page's text (`Order::releasePages()`).

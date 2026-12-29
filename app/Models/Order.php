@@ -133,6 +133,37 @@ class Order extends Model
             ->values();
     }
 
+    /**
+     * An order nobody has signed yet uses the latest consent wording (round 25): it moves to the
+     * form version with the refreshed texts, when that version has the same pages. Once anything
+     * is signed, the order keeps exactly the text that was signed.
+     */
+    public function useCurrentConsentWording(): void
+    {
+        $version = $this->formVersion;
+        if (! $version || $this->status === 'completed' || $this->consents()->exists()) {
+            return;
+        }
+        $latest = $version->template?->publishConsentUpdates();
+        if (! $latest || $latest->id === $version->id) {
+            return;
+        }
+        $keys = fn ($v) => collect($v->pages)->pluck('key')->all();
+        if ($keys($latest) === $keys($version)) {
+            $this->forceFill(['form_template_version_id' => $latest->id])->save();
+            $this->unsetRelation('formVersion');
+        }
+    }
+
+    /** The authorization text(s) the applicant signs: the form's signature pages (round 25), else every consent page. */
+    public function releasePages(): Collection
+    {
+        $pages = $this->authorizationPages();
+        $signed = $pages->where('type', 'signature')->values();
+
+        return $signed->isNotEmpty() ? $signed : $pages;
+    }
+
     public function formVersion(): BelongsTo
     {
         return $this->belongsTo(FormTemplateVersion::class, 'form_template_version_id');

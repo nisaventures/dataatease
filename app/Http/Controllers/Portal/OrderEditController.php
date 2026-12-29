@@ -234,7 +234,8 @@ class OrderEditController extends Controller
     public function release(Request $request, string $order): View
     {
         $order = $this->order($request, $order);
-        $pages = $order->authorizationPages();
+        $order->useCurrentConsentWording();
+        $pages = $order->releasePages();
         Audit::event('release_form_printed', $order);
 
         return view('portal.orders.release', ['order' => $order, 'pages' => $pages]);

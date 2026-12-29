@@ -1326,3 +1326,14 @@ a.hbar-name:hover { color: var(--accent); }
 .upload-share { display: flex; flex-direction: column; gap: 6px; margin: 0 0 18px; }
 .upload-row > div:last-child { margin-bottom: 18px; }
 @media (max-width: 900px) { .upload-row { grid-template-columns: 1fr; } }
+
+/* Printable Disclosure and Authorization (round 25): same layout as the signed PDF */
+.release-sheet { font-size: 13px; line-height: 1.55; color: #1d1d24; }
+.release-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-bottom: 12px; border-bottom: 2px solid #D4418E; }
+.release-doc { display: flex; flex-direction: column; align-items: flex-end; font-size: 11px; color: #555; line-height: 1.6; }
+.release-doc strong { font-size: 14px; color: #1d1d24; }
+.release-title { margin: 22px 0 10px !important; padding: 6px 10px; background: #f4eef3; border-left: 4px solid #D4418E; font-size: 15px !important; }
+.release-text .auth-body p { margin: 0 0 10px; text-align: justify; }
+.release-sheet .signature-lines { margin-top: 26px; gap: 30px; }
+.release-sheet .signature-lines > div { min-height: 34px; }
+@media print { .release-sheet { font-size: 11.5px; } .release-sheet .signature-lines { gap: 26px; } @page { margin: 14mm 16mm; } }
