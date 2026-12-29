@@ -82,6 +82,7 @@ class SectionSchema
 
         Validator::make($input, $rules, [
             'national_id.regex' => 'Enter a 9-digit Social Security number, for example, 123-45-6789.',
+            'national_id.required' => 'Enter the Social Security number (SSN).',
             '*.regex' => 'Enter the month as '.DateFormat::placeholder('month').'.',
             '*.date' => 'Enter the date as '.DateFormat::placeholder('date').'.',
         ], $attributes)->validate();
@@ -126,7 +127,8 @@ class SectionSchema
             'yes_no' => [Rule::in(['yes', 'no'])],
             'checkbox' => ['in:0,1,on,true,false'],
             'number' => ['integer', 'min:'.($field['min'] ?? 0), 'max:'.($field['max'] ?? 9999)],
-            'national_id' => (($input['id_country'] ?? null) === 'US') ? ['regex:/^\d{3}-?\d{2}-?\d{4}$/'] : ['string', 'max:40'],
+            // A US Social Security number, unless an older record named another country.
+            'national_id' => in_array($input['id_country'] ?? 'US', ['US', null, ''], true) ? ['regex:/^\d{3}-?\d{2}-?\d{4}$/'] : ['string', 'max:40'],
             default => ['string', ...$max],
         };
 

@@ -131,18 +131,8 @@ return [
             'body' => '{staff} {update}. Applicant: {applicant}, Order ID {reference}.',
             'action' => 'Open the case',
         ],
-        'due_digest' => [
-            'label' => 'Daily Due and Overdue Summary', 'audience' => 'staff',
-            'description' => 'Each morning: cases assigned to you that are due soon or overdue (Operations leads get the whole list).',
-            'subject' => 'Due today and overdue: {count} cases',
-            'body' => "These cases are due soon or overdue against their target turnaround:\n\n{list}",
-            'action' => 'Open the work queues',
-        ],
     ],
 
     /* Applicant reminders: days after the invitation was sent. */
     'reminder_days' => [2, 5, 9],
-
-    /* Daily staff summary, Atlanta time. */
-    'digest_time' => '07:45',
 ];

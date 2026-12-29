@@ -64,7 +64,7 @@
                 @error('witness_confirm')<span class="field-error">{{ $message }}</span>@enderror
                 <p class="xsmall muted mb-0">The signed authorization is saved to the order as a PDF, with the date, time and IP address.</p>
             </div>
-            @include('application._nav', ['label' => 'Save signed authorization'])
+            @include('application._nav', ['label' => 'Save Signed Authorization'])
         </form>
     </div>
 

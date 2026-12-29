@@ -104,28 +104,6 @@
 
     <div class="grid grid-3">
         <section class="card span-2">
-            <div class="card-header"><h3>Oldest Overdue Cases</h3><a href="{{ route('ops.cases.index', ['queue' => 'overdue']) }}" class="btn btn-sm btn-ghost">All Overdue</a></div>
-            @if ($overdue->isEmpty())
-                <div class="card-body"><div class="empty"><x-icon name="check-circle" /><p>Nothing is overdue.</p></div></div>
-            @else
-                <ul class="page-list">
-                    @foreach ($overdue->take(8) as $order)
-                        <li><span class="w-full"><a href="{{ route('ops.cases.show', $order) }}"><strong>{{ $order->applicant->fullName() }}</strong></a><span class="small muted"> · {{ $order->company->name }} · <span class="nowrap-id">{{ $order->reference }}</span></span></span><x-status-badge :status="$order->status" /><x-days-badge :order="$order" /></li>
-                    @endforeach
-                </ul>
-            @endif
-        </section>
-        <section class="card">
-            <div class="card-header"><h3>Workload</h3><span class="small muted">Searches per person</span></div>
-            <div class="card-body">
-                @forelse ($workload as $row)
-                    <div class="row-between small mb-2"><span>{{ $row['staff']->name }}</span><span class="num">Open <strong>{{ $row['open'] }}</strong> · Completed this week <strong>{{ $row['completed_week'] }}</strong></span></div>
-                @empty
-                    <p class="muted mb-0">No searches assigned yet.</p>
-                @endforelse
-            </div>
-        </section>
-        <section class="card span-2">
             <div class="card-header row-between"><h3>Recent Activity</h3>@can('audit.view')<a href="{{ route('ops.activity.index') }}" class="small">Activity Explorer</a>@endcan</div>
             <div class="card-body">
                 @forelse ($activity as $group)
@@ -152,6 +130,16 @@
                     </div>
                 @empty
                     <p class="muted mb-0">No activity yet.</p>
+                @endforelse
+            </div>
+        </section>
+        <section class="card">
+            <div class="card-header"><h3>Workload</h3><span class="small muted">Searches per person</span></div>
+            <div class="card-body">
+                @forelse ($workload as $row)
+                    <div class="row-between small mb-2"><span>{{ $row['staff']->name }}</span><span class="num">Open <strong>{{ $row['open'] }}</strong> · Completed this week <strong>{{ $row['completed_week'] }}</strong></span></div>
+                @empty
+                    <p class="muted mb-0">No searches assigned yet.</p>
                 @endforelse
             </div>
         </section>

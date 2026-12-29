@@ -50,6 +50,10 @@
     .entry + .entry, .entry-title { margin-top: 10px; }
     .entry-title { font-weight: bold; padding: 6px 6px 4px; border-bottom: 1.5px solid #ddd; }
     .pre { white-space: pre-wrap; }
+    .auth-body { font-size: 9.5pt; line-height: 1.5; margin: 10px 0 14px; }
+    .auth-body p { margin: 0 0 9px; text-align: justify; }
+    .auth-facts td.k { width: 24%; }
+    .auth-signature { max-height: 56px; max-width: 260px; }
     .page-break { page-break-before: always; }
     .notice { text-align: center; }
     .notice img { height: 590pt; width: auto; }
@@ -84,6 +88,8 @@
 {!! $regions['body'] !!}
 @else
 
+{{-- $compact (signed authorization): no applicant summary and no report disclaimer, so it fits one page. --}}
+@unless ($compact ?? false)
 <table class="grid">
     <tr>
         <td>
@@ -103,14 +109,17 @@
         </td>
     </tr>
 </table>
+@endunless
 
 @yield('content')
 
+@unless ($compact ?? false)
 <div class="legal">
     Data At Ease, a consumer reporting agency, prepared this report at the request of {{ $order->company->name }} for employment purposes, with the applicant's written authorization.
     Information comes from public records and from the sources listed, as available on the dates shown. Users of this report must comply with the Fair Credit Reporting Act,
     including the pre-adverse and adverse action requirements, and with applicable state and local laws. For questions about this report, contact assistance@dataatease.com.
 </div>
+@endunless
 @endif
 </div>
 

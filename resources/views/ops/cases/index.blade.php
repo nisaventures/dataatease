@@ -1,15 +1,10 @@
 <x-layouts.ops title="Work Queues">
-    <div class="page-header">
-        <div>
-            <h1>Work Queues</h1>
-            <p>Business days are counted from the moment the applicant submits the form, excluding weekends and holidays. Never shown to clients.</p>
-        </div>
-    </div>
+    <h1 class="sr-only">Work Queues</h1>
 
     <nav class="tabs" aria-label="Queues">
         @foreach (\App\Http\Controllers\Ops\Cases\CaseController::QUEUES as $key => $label)
             <a href="{{ route('ops.cases.index', array_filter(['queue' => $key, 'q' => $search, 'client' => request('client'), 'assignee' => request('assignee')])) }}" class="tab" @if ($queue === $key) aria-current="page" @endif>
-                {{ $label }}@if (isset($counts[$key]) && $counts[$key])<span class="badge {{ $key === 'overdue' ? 'badge-requested' : ($key === 'due_soon' ? 'badge-ongoing' : 'badge-accent') }} no-dot">{{ $counts[$key] }}</span>@endif
+                {{ $label }}@if (isset($counts[$key]) && $counts[$key])<span class="badge badge-accent no-dot">{{ $counts[$key] }}</span>@endif
             </a>
         @endforeach
     </nav>
@@ -38,7 +33,7 @@
             @can('cases.manage')
                 <div class="row bulk-actions">
                     <span class="small muted" data-selected-count>0 selected</span>
-                    @if (in_array($queue, ['requested', 'due_soon', 'overdue', 'all', 'mine'], true))
+                    @if (in_array($queue, ['requested', 'all', 'mine'], true))
                         <button type="submit" form="bulk-form" name="action" value="ongoing" class="btn btn-sm btn-primary"><x-icon name="check" /> Move to Ongoing</button>
                     @endif
                     <label class="sr-only" for="bulk-assignee">Assign To</label>

@@ -38,7 +38,7 @@
             <div class="modal-body">
                 <x-field name="title" label="Title" required />
                 <x-field name="jurisdiction" label="Jurisdiction" value="US" required hint="Country code (US, GB) or country and state (US-CA)." />
-                <x-field name="body" label="Wording" type="textarea" rows="8" required hint="Use {company} where the client's name should appear." />
+                <x-field name="body" label="Wording" type="textarea" rows="8" required hint="Use {company} for the client's name and {applicant} for the applicant's name." />
                 <label class="check"><input type="checkbox" name="requires_signature" value="1"> Applicant must e-sign</label>
             </div>
             <div class="modal-footer"><button type="button" class="btn" data-modal-close>Cancel</button><button type="submit" class="btn btn-primary">Create</button></div>

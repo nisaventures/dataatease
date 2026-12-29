@@ -186,10 +186,10 @@ class ApplicationForm
         return $address ? ($address->data['state'] ?? null) : null;
     }
 
-    /** Replace {company} placeholders in texts shown to the applicant. */
+    /** Replace {company} and {applicant} placeholders in texts shown to the applicant. */
     public function text(?string $text): string
     {
-        return Text::fill($text, ['{company}' => $this->order()->company->name]);
+        return Text::fill($text, ['{company}' => $this->order()->company->name, '{applicant}' => $this->order()->applicant->fullName()]);
     }
 
     /**

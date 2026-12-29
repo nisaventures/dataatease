@@ -1324,3 +1324,54 @@ document.addEventListener('change', function (e) {
   });
   input.addEventListener('blur', function () { setTimeout(closeSuggest, 150); });
 }());
+
+/*
+ * File uploads (round 24): checked in the browser first (type and size), sent by the page
+ * with an "Uploading…" state, and retried once automatically if the connection drops
+ * (Safari can reuse a connection the server has already closed while the page sat idle).
+ */
+(function () {
+  document.querySelectorAll('form[data-upload-form]').forEach(function (form) {
+    var button = form.querySelector('[data-upload-button]');
+    var error = form.querySelector('[data-upload-error]');
+    var input = form.querySelector('input[type="file"]');
+    var maxKb = +form.getAttribute('data-max-kb') || 10240;
+    var types = (form.getAttribute('data-types') || '').split(',');
+    var label = button ? button.innerHTML : '';
+    function fail(message) {
+      error.textContent = message;
+      error.hidden = false;
+      if (input) { input.setAttribute('aria-invalid', 'true'); }
+      if (button) { button.disabled = false; button.innerHTML = label; }
+    }
+    form.addEventListener('submit', function (e) {
+      if (!window.fetch || !window.FormData) { return; }
+      e.preventDefault();
+      error.hidden = true;
+      var file = input && input.files && input.files[0];
+      if (!file) { fail('Choose a file first.'); return; }
+      var ext = (file.name.split('.').pop() || '').toLowerCase();
+      if (types.indexOf(ext) === -1) { fail('Upload a photo (JPG, PNG, HEIC, WEBP) or a PDF.'); return; }
+      if (file.size > maxKb * 1024) { fail('The file is too large (' + Math.round(maxKb / 1024) + ' MB maximum).'); return; }
+      button.disabled = true;
+      button.textContent = 'Uploading…';
+      var data = new FormData(form);
+      function send(attempt) {
+        return fetch(form.action, { method: 'POST', body: data, credentials: 'same-origin', headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
+          .catch(function (err) {
+            if (attempt === 1) { return new Promise(function (r) { setTimeout(r, 400); }).then(function () { return send(2); }); }
+            throw err;
+          });
+      }
+      send(1).then(function (res) {
+        if (res.status === 413) { fail('The file is too large to upload.'); return; }
+        if (res.status === 419) { fail('Your session has expired. Please reload the page and upload the file again.'); return; }
+        return res.json().catch(function () { return {}; }).then(function (body) {
+          if (res.ok && body.redirect) { window.location.assign(body.redirect); return; }
+          var first = body.errors && Object.keys(body.errors).length ? body.errors[Object.keys(body.errors)[0]][0] : 'The file could not be uploaded. Please try again.';
+          fail(first);
+        });
+      }).catch(function () { fail('The connection was interrupted. Please check your connection and press Upload again.'); });
+    });
+  });
+}());

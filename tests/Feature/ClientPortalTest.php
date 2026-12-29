@@ -183,7 +183,7 @@ class ClientPortalTest extends TestCase
         $order = app(OrderPlacement::class)->place($this->admin->company, $this->admin, ['first_name' => 'Pat', 'last_name' => 'Lee', 'email' => 'p@example.com'], [$this->product(5)->id], null, 'client');
 
         $this->get("/portal/orders/{$order->uuid}/release")->assertOk()
-            ->assertSee('Authorization of Employment Screening')->assertSee('Pat Lee')->assertSee($this->admin->company->name);
+            ->assertSee('Authorization for Employment Screening')->assertSee('I, Pat Lee, acknowledge receipt')->assertSee($this->admin->company->name);
     }
 
     // ------------------------------------------------------------------ bulk upload (CP-03)

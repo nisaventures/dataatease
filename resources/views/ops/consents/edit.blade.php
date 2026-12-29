@@ -12,7 +12,7 @@
             @csrf
             <div class="card-header"><h3>Wording</h3></div>
             <div class="card-body">
-                <x-field name="body" label="Text" type="textarea" rows="14" :value="$document->currentVersion?->body" required hint="Use {company} where the client's name should appear. Publishing creates version {{ ($document->currentVersion?->version ?? 0) + 1 }}." />
+                <x-field name="body" label="Text" type="textarea" rows="14" :value="$document->currentVersion?->body" required hint="Use {company} for the client's name and {applicant} for the applicant's name. Publishing creates version {{ ($document->currentVersion?->version ?? 0) + 1 }}." />
                 <x-field name="change_note" label="What Changed and Why" required />
             </div>
             <div class="card-footer text-right"><button type="submit" class="btn btn-primary"><x-icon name="upload" /> Publish New Version</button></div>

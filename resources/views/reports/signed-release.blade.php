@@ -27,7 +27,7 @@
 @foreach ($pages as $page)
     <div class="section">
         <h2>{{ $page['consent']['title'] }}</h2>
-        <div class="body">{{ str_replace('{company}', $order->company->name, $page['consent']['body']) }}</div>
+        <div class="body">{{ \App\Support\Text::fill((string) $page['consent']['body'], ['{company}' => $order->company->name, '{applicant}' => $order->applicant->fullName()]) }}</div>
         @if (! empty($page['settings']['copy_request_states']))
             <div class="tick"><span class="box">{{ $copyRequested ? '☒' : '☐' }}</span> Please send me a free copy of any consumer report obtained about me. (Available to residents of {{ \App\Support\Text::stateList($page['settings']['copy_request_states']) }}.)</div>
         @endif

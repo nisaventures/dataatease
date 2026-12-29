@@ -7,7 +7,6 @@
                 <div class="meta">
                     {{ $search->assignee ? 'Assigned to '.$search->assignee->name : 'Unassigned' }}
                     @if ($search->completer) · Completed by {{ $search->completer->name }} {{ $search->completed_at?->appDate() }}@endif
-                    @if ($search->product->turnaround_days) · Target: {{ $search->product->turnaround_days }} business days @endif
                     @if ($search->reopen_count) · Reopened {{ $search->reopen_count }}× @endif
                 </div>
             </div>

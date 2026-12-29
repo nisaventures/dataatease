@@ -36,6 +36,7 @@ class Applicant extends Model
             if ($applicant->isDirty('national_id') || $applicant->isDirty('id_country')) {
                 if ($applicant->isSsn()) {
                     $applicant->national_id = Ssn::format($applicant->national_id);
+                    $applicant->id_country ??= 'US'; // the form no longer asks for the country (round 24)
                 }
                 $digits = preg_replace('/\W/', '', (string) $applicant->national_id);
                 $applicant->national_id_last4 = $digits !== '' ? substr($digits, -4) : null;

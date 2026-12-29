@@ -21,7 +21,6 @@ use App\Support\Ssn;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -33,8 +32,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class CaseController extends Controller
 {
     public const QUEUES = [
-        'requested' => 'Requested', 'ongoing' => 'Ongoing', 'mine' => 'My Work', 'due_soon' => 'Due Soon',
-        'overdue' => 'Overdue', 'invited' => 'Waiting on Applicant', 'completed' => 'Completed', 'all' => 'All',
+        'requested' => 'Requested', 'ongoing' => 'Ongoing', 'mine' => 'My Work',
+        'invited' => 'Waiting on Applicant', 'completed' => 'Completed', 'all' => 'All',
     ];
 
     public static function find(string $uuid): Order
@@ -59,21 +58,13 @@ class CaseController extends Controller
         $query = match ($queue) {
             'requested', 'ongoing', 'invited', 'completed' => $query->where('status', $queue),
             'mine' => $query->whereIn('status', ['requested', 'ongoing'])->where(fn ($q) => $q->where('assigned_to', $me->id)->orWhereHas('searches', fn ($s) => $s->where('assigned_to', $me->id))),
-            'due_soon', 'overdue' => $query->whereIn('status', ['requested', 'ongoing']),
             default => $query,
         };
 
-        $sort = in_array($queue, ['requested', 'ongoing', 'mine', 'due_soon', 'overdue'], true) ? 'oldest' : 'newest';
+        $sort = in_array($queue, ['requested', 'ongoing', 'mine'], true) ? 'oldest' : 'newest';
         $query->orderBy($sort === 'oldest' ? 'requested_at' : 'id', $sort === 'oldest' ? 'asc' : 'desc');
 
-        if (in_array($queue, ['due_soon', 'overdue'], true)) {
-            $tone = $queue === 'overdue' ? 'danger' : 'warning';
-            $all = $query->limit(2000)->get()->filter(fn (Order $o) => $o->ageTone() === $tone)->values();
-            $page = max(1, $request->integer('page', 1));
-            $orders = new LengthAwarePaginator($all->forPage($page, 25), $all->count(), 25, $page, ['path' => $request->url(), 'query' => $request->query()]);
-        } else {
-            $orders = $query->paginate(25)->withQueryString();
-        }
+        $orders = $query->paginate(25)->withQueryString();
 
         return view('ops.cases.index', [
             'orders' => $orders, 'queue' => $queue, 'search' => $search, 'records' => $records,
@@ -85,14 +76,10 @@ class CaseController extends Controller
 
     private function queueCounts(StaffUser $me): array
     {
-        $open = Order::whereIn('status', ['requested', 'ongoing'])->with('searches.product')->limit(2000)->get();
-
         return [
-            'requested' => $open->where('status', 'requested')->count(),
-            'ongoing' => $open->where('status', 'ongoing')->count(),
+            'requested' => Order::where('status', 'requested')->count(),
+            'ongoing' => Order::where('status', 'ongoing')->count(),
             'mine' => Order::whereIn('status', ['requested', 'ongoing'])->where(fn ($q) => $q->where('assigned_to', $me->id)->orWhereHas('searches', fn ($s) => $s->where('assigned_to', $me->id)))->count(),
-            'due_soon' => $open->filter(fn ($o) => $o->ageTone() === 'warning')->count(),
-            'overdue' => $open->filter(fn ($o) => $o->ageTone() === 'danger')->count(),
             'invited' => Order::where('status', 'invited')->count(),
         ];
     }

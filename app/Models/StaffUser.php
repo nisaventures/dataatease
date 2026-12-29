@@ -70,7 +70,7 @@ class StaffUser extends Authenticatable
             return $this->can('staff.manage') ? 'all' : 'mine';
         }
 
-        return $event === 'due_digest' ? 'mine' : 'all';
+        return 'all';
     }
 
     public function requiresTwoFactor(): bool

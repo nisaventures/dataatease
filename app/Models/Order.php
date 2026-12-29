@@ -59,37 +59,6 @@ class Order extends Model
         return $this->requested_at ? BusinessDays::between($this->requested_at, $this->completed_at ?? now()) : null;
     }
 
-    /** Longest target turnaround among the order's searches (OP-07a), in business days. */
-    public function targetDays(): ?int
-    {
-        $max = $this->searches->map(fn ($s) => $s->product?->turnaround_days)->filter()->max();
-
-        return $max ? (int) $max : null;
-    }
-
-    /** success / warning / danger for the day counter. */
-    public function ageTone(): string
-    {
-        $days = $this->businessDays() ?? 0;
-        $target = $this->targetDays();
-        if ($this->status === 'completed') {
-            return $target && $days > $target ? 'warning' : 'success';
-        }
-
-        return match (true) {
-            $target !== null && $days > $target => 'danger',
-            $target !== null && $days >= $target - 1 => 'warning',
-            $target === null && $days > 5 => 'danger',
-            $target === null && $days > 3 => 'warning',
-            default => 'success',
-        };
-    }
-
-    public function isOverdue(): bool
-    {
-        return $this->ageTone() === 'danger' && $this->status !== 'completed';
-    }
-
     public function hasRecordFound(): bool
     {
         return $this->searches->contains(fn ($s) => $s->record_found && ! $s->product->foundIsGood());

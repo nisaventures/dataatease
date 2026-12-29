@@ -40,8 +40,6 @@ class DashboardController extends Controller
 
         return view('ops.dashboard', [
             'counts' => $counts,
-            'overdue' => $open->filter(fn ($o) => $o->ageTone() === 'danger')->sortByDesc(fn ($o) => $o->businessDays())->values(),
-            'dueSoon' => $open->filter(fn ($o) => $o->ageTone() === 'warning')->count(),
             'avgDays' => round((float) $open->map->businessDays()->filter(fn ($d) => $d !== null)->avg(), 1),
             'records' => $records,
             'recordsCount' => $records->count(),

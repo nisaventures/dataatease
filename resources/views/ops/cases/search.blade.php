@@ -75,7 +75,7 @@
                 <div class="card-header"><h3>Assignment</h3></div>
                 <form method="POST" action="{{ route('ops.cases.search.assign', [$order, $search->id]) }}" class="card-body">
                     @csrf @method('PUT')
-                    <x-field name="assignee" label="Assigned To" type="select" id="search-assignee">
+                    <x-field name="assignee" label="Search Assigned To" type="select" id="search-assignee">
                         <option value="">Unassigned</option>
                         @foreach ($staff as $s)<option value="{{ $s->id }}" @selected($search->assigned_to === $s->id)>{{ $s->name }}</option>@endforeach
                     </x-field>

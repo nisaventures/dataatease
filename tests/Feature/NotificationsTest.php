@@ -16,6 +16,7 @@ use Database\Seeders\DefaultFormTemplateSeeder;
 use Database\Seeders\ProductCatalogSeeder;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\ChannelManager;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
@@ -180,19 +181,11 @@ class NotificationsTest extends TestCase
         $this->artisan('dae:send-reminders')->expectsOutputToContain('switched off');
     }
 
-    public function test_due_digest_goes_to_assigned_staff_with_due_cases_only(): void
+    public function test_due_soon_and_overdue_are_gone(): void
     {
-        $order = $this->requested([5]);
-        $order->update(['assigned_to' => $this->staff->id]);
-        Product::where('legacy_id', 5)->update(['turnaround_days' => 1]);
-        $order->forceFill(['requested_at' => now()->subWeeks(2)])->save();
-        $idle = StaffUser::factory()->create();
-        $idle->assignRole('Operations');
-
-        $this->artisan('dae:due-digest')->assertSuccessful();
-
-        Notification::assertSentTo($this->staff, PlatformNotification::class, fn ($n) => $n->event === 'due_digest' && str_contains($n->body, 'OVERDUE') && str_contains($n->body, $order->reference));
-        Notification::assertNotSentTo($idle, PlatformNotification::class);
+        $this->assertArrayNotHasKey('due_digest', config('notifications.events'));
+        $this->assertArrayNotHasKey('dae:due-digest', Artisan::all());
+        $this->get('/ops/notifications/settings')->assertOk()->assertDontSee('Due and Overdue');
     }
 
     public function test_notification_centre_and_preferences(): void

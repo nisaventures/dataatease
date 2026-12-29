@@ -782,6 +782,7 @@ a.card { display: block; color: inherit; text-decoration: none; }
 /* ===================================================================== Parts 5–6: operations */
 .days-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: var(--r-pill); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .days-badge .icon { width: 13px; height: 13px; }
+.days-badge:not([class*="tone-"]) { background: var(--glass); color: var(--ink-2); border: 1px solid var(--line); }
 .days-badge.tone-success { background: var(--success-soft); color: var(--success); }
 .days-badge.tone-warning { background: var(--warning-soft); color: var(--warning); }
 .days-badge.tone-danger { background: var(--danger-soft); color: var(--danger); }
@@ -1284,3 +1285,4 @@ a.hbar-name:hover { color: var(--accent); }
 .card:has(.calendar-pop), .table-wrap:has(.calendar-pop), .modal:has(.calendar-pop) { z-index: 50; }
 .calendar-day.is-linked { box-shadow: inset 0 0 0 2px var(--accent-border); }
 .content > *:has(.calendar-pop) { position: relative; z-index: 50; }
+.upload-error { margin: 0 0 10px; text-align: left; }

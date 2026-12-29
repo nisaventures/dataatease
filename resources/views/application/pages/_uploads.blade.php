@@ -11,7 +11,7 @@
         <li class="entry entry-empty"><span class="muted">No files uploaded yet.</span></li>
     @endforelse
 </ul>
-<form method="POST" action="{{ $ctx->route('documents.store', ['page' => $page->key]) }}" enctype="multipart/form-data" class="card upload-card mt-2">
+<form method="POST" action="{{ $ctx->route('documents.store', ['page' => $page->key]) }}" enctype="multipart/form-data" class="card upload-card mt-2" data-no-loading data-upload-form data-max-kb="{{ config('screening.upload_max_kb') }}" data-types="{{ implode(',', config('screening.upload_mimes')) }}">
     @csrf
     @isset($releaseMethod)<input type="hidden" name="release_method" value="{{ $releaseMethod }}">@endisset
     <div class="card-body">
@@ -30,5 +30,5 @@
             </div>
         </div>
     </div>
-    <div class="card-footer text-right"><button type="submit" class="btn"><x-icon name="upload" /> Upload</button></div>
+    <div class="card-footer text-right"><p class="small text-danger upload-error" data-upload-error role="alert" hidden></p><button type="submit" class="btn" data-upload-button><x-icon name="upload" /> Upload</button></div>
 </form>

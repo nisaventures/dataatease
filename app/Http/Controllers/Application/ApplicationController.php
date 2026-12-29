@@ -14,6 +14,7 @@ use App\Services\Reports;
 use App\Support\Audit;
 use App\Support\DrawnSignature;
 use App\Support\Text;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -291,7 +292,7 @@ class ApplicationController extends Controller
 
     // ------------------------------------------------------------------ documents
 
-    public function storeDocument(Request $request, string $page): RedirectResponse
+    public function storeDocument(Request $request, string $page): RedirectResponse|JsonResponse
     {
         $form = $this->form($request);
         $current = $this->pageOrFail($form, $page);
@@ -310,7 +311,14 @@ class ApplicationController extends Controller
         $document = Document::store($form->order(), $request->file('file'), $data['category'], $form->context->author());
         Audit::event('document_uploaded', $form->order(), ['document' => $document->uuid, 'category' => $document->category]);
 
-        return redirect($form->context->route('page', ['page' => $current->key]))->with('status', 'File uploaded.');
+        $next = $form->context->route('page', ['page' => $current->key]);
+        if ($request->expectsJson()) { // sent by the page (glass.js), which retries once if the connection drops
+            session()->flash('status', 'File uploaded.');
+
+            return response()->json(['redirect' => $next]);
+        }
+
+        return redirect($next)->with('status', 'File uploaded.');
     }
 
     public function destroyDocument(Request $request, string $page, string $document): RedirectResponse

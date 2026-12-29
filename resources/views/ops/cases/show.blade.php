@@ -47,7 +47,6 @@
                     <dt>Submitted</dt><dd>{{ $order->submitted_at?->appDateTime() ?? 'Waiting for the form' }} @if ($order->fill_mode !== 'applicant')<span class="badge badge-info no-dot">{{ $order->fill_mode === 'client' ? 'Completed by the client on the applicant\'s behalf' : 'Completed by Data At Ease' }}</span>@endif</dd>
                     <dt>Ongoing Since</dt><dd>{{ $order->ongoing_at?->appDateTime() ?? '—' }}</dd>
                     <dt>Completed</dt><dd>{{ $order->completed_at?->appDateTime() ?? '—' }}@if ($order->reopen_count) · Reopened {{ $order->reopen_count }}× @endif</dd>
-                    <dt>Target</dt><dd>{{ $order->targetDays() ? $order->targetDays().' business days' : 'No target set on this report' }}</dd>
                 </dl>
             </div>
         </section>
@@ -55,7 +54,7 @@
             <div class="card-body">
                 <form method="POST" action="{{ route('ops.cases.assign', $order) }}" class="stack">
                     @csrf @method('PUT')
-                    <x-field name="assignee" label="Case Assigned To" type="select" id="case-assignee">
+                    <x-field name="assignee" label="Report Assigned To" type="select" id="case-assignee">
                         <option value="">Unassigned</option>
                         @foreach ($staff as $s)<option value="{{ $s->id }}" @selected($order->assigned_to === $s->id)>{{ $s->name }}</option>@endforeach
                     </x-field>

@@ -204,14 +204,6 @@ class Notifier
         return $this->deliver(fn () => Notification::route('mail', [$invitation->sent_to => $order->applicant->fullName()])->notify($notification), $order, 'applicant_reminder');
     }
 
-    public function dueDigest(StaffUser $staff, Collection $orders): bool
-    {
-        $list = $orders->map(fn (Order $o) => '• '.$o->applicant->fullName().' – '.$o->company->name.' ('.$o->reference.'): '.$o->businessDays().' business days'.($o->targetDays() ? ' of '.$o->targetDays() : '').($o->isOverdue() ? ' – OVERDUE' : ''))->implode("\n");
-        [$subject, $body, $action] = $this->render('due_digest', null, ['count' => (string) $orders->count(), 'list' => $list]);
-
-        return $this->deliver(fn () => $staff->notify(new PlatformNotification('due_digest', $subject, $body, $action, route('ops.cases.index', ['queue' => 'overdue']))), null, 'due_digest');
-    }
-
     // ------------------------------------------------------------------ recipients
 
     /** @return Collection<int, ClientUser> */

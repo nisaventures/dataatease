@@ -77,12 +77,11 @@ return [
             'first_name' => ['label' => 'First Name', 'type' => 'text', 'required' => true, 'max' => 100, 'autocomplete' => 'given-name', 'half' => true],
             'middle_name' => ['label' => 'Middle Name', 'type' => 'text', 'max' => 100, 'autocomplete' => 'additional-name', 'half' => true],
             'last_name' => ['label' => 'Last Name', 'type' => 'text', 'required' => true, 'max' => 100, 'autocomplete' => 'family-name', 'half' => true],
-            'other_names' => ['label' => 'Other Names Used', 'type' => 'text', 'max' => 255, 'hint' => 'Maiden or previous names, if any.', 'half' => true],
+            // Round 24: Other Names Used and Country of Issue were removed; the SSN takes their place and is always required.
+            'national_id' => ['label' => 'Social Security Number (SSN)', 'type' => 'national_id', 'required' => true, 'hint' => '9 digits, for example, 123-45-6789. Stored encrypted.', 'half' => true],
             'date_of_birth' => ['label' => 'Date of Birth', 'type' => 'date', 'required' => true, 'autocomplete' => 'bday', 'past' => true, 'half' => true],
             'phone' => ['label' => 'Phone', 'type' => 'tel', 'required' => true, 'max' => 40, 'autocomplete' => 'tel', 'half' => true],
             'email' => ['label' => 'Email', 'type' => 'email', 'required' => true, 'max' => 255, 'autocomplete' => 'email'],
-            'id_country' => ['label' => 'Country of Issue', 'type' => 'country', 'required' => true, 'default' => 'US', 'half' => true],
-            'national_id' => ['label' => 'Social Security Number (SSN)', 'type' => 'national_id', 'required_when' => ['id_country', '=', 'US'], 'hint' => '9 digits, for example, 123-45-6789. Stored encrypted.', 'half' => true],
         ],
         'address' => [
             'line1' => ['label' => 'Street Address', 'type' => 'address_line1', 'required' => true, 'max' => 255, 'autocomplete' => 'address-line1', 'hint' => 'Start typing and choose your address, or enter it manually.'],

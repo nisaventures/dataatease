@@ -417,12 +417,22 @@ class CaseProcessingTest extends TestCase
         $this->get($base)->assertRedirect("{$base}/welcome");
         $this->get("{$base}/welcome")->assertOk()->assertSee('Data At Ease staff');
         $this->post("{$base}/welcome");
+        $page = $this->get("{$base}/personal_details")->assertOk()->assertDontSee('Other Names Used')->assertDontSee('Country of Issue')->getContent();
+        $this->assertMatchesRegularExpression('#Social Security Number \(SSN\)<span class="req"#', $page);
+        $this->post("{$base}/personal_details", ['first_name' => 'Pat', 'last_name' => 'Lee', 'date_of_birth' => '01/02/1985', 'phone' => '404-555-0101', 'email' => 'p@example.com'])
+            ->assertSessionHasErrors(['national_id' => 'Enter the Social Security number (SSN).']);
         $this->post("{$base}/personal_details", ['first_name' => 'Pat', 'last_name' => 'Lee', 'date_of_birth' => '01/02/1985', 'phone' => '404-555-0101', 'email' => 'p@example.com', 'id_country' => 'US', 'national_id' => '987654321']);
         $this->post("{$base}/current_address", ['line1' => '1 Main St', 'postal_code' => '30303', 'country_code' => 'US', 'city' => 'Atlanta', 'state' => 'GA']);
         $this->post("{$base}/fcra_disclosure", ['acknowledge' => 1])->assertRedirect("{$base}/signed_release");
         $this->post("{$base}/signed_release/documents", ['category' => 'signed_release', 'file' => UploadedFile::fake()->create('release.pdf', 50, 'application/pdf')]);
         $this->post("{$base}/signed_release", ['confirm' => 1]);
         $this->post("{$base}/state_notices", ['acknowledge' => 1]);
+        // Uploads sent by the page get a JSON reply (the page retries once if the connection drops).
+        Storage::fake('local');
+        $this->postJson("{$base}/documents/documents", ['category' => 'supporting', 'file' => UploadedFile::fake()->image('id.jpg')])
+            ->assertOk()->assertJson(['redirect' => url("{$base}/documents")]);
+        $this->postJson("{$base}/documents/documents", ['category' => 'supporting', 'file' => UploadedFile::fake()->create('notes.txt', 1)])
+            ->assertStatus(422)->assertJsonValidationErrors(['file' => 'Upload a photo (JPG, PNG, HEIC, WEBP) or a PDF.']);
         $this->post("{$base}/documents");
         $this->post("/ops/cases/{$order->uuid}/submit", ['attest' => 1])->assertRedirect("/ops/cases/{$order->uuid}");
 
@@ -433,7 +443,10 @@ class CaseProcessingTest extends TestCase
     public function test_dashboard_search_and_permissions(): void
     {
         $order = $this->requestedCase();
-        $this->get('/ops')->assertOk()->assertSee('Overdue');
+        $this->get('/ops')->assertOk()->assertDontSee('Overdue')->assertSee('Recent Activity');
+        $this->get('/ops/cases')->assertOk()->assertDontSee('Due Soon')->assertDontSee('Overdue')->assertDontSee('Business days are counted');
+        $this->get('/ops/cases?queue=overdue')->assertOk(); // an old link falls back to Requested
+        $this->get("/ops/cases/{$order->uuid}")->assertSee('Report Assigned To')->assertDontSee('No target set');
         $this->get('/ops/search?q=Rivera')->assertOk()->assertSee($order->reference);
         $this->get('/ops/search?q=6789')->assertSee($order->reference);
 

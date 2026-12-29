@@ -178,6 +178,7 @@ class Reports
             'consents' => $order->consents()->with('version.document')->orderBy('signed_at')->get(),
             'release' => $order->documents()->where('category', 'signed_release')->first(),
             'title' => 'Signed Disclosure and Authorization',
+            'compact' => true,
         ])->download($this->fileName($order, 'Signed authorization'));
     }
 

@@ -4,5 +4,5 @@
     @else
         <span></span>
     @endif
-    <button type="submit" class="btn btn-primary btn-lg">{{ $label ?? 'Save and continue' }} <x-icon name="chevron-right" /></button>
+    <button type="submit" class="btn btn-primary btn-lg">{{ $label ?? 'Save and Continue' }} <x-icon name="chevron-right" /></button>
 </div>
