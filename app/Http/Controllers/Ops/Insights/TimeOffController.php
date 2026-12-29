@@ -7,6 +7,7 @@ use App\Models\StaffUser;
 use App\Models\TimeOffRequest;
 use App\Services\Notifier;
 use App\Support\DateFormat;
+use Carbon\CarbonPeriod;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -32,7 +33,7 @@ class TimeOffController extends Controller
         $data = [
             'me' => $me, 'reviewer' => $reviewer, 'year' => $year, 'month' => $month,
             'mine' => TimeOffRequest::where('staff_user_id', $me->id)->latest('start_date')->limit(50)->get(),
-        ];
+        ] + $this->myDays($request, $me);
 
         if ($reviewer) {
             $from = Carbon::create($year, $month ?? 1, 1)->startOfDay();
@@ -51,6 +52,55 @@ class TimeOffController extends Controller
         }
 
         return view('ops.insights.time-off', $data);
+    }
+
+    /** Periods for "My Days Off": this month, year to date, the last 12 months, or a whole year. */
+    public const MY_PERIODS = ['month' => 'This Month', 'ytd' => 'Year to Date', 'last12' => 'Last 12 Months'];
+
+    /**
+     * The signed-in person's own days off in a period (every staff member sees this).
+     *
+     * @return array<string, mixed>
+     */
+    private function myDays(Request $request, StaffUser $me): array
+    {
+        $choice = (string) $request->query('my', 'ytd');
+        $today = Carbon::today();
+        [$from, $until, $label] = match (true) {
+            $choice === 'month' => [$today->copy()->startOfMonth(), $today->copy()->endOfMonth(), $today->format('F Y')],
+            $choice === 'last12' => [$today->copy()->subMonthsNoOverflow(11)->startOfMonth(), $today->copy()->endOfMonth(), 'the last 12 months'],
+            ctype_digit($choice) && (int) $choice >= $today->year - 5 && (int) $choice <= $today->year => [Carbon::create((int) $choice, 1, 1), Carbon::create((int) $choice, 12, 31), $choice],
+            default => [$today->copy()->startOfYear(), $today->copy()->endOfDay(), $today->year.' so far'],
+        };
+        if (! isset(self::MY_PERIODS[$choice]) && ! ctype_digit($choice)) {
+            $choice = 'ytd';
+        }
+        $requests = TimeOffRequest::where('staff_user_id', $me->id)->whereIn('status', ['approved', 'pending'])
+            ->whereDate('start_date', '<=', $until)->whereDate('end_date', '>=', $from)->get();
+
+        $totals = ['approved' => 0.0, 'pending' => 0.0, 'types' => [], 'months' => []];
+        foreach ($requests as $r) {
+            foreach (CarbonPeriod::create(max($r->start_date, $from), min($r->end_date, $until)) as $day) {
+                if (! TimeOffRequest::isWorkingDay($day)) {
+                    continue;
+                }
+                $d = $r->isHalfDay() ? 0.5 : 1.0;
+                if ($r->status === 'pending') {
+                    $totals['pending'] += $d;
+
+                    continue;
+                }
+                $totals['approved'] += $d;
+                $totals['types'][$r->reportType()] = ($totals['types'][$r->reportType()] ?? 0) + $d;
+                $totals['months'][$day->format('Y-m')] = ($totals['months'][$day->format('Y-m')] ?? 0) + $d;
+            }
+        }
+        $months = [];
+        for ($m = $from->copy()->startOfMonth(); $m->lte($until); $m->addMonth()) {
+            $months[$m->format('Y-m')] = $m->format('M Y');
+        }
+
+        return ['myChoice' => $choice, 'myLabel' => $label, 'myTotals' => $totals, 'myMonths' => $months];
     }
 
     /**
@@ -72,7 +122,7 @@ class TimeOffController extends Controller
                 }
                 if ($r->status === 'approved') {
                     $row['approved'] += $days;
-                    $row['types'][$r->type] = ($row['types'][$r->type] ?? 0) + $days;
+                    $row['types'][$r->reportType()] = ($row['types'][$r->reportType()] ?? 0) + $days;
                     $row['months'][(int) substr($ym, 5)] = ($row['months'][(int) substr($ym, 5)] ?? 0) + $days;
                 } elseif ($r->status === 'pending') {
                     $row['pending'] += $days;
@@ -104,7 +154,7 @@ class TimeOffController extends Controller
         }
         $days = TimeOffRequest::workingDays($data['start_date'], $data['end_date'], $data['duration']);
         if ($days <= 0) {
-            return back()->withInput()->withErrors(['start_date' => 'These dates fall on weekends or holidays only, so no time off is needed.']);
+            return back()->withInput()->withErrors(['start_date' => 'These dates fall on Sundays or holidays only, so no time off is needed.']);
         }
 
         $timeOff = TimeOffRequest::create($data + ['staff_user_id' => $request->user('staff')->id, 'days' => $days, 'status' => 'pending']);

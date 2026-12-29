@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\Holiday;
 use App\Models\TimeOffRequest;
 use App\Notifications\PlatformNotification;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
@@ -15,8 +17,8 @@ class TimeOffTest extends TestCase
         $owner = $this->signInStaff();
         $employee = $this->signInStaff('Operations');
 
-        // Mon 2027-01-04 to Fri 2027-01-08: 5 working days. A weekend-only range needs no time off.
-        $this->post('/ops/time-off', ['type' => 'vacation', 'start_date' => '01/09/2027', 'end_date' => '01/10/2027', 'duration' => 'full_day'])->assertSessionHasErrors('start_date');
+        // Mon 2027-01-04 to Fri 2027-01-08: 5 working days. A Sunday-only request needs no time off (Saturdays count).
+        $this->post('/ops/time-off', ['type' => 'vacation', 'start_date' => '01/10/2027', 'end_date' => '01/10/2027', 'duration' => 'full_day'])->assertSessionHasErrors('start_date');
         $this->post('/ops/time-off', ['type' => 'vacation', 'start_date' => '01/04/2027', 'end_date' => '01/05/2027', 'duration' => 'half_day_am'])->assertSessionHasErrors('duration');
         $this->post('/ops/time-off', ['type' => 'vacation', 'start_date' => '01/04/2027', 'end_date' => '01/08/2027', 'duration' => 'full_day', 'reason' => 'Family trip'])->assertSessionHas('status');
         $this->post('/ops/time-off', ['type' => 'sick', 'start_date' => '02/01/2027', 'duration' => 'half_day_pm'])->assertSessionHas('status');
@@ -41,6 +43,41 @@ class TimeOffTest extends TestCase
         $this->assertSame(5.0, $row['months'][1]);
         $this->assertSame(0.5, $row['pending']);
         $this->get('/ops/time-off?year=2027&month=2')->assertOk()->assertViewHas('summary', fn ($s) => $s[0]['approved'] === 0.0 && $s[0]['pending'] === 0.5);
+    }
+
+    public function test_saturdays_count_only_three_types_and_my_days_off_summary(): void
+    {
+        $employee = $this->signInStaff('Operations');
+
+        // Mon 2027-01-04 to Sun 2027-01-10: Saturday counts, Sunday does not = 6 days.
+        $this->assertSame(6.0, TimeOffRequest::workingDays('2027-01-04', '2027-01-10', 'full_day'));
+        $this->assertSame(1.0, TimeOffRequest::workingDays('2027-01-09', '2027-01-09', 'full_day'));
+        Holiday::create(['date' => '2027-01-08', 'name' => 'Office closed']);
+        $this->assertSame(5.0, TimeOffRequest::workingDays('2027-01-04', '2027-01-10', 'full_day'));
+
+        // Only Vacation, Sick and Other are offered; an older "Personal" request still shows by name and counts as Other.
+        $this->get('/ops/time-off')->assertOk()->assertSee('<option value="vacation"', false)->assertSee('<option value="sick"', false)
+            ->assertSee('<option value="other"', false)->assertDontSee('<option value="personal"', false)->assertDontSee('Bereavement')
+            ->assertSee('Sundays and holidays are not counted');
+        $this->post('/ops/time-off', ['type' => 'personal', 'start_date' => '01/04/2027', 'duration' => 'full_day'])->assertSessionHasErrors('type');
+
+        $year = now()->year;
+        $monday = Carbon::parse("first monday of january {$year}")->toDateString();
+        $old = TimeOffRequest::create(['staff_user_id' => $employee->id, 'type' => 'personal', 'start_date' => $monday, 'end_date' => $monday, 'duration' => 'full_day', 'days' => 1, 'status' => 'approved']);
+        // A request saved before Saturdays counted (stored 5 days for Mon–Sat): shown with today's count.
+        $week = TimeOffRequest::create(['staff_user_id' => $employee->id, 'type' => 'vacation', 'start_date' => "{$year}-02-01", 'end_date' => "{$year}-02-07", 'duration' => 'full_day', 'days' => 5, 'status' => 'approved']);
+        $expected = TimeOffRequest::workingDays("{$year}-02-01", "{$year}-02-07", 'full_day');
+        $this->assertSame($expected, $week->fresh()->days);
+        $this->assertSame('Personal', $old->typeLabel());
+        $this->assertSame('other', $old->reportType());
+
+        $page = $this->get("/ops/time-off?my={$year}")->assertOk()->assertSee('My Days Off')->assertSee('Approved days off in '.$year);
+        $totals = $page->viewData('myTotals');
+        $this->assertSame($expected + 1.0, $totals['approved']);
+        $this->assertSame(1.0, $totals['types']['other']);
+        $this->assertSame($expected, $totals['types']['vacation']);
+        $this->get('/ops/time-off?my=month')->assertOk()->assertViewHas('myChoice', 'month');
+        $this->get('/ops/time-off?my=nonsense')->assertOk()->assertViewHas('myChoice', 'ytd');
     }
 
     public function test_holidays_and_email_are_not_in_the_sidebar(): void

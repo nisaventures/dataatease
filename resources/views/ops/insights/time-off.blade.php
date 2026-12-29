@@ -4,12 +4,13 @@
     $badge = ['pending' => 'badge-ongoing', 'approved' => 'badge-completed', 'rejected' => 'badge-requested', 'canceled' => ''];
     $months = [1 => 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     $num = fn ($d) => $d ? rtrim(rtrim(number_format($d, 1), '0'), '.') : '—';
+    $count = fn ($d) => rtrim(rtrim(number_format((float) $d, 1), '0'), '.'); // 0, 1, 2.5
 @endphp
 <x-layouts.ops title="Time Off">
     <div class="page-header">
         <div>
             <h1>{{ $me->can('staff-quality.view') ? 'Staff Quality' : 'Time Off' }}</h1>
-            <p>Request time off and follow its review.@if ($reviewer) Approve or reject requests, and see the days each employee has taken by month or for the year.@endif Weekends and holidays are not counted as days off.</p>
+            <p>Request time off and follow its review.@if ($reviewer) Approve or reject requests, and see the days each employee has taken by month or for the year.@endif Sundays and holidays are not counted as days off; Saturdays are.</p>
         </div>
     </div>
     @can('staff-quality.view')@include('ops.insights._tabs')@endcan
@@ -28,7 +29,7 @@
                     </x-field>
                     <x-field name="start_date" id="to-start" label="Start Date" type="date" required :value="old('start_date')" />
                     <div data-show-when="duration|=|full_day">
-                        <x-field name="end_date" id="to-end" label="End Date" type="date" :value="old('end_date')" hint="Leave empty for a single day." />
+                        <x-field name="end_date" id="to-end" label="End Date" type="date" :value="old('end_date')" hint="Leave empty for a single day." data-date-link="to-start" />
                     </div>
                 </div>
                 <x-field name="reason" id="to-reason" label="Reason (Optional)" type="textarea" rows="3" maxlength="2000" :value="old('reason')" />
@@ -42,7 +43,7 @@
                 <ul class="attribution">
                     @forelse ($mine as $r)
                         <li>
-                            <span><strong>{{ T::TYPES[$r->type] ?? $r->type }}</strong> · {{ $r->period() }} · {{ C::days($r->days) }}@if ($r->isHalfDay()) ({{ T::DURATIONS[$r->duration] }})@endif
+                            <span><strong>{{ $r->typeLabel() }}</strong> · {{ $r->period() }} · {{ C::days($r->days) }}@if ($r->isHalfDay()) ({{ T::DURATIONS[$r->duration] }})@endif
                                 @if ($r->review_note)<span class="xsmall muted"><br>Note: {{ $r->review_note }}</span>@endif</span>
                             <span class="row nowrap">
                                 <span class="badge {{ $badge[$r->status] }}">{{ T::STATUSES[$r->status] }}</span>
@@ -59,13 +60,46 @@
         </section>
     </div>
 
+    {{-- My Days Off: every staff member's own approved days, by type and by month. --}}
+    <section class="card mt-2" id="my-days">
+        <div class="card-header row-between">
+            <h3>My Days Off</h3>
+            <form method="GET" action="{{ route('ops.time-off.index') }}#my-days" class="row" data-no-loading>
+                <label class="sr-only" for="my-period">Period</label>
+                <select id="my-period" name="my" class="select select-sm" data-auto-submit>
+                    @foreach (C::MY_PERIODS as $key => $label)<option value="{{ $key }}" @selected($myChoice === $key)>{{ $label }}</option>@endforeach
+                    @foreach (range(now()->year, now()->year - 3) as $y)<option value="{{ $y }}" @selected($myChoice === (string) $y)>{{ $y }}</option>@endforeach
+                </select>
+                <noscript><button class="btn btn-sm">Show</button></noscript>
+            </form>
+        </div>
+        <div class="card-body">
+            <p class="small muted mt-0">Approved days off in {{ $myLabel }}.</p>
+            <div class="grid grid-5 my-days">
+                <div class="mini-stat"><span class="mini-stat-label">Total Approved</span><strong>{{ $count($myTotals['approved']) }}</strong></div>
+                @foreach (T::TYPES as $key => $label)
+                    <div class="mini-stat"><span class="mini-stat-label">{{ $label }}</span><strong>{{ $count($myTotals['types'][$key] ?? 0) }}</strong></div>
+                @endforeach
+                <div class="mini-stat"><span class="mini-stat-label">Pending Review</span><strong>{{ $count($myTotals['pending']) }}</strong></div>
+            </div>
+            @if (count($myMonths) > 1)
+                <div class="table-scroll mt-2">
+                    <table class="table table-compact">
+                        <thead><tr>@foreach ($myMonths as $label)<th class="text-right">{{ $label }}</th>@endforeach</tr></thead>
+                        <tbody><tr>@foreach ($myMonths as $ym => $label)<td class="text-right num">{{ $num($myTotals['months'][$ym] ?? 0) }}</td>@endforeach</tr></tbody>
+                    </table>
+                </div>
+            @endif
+        </div>
+    </section>
+
     @if ($reviewer)
         <section class="card mt-2" id="review">
             <div class="card-header"><h3>Waiting for Review</h3>@if ($pending->isNotEmpty())<span class="badge badge-accent no-dot">{{ $pending->count() }}</span>@endif</div>
             <div class="card-body">
                 @forelse ($pending as $r)
                     <div class="review-row">
-                        <div><strong>{{ $r->staff->name }}</strong> · {{ T::TYPES[$r->type] ?? $r->type }} · {{ $r->period() }} · {{ C::days($r->days) }}@if ($r->isHalfDay()) ({{ T::DURATIONS[$r->duration] }})@endif
+                        <div><strong>{{ $r->staff->name }}</strong> · {{ $r->typeLabel() }} · {{ $r->period() }} · {{ C::days($r->days) }}@if ($r->isHalfDay()) ({{ T::DURATIONS[$r->duration] }})@endif
                             <div class="xsmall muted">Requested {{ $r->created_at->appDateTime() }}@if ($r->reason) · {{ $r->reason }}@endif</div></div>
                         <form method="POST" action="{{ route('ops.time-off.review', $r->id) }}#review" class="row">
                             @csrf @method('PUT')
@@ -144,7 +178,7 @@
                     @forelse ($requests as $r)
                         <tr>
                             <td class="cell-primary">{{ $r->staff->name }}@if ($r->reason)<span class="cell-sub">{{ \Illuminate\Support\Str::limit($r->reason, 80) }}</span>@endif</td>
-                            <td>{{ T::TYPES[$r->type] ?? $r->type }}@if ($r->isHalfDay())<span class="cell-sub">{{ T::DURATIONS[$r->duration] }}</span>@endif</td>
+                            <td>{{ $r->typeLabel() }}@if ($r->isHalfDay())<span class="cell-sub">{{ T::DURATIONS[$r->duration] }}</span>@endif</td>
                             <td class="nowrap">{{ $r->period() }}</td>
                             <td class="text-right num">{{ $num($r->days) }}</td>
                             <td><span class="badge {{ $badge[$r->status] }}">{{ T::STATUSES[$r->status] }}</span></td>

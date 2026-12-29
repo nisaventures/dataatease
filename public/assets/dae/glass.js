@@ -510,16 +510,144 @@
       input.value = out;
     });
 
+    // Calendar button (round 23): our own calendar, the same in every browser. It opens under
+    // the field, closes when a date is picked, on Escape or a click elsewhere, and only one is
+    // open at a time. data-date-link="other-field-id" opens at the other field's date (End Date).
     var button = wrap.querySelector('[data-date-picker]');
-    if (!native.showPicker || native.type !== type) { button.hidden = true; return; } // browser without a picker for this type
-    button.addEventListener('click', function () {
-      native.value = toIso(input.value, format, type);
-      try { native.showPicker(); } catch (err) { button.hidden = true; }
-    });
-    native.addEventListener('change', function () {
-      if (native.value) { input.value = fromIso(native.value, format); input.dispatchEvent(new Event('change', { bubbles: true })); input.focus(); }
+    if (!button) { return; }
+    button.addEventListener('click', function (e) {
+      e.preventDefault();
+      if (wrap.querySelector('.calendar-pop')) { closeCalendars(); return; }
+      openCalendar(wrap, input, button, type, format);
     });
   });
+
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  var DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+  function iso(y, m, d) { return y + '-' + pad(m + 1) + (d ? '-' + pad(d) : ''); }
+  function closeCalendars() {
+    document.querySelectorAll('.calendar-pop').forEach(function (p) { p.remove(); });
+    document.querySelectorAll('[data-date-picker][aria-expanded="true"]').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
+  }
+  document.addEventListener('mousedown', function (e) {
+    if (!e.target.closest('.calendar-pop') && !e.target.closest('[data-date-picker]')) { closeCalendars(); }
+  });
+
+  function openCalendar(wrap, input, button, type, format) {
+    closeCalendars();
+    var chosen = toIso(input.value, format, type);
+    var linked = input.getAttribute('data-date-link') && document.getElementById(input.getAttribute('data-date-link'));
+    var linkedIso = linked ? toIso(linked.value, format, type) : '';
+    var start = chosen || linkedIso || '';
+    var today = new Date(), todayIso = iso(today.getFullYear(), today.getMonth(), type === 'month' ? 0 : today.getDate());
+    var view = start ? { y: +start.slice(0, 4), m: +start.slice(5, 7) - 1 } : { y: today.getFullYear(), m: today.getMonth() };
+    var focusIso = chosen || start || todayIso;
+
+    var pop = document.createElement('div');
+    pop.className = 'calendar-pop';
+    pop.setAttribute('role', 'dialog');
+    pop.setAttribute('aria-label', type === 'month' ? 'Choose a month' : 'Choose a date');
+    wrap.appendChild(pop);
+    button.setAttribute('aria-expanded', 'true');
+
+    function pick(value) {
+      input.value = fromIso(value, format);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      closeCalendars();
+      input.focus();
+    }
+    function cell(label, value, extra) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'calendar-day' + (extra || '');
+      b.textContent = label;
+      b.setAttribute('data-value', value);
+      b.tabIndex = value === focusIso ? 0 : -1;
+      if (value === chosen) { b.setAttribute('aria-pressed', 'true'); }
+      if (value === todayIso) { b.setAttribute('aria-current', 'date'); }
+      if (linkedIso && value === linkedIso && value !== chosen) { b.className += ' is-linked'; b.title = 'Start date'; }
+      b.addEventListener('click', function () { pick(value); });
+      return b;
+    }
+    function render() {
+      pop.innerHTML = '';
+      var head = document.createElement('div');
+      head.className = 'calendar-head';
+      var prev = document.createElement('button'), next = document.createElement('button'), title = document.createElement('strong');
+      prev.type = next.type = 'button';
+      prev.className = next.className = 'btn btn-ghost btn-sm calendar-nav';
+      prev.textContent = '‹'; next.textContent = '›';
+      prev.setAttribute('aria-label', type === 'month' ? 'Previous year' : 'Previous month');
+      next.setAttribute('aria-label', type === 'month' ? 'Next year' : 'Next month');
+      title.textContent = type === 'month' ? String(view.y) : MONTHS[view.m] + ' ' + view.y;
+      title.setAttribute('aria-live', 'polite');
+      prev.addEventListener('click', function () { move(-1); });
+      next.addEventListener('click', function () { move(1); });
+      head.appendChild(prev); head.appendChild(title); head.appendChild(next);
+      pop.appendChild(head);
+
+      var grid = document.createElement('div');
+      grid.className = 'calendar-grid' + (type === 'month' ? ' is-months' : '');
+      if (type === 'month') {
+        MONTHS.forEach(function (name, i) { grid.appendChild(cell(name.slice(0, 3), iso(view.y, i, 0))); });
+      } else {
+        DAYS.forEach(function (d) { var h = document.createElement('span'); h.className = 'calendar-dow'; h.textContent = d; grid.appendChild(h); });
+        var first = new Date(view.y, view.m, 1).getDay(), count = new Date(view.y, view.m + 1, 0).getDate();
+        for (var i = 0; i < first; i++) { grid.appendChild(document.createElement('span')); }
+        for (var d = 1; d <= count; d++) {
+          var dow = new Date(view.y, view.m, d).getDay();
+          grid.appendChild(cell(String(d), iso(view.y, view.m, d), dow === 0 ? ' is-sunday' : ''));
+        }
+      }
+      pop.appendChild(grid);
+
+      var foot = document.createElement('div');
+      foot.className = 'calendar-foot';
+      var now = document.createElement('button');
+      now.type = 'button'; now.className = 'btn btn-ghost btn-sm';
+      now.textContent = type === 'month' ? 'This Month' : 'Today';
+      now.addEventListener('click', function () { pick(todayIso); });
+      var close = document.createElement('button');
+      close.type = 'button'; close.className = 'btn btn-ghost btn-sm';
+      close.textContent = 'Close';
+      close.addEventListener('click', function () { closeCalendars(); button.focus(); });
+      foot.appendChild(now); foot.appendChild(close);
+      pop.appendChild(foot);
+
+      if (!grid.querySelector('[tabindex="0"]')) { var firstDay = grid.querySelector('.calendar-day'); if (firstDay) { firstDay.tabIndex = 0; } }
+    }
+    function move(step) {
+      if (type === 'month') { view.y += step; } else { view.m += step; if (view.m < 0) { view.m = 11; view.y--; } if (view.m > 11) { view.m = 0; view.y++; } }
+      render();
+    }
+    pop.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { e.preventDefault(); closeCalendars(); button.focus(); return; }
+      var current = document.activeElement;
+      if (!current || !current.classList.contains('calendar-day')) { return; }
+      var steps = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: type === 'month' ? -3 : -7, ArrowDown: type === 'month' ? 3 : 7 };
+      if (e.key === 'PageUp' || e.key === 'PageDown') { e.preventDefault(); move(e.key === 'PageUp' ? -1 : 1); var f = pop.querySelector('[tabindex="0"]'); if (f) { f.focus(); } return; }
+      if (!(e.key in steps)) { return; }
+      e.preventDefault();
+      // Move the date (into the next or previous month or year when needed) and redraw.
+      var v = current.getAttribute('data-value'), y = +v.slice(0, 4), m = +v.slice(5, 7) - 1, target;
+      if (type === 'month') {
+        var t = new Date(y, m + steps[e.key], 1);
+        target = iso(t.getFullYear(), t.getMonth(), 0);
+      } else {
+        var t2 = new Date(y, m, +v.slice(8, 10) + steps[e.key]);
+        target = iso(t2.getFullYear(), t2.getMonth(), t2.getDate());
+      }
+      view = { y: +target.slice(0, 4), m: +target.slice(5, 7) - 1 };
+      focusIso = target;
+      render();
+      var next = pop.querySelector('[data-value="' + target + '"]');
+      if (next) { next.focus(); }
+    });
+    render();
+    var f = pop.querySelector('[tabindex="0"]');
+    if (f) { f.focus(); }
+  }
 })();
 
 /* Print button on printable pages. */

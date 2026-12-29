@@ -81,6 +81,8 @@
                 </div>
                 <div>
                     <x-field name="ds_zip" label="ZIP Code" inputmode="numeric" hint="City and state are filled in automatically." />
+                    <x-field name="ds_date" id="ds-date" label="Date" type="date" hint="Type it, or choose it from the calendar." />
+                    <x-field name="ds_month" id="ds-month" label="Month" type="month" hint="Month and year only." />
                     <x-field name="ds_notes" label="Instructions for Data At Ease" type="textarea" />
                     <label class="check"><input type="checkbox" checked> Currently working here</label>
                 </div>

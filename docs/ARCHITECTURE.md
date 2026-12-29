@@ -96,3 +96,10 @@ Operations Console > Team Chat (`ops/chat`, permission `chat.use`, given to ever
 - **Live:** no websockets (cPanel): the open conversation asks for new messages every 5 seconds (`ops.chat.poll`), the sidebar badge every 30 seconds (`ops.chat.unread`). Enter sends without reloading; everything also works as plain forms.
 
 Client Portal > Team is view only (round 22): Data At Ease creates and changes client users under Clients > Users.
+
+## Time off and date fields (round 23)
+
+- Time-off days count Monday to Saturday; Sundays and holidays are not counted (`TimeOffRequest::isWorkingDay`). Case turnaround (`BusinessDays`) still skips Saturdays and Sundays. A request's `days` is counted from its dates when read, so requests made before this change follow the same rule.
+- Types offered: Vacation, Sick, Other. Older types (Personal, Bereavement, Unpaid Leave) keep their names on existing requests and count as Other in totals.
+- My Days Off (every staff member): approved days by type and by month for This Month, Year to Date, Last 12 Months or a past year (`?my=`).
+- Date and month fields use the site's own calendar (glass.js, `.calendar-pop`), not the browser picker: one open at a time, closes on a pick, Escape or a click elsewhere, keyboard arrows and Page Up/Down. `data-date-link="other-id"` opens a field at another field's date and marks it (End Date after Start Date).

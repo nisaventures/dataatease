@@ -36,7 +36,7 @@
                    @if ($error) aria-invalid="true" @endif
                    {{ $attributes->except(['id', 'placeholder', 'min', 'max']) }}>
             <input type="{{ $type }}" class="date-native" tabindex="-1" aria-hidden="true" data-date-native>
-            <button type="button" class="input-action" data-date-picker aria-label="Choose a date from a calendar"><x-icon name="calendar" /></button>
+            <button type="button" class="input-action" data-date-picker aria-haspopup="dialog" aria-expanded="false" aria-label="{{ $type === 'month' ? 'Choose a month from a calendar' : 'Choose a date from a calendar' }}"><x-icon name="calendar" /></button>
         </div>
         <span class="sr-only" id="{{ $id }}-format">Format {{ \App\Support\DateFormat::placeholder($type) }}</span>
     @elseif ($type === 'textarea')

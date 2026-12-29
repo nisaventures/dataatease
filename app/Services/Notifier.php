@@ -155,7 +155,7 @@ class Notifier
         $request->loadMissing('staff');
         [$subject, $body, $action] = $this->render($event, null, [
             'staff' => $request->staff->name, 'period' => $request->period(), 'days' => TimeOffController::days($request->days),
-            'type' => mb_strtolower(TimeOffRequest::TYPES[$request->type] ?? 'time off'), 'decision' => $request->status,
+            'type' => mb_strtolower($request->typeLabel()), 'decision' => $request->status,
             'note' => $request->review_note ? ' Note: '.Text::sentenceEnd($request->review_note) : '',
         ]);
         $notification = new PlatformNotification($event, $subject, $body, $action, route('ops.time-off.index'));

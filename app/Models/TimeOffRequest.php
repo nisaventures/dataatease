@@ -5,7 +5,9 @@ namespace App\Models;
 use App\Models\Concerns\Auditable;
 use App\Support\BusinessDays;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Carbon\CarbonPeriod;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -14,7 +16,11 @@ class TimeOffRequest extends Model
 {
     use Auditable;
 
-    public const TYPES = ['vacation' => 'Vacation', 'sick' => 'Sick Leave', 'personal' => 'Personal', 'bereavement' => 'Bereavement', 'unpaid' => 'Unpaid Leave', 'other' => 'Other'];
+    /** Types offered when requesting (round 23: Vacation, Sick, Other). */
+    public const TYPES = ['vacation' => 'Vacation', 'sick' => 'Sick', 'other' => 'Other'];
+
+    /** Types used before round 23: shown by name, and counted as Other in totals. */
+    public const OLD_TYPES = ['personal' => 'Personal', 'bereavement' => 'Bereavement', 'unpaid' => 'Unpaid Leave'];
 
     public const DURATIONS = ['full_day' => 'Full Day', 'half_day_am' => 'Half Day (Morning)', 'half_day_pm' => 'Half Day (Afternoon)'];
 
@@ -24,7 +30,7 @@ class TimeOffRequest extends Model
 
     protected function casts(): array
     {
-        return ['start_date' => 'date', 'end_date' => 'date', 'reviewed_at' => 'datetime', 'days' => 'float'];
+        return ['start_date' => 'date', 'end_date' => 'date', 'reviewed_at' => 'datetime'];
     }
 
     public function staff(): BelongsTo
@@ -42,12 +48,44 @@ class TimeOffRequest extends Model
         return $this->duration !== 'full_day';
     }
 
-    /** Working days in a range: weekends and holidays are not counted; a half day counts 0.5. */
+    public function typeLabel(): string
+    {
+        return self::TYPES[$this->type] ?? self::OLD_TYPES[$this->type] ?? ucfirst((string) $this->type);
+    }
+
+    /** The type it counts under in totals: Vacation, Sick or Other. */
+    public function reportType(): string
+    {
+        return isset(self::TYPES[$this->type]) ? $this->type : 'other';
+    }
+
+    /**
+     * A working day for time off: Monday to Saturday, except holidays. Data At Ease
+     * works on Saturdays, so only Sundays and holidays are not counted (round 23).
+     * Case turnaround (BusinessDays) is unchanged.
+     */
+    public static function isWorkingDay(CarbonInterface $day): bool
+    {
+        return ! $day->isSunday() && ! BusinessDays::isHoliday($day);
+    }
+
+    /** Working days in a range: Sundays and holidays are not counted; a half day counts 0.5. */
     public static function workingDays(string $start, string $end, string $duration): float
     {
-        $days = BusinessDays::between(CarbonImmutable::parse($start)->subDay(), CarbonImmutable::parse($end));
+        $days = 0;
+        foreach (CarbonPeriod::create(CarbonImmutable::parse($start), CarbonImmutable::parse($end)) as $day) {
+            $days += self::isWorkingDay($day) ? 1 : 0;
+        }
 
         return $duration === 'full_day' ? (float) $days : ($days > 0 ? 0.5 : 0.0);
+    }
+
+    /** Days off, counted from the dates (so requests made before round 23 count Saturdays too). */
+    protected function days(): Attribute
+    {
+        return Attribute::make(get: fn ($stored) => isset($this->attributes['start_date'], $this->attributes['end_date'], $this->attributes['duration'])
+            ? self::workingDays($this->start_date->toDateString(), $this->end_date->toDateString(), (string) $this->duration)
+            : (float) $stored);
     }
 
     /**
@@ -60,7 +98,7 @@ class TimeOffRequest extends Model
         $perDay = $this->isHalfDay() ? 0.5 : 1.0;
         $months = [];
         foreach (CarbonPeriod::create($this->start_date, $this->end_date) as $day) {
-            if (BusinessDays::between($day->copy()->subDay(), $day) === 1) {
+            if (self::isWorkingDay($day)) {
                 $months[$day->format('Y-m')] = ($months[$day->format('Y-m')] ?? 0) + $perDay;
             }
         }

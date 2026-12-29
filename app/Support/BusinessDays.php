@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Holiday;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use DateTimeInterface;
 
 /**
@@ -32,6 +33,11 @@ final class BusinessDays
         }
 
         return $count;
+    }
+
+    public static function isHoliday(CarbonInterface $day): bool
+    {
+        return isset(self::holidays()[$day->toDateString()]);
     }
 
     /** @return array<string, true> */
