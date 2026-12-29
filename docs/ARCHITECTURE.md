@@ -118,3 +118,7 @@ Client Portal > Team is view only (round 22): Data At Ease creates and changes c
 ## Report notices (round 25)
 
 Report PDFs end with notices from `App\Support\ReportNotices`, stacked: WARNING (an SSN search is in the report), CAUTION (a criminal search; civil court searches excluded), DISCLAIMER (always). The old "prepared this report at the request of…" paragraph and the Report Summary's "needs review" box are removed. Result badges hang their padding outside the text (`margin-left: -6px`), so badge text lines up with the column and the dates below; every search section uses the same label-column width.
+
+## Two-step login per role (round 25)
+
+Staff & Roles > Roles & Permissions > Two-Step Login: on or off per staff role (Owner included) and for Custom Access people, stored in system setting `staff_two_factor` (role name or `__custom` => bool; missing = on). `StaffUser::requiresTwoFactor()` reads it; `asksForTwoFactor()` decides whether sign-in asks for a code (for staff only when required; clients unchanged). Changes need a reason and are audited (`two_factor_policy_changed`).

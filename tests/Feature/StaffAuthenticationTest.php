@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\StaffUser;
+use App\Models\SystemSetting;
 use App\Services\TwoFactorService;
 use Tests\TestCase;
 
@@ -113,5 +114,45 @@ class StaffAuthenticationTest extends TestCase
         }
 
         $this->post('/ops/login', ['email' => $staff->email, 'password' => 'nope'])->assertStatus(429);
+    }
+
+    public function test_the_owner_turns_two_step_login_on_or_off_per_role(): void
+    {
+        $owner = StaffUser::factory()->withTwoFactor('JBSWY3DPEHPK3PXP')->create();
+        $owner->assignRole('Owner');
+        $ops = StaffUser::factory()->withTwoFactor('JBSWY3DPEHPK3PXP')->create();
+        $ops->assignRole('Operations');
+        $custom = StaffUser::factory()->create();
+        $this->assertTrue($ops->requiresTwoFactor() && $owner->requiresTwoFactor() && $custom->requiresTwoFactor(), 'On for everyone by default.');
+
+        $this->actingAs($owner, 'staff');
+        $this->get('/ops/roles')->assertOk()->assertSee('Two-Step Login')->assertSee('Custom Access');
+        $this->put('/ops/roles/two-factor', ['require' => ['Owner' => 0, 'Operations' => 0]])->assertSessionHasErrors('reason');
+        $this->put('/ops/roles/two-factor', ['require' => ['Owner' => 0, 'Operations' => 0, 'Billing' => 1, 'Read-only' => 1, '__custom' => 1], 'reason' => 'Office network only'])
+            ->assertRedirect();
+        $this->assertDatabaseHas('audit_logs', ['event' => 'two_factor_policy_changed', 'reason' => 'Office network only']);
+        SystemSetting::flushCache();
+        $this->assertFalse($ops->fresh()->requiresTwoFactor());
+        $this->assertTrue($custom->fresh()->requiresTwoFactor());
+        $this->get("/ops/staff/{$ops->id}")->assertSee('Not required by the role');
+
+        // Operations and Owner now sign in with the password only, even with an app set up.
+        $this->app['auth']->forgetGuards();
+        $this->post('/ops/logout');
+        foreach ([$ops, $owner] as $who) {
+            $this->app['auth']->forgetGuards();
+            $this->post('/ops/login', ['email' => $who->email, 'password' => 'Password-123!'])->assertRedirect()->assertSessionMissing('auth.pending');
+            $this->assertAuthenticatedAs($who, 'staff');
+            $this->post('/ops/logout');
+        }
+        // Custom Access still needs a code.
+        $this->app['auth']->forgetGuards();
+        $this->post('/ops/login', ['email' => $custom->email, 'password' => 'Password-123!'])->assertRedirect('/ops/two-factor/setup');
+
+        // Back on: Operations is asked for the code again.
+        SystemSetting::put(StaffUser::TWO_FACTOR_SETTING, ['Operations' => true]);
+        SystemSetting::flushCache();
+        $this->app['auth']->forgetGuards();
+        $this->post('/ops/login', ['email' => $ops->email, 'password' => 'Password-123!'])->assertRedirect('/ops/two-factor/challenge');
     }
 }

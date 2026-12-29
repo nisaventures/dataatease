@@ -59,7 +59,7 @@ class LoginController extends Controller
 
         $provider->rehashPasswordIfRequired($user, $credentials);
 
-        if ($user->hasEnabledTwoFactor() || $user->requiresTwoFactor()) {
+        if ($user->asksForTwoFactor()) {
             $request->session()->put(self::PENDING_KEY, [
                 'area' => $area->key,
                 'id' => $user->getAuthIdentifier(),

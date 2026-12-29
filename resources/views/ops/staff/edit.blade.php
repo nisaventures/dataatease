@@ -60,7 +60,8 @@
             <div class="card-header"><h3>Sign-In</h3></div>
             <div class="card-body stack">
                 <div class="small">
-                    <div>Two-step login: <strong>{{ $member->two_factor_confirmed_at ? 'Set up '.$member->two_factor_confirmed_at->appDate() : 'Not set up yet' }}</strong></div>
+                    <div>Two-step login: <strong>{{ $member->requiresTwoFactor() ? 'Required by the role' : 'Not required by the role' }}</strong> (<a href="{{ route('ops.roles.index') }}#two-factor">change</a>)</div>
+                    <div>Authenticator app: <strong>{{ $member->two_factor_confirmed_at ? 'Set up '.$member->two_factor_confirmed_at->appDate() : 'Not set up yet' }}</strong></div>
                     <div>Last sign-in: <strong>{{ $member->last_login_at?->appDateTime() ?? 'Never' }}</strong></div>
                 </div>
                 <form method="POST" action="{{ route('ops.staff.password-reset', $member) }}">

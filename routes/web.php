@@ -215,6 +215,7 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
             Route::get('roles', [Admin\RoleController::class, 'index'])->name('roles.index');
             Route::post('roles', [Admin\RoleController::class, 'store'])->name('roles.store');
             Route::put('roles', [Admin\RoleController::class, 'update'])->name('roles.update');
+            Route::put('roles/two-factor', [Admin\RoleController::class, 'twoFactor'])->name('roles.two-factor');
         });
         Route::middleware('permission:emails.manage,staff')->group(function () {
             Route::get('templates', [Admin\TemplateController::class, 'index'])->name('templates.index');

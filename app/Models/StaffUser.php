@@ -73,9 +73,30 @@ class StaffUser extends Authenticatable
         return 'all';
     }
 
+    /** System setting: role name (or CUSTOM_ACCESS) => whether its people must use a one-time code. Missing = required. */
+    public const TWO_FACTOR_SETTING = 'staff_two_factor';
+
+    public const CUSTOM_ACCESS = '__custom';
+
+    /**
+     * Two-step login (round 25): on for every role unless the Owner switches it off under
+     * Staff & Roles. A person with Custom Access follows the "Custom Access" setting.
+     */
     public function requiresTwoFactor(): bool
     {
-        return true;
+        $policy = (array) SystemSetting::get(self::TWO_FACTOR_SETTING, []);
+        $roles = $this->getRoleNames();
+        if ($roles->isEmpty()) {
+            return (bool) ($policy[self::CUSTOM_ACCESS] ?? true);
+        }
+
+        return $roles->contains(fn ($role) => (bool) ($policy[$role] ?? true));
+    }
+
+    /** Staff are asked for a code only when their role requires it (even if they set one up earlier). */
+    public function asksForTwoFactor(): bool
+    {
+        return $this->requiresTwoFactor();
     }
 
     public function initials(): string

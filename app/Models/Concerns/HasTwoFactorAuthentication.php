@@ -9,6 +9,12 @@ namespace App\Models\Concerns;
  */
 trait HasTwoFactorAuthentication
 {
+    /** Whether sign-in asks for a one-time code: when required, or when the person turned it on. */
+    public function asksForTwoFactor(): bool
+    {
+        return $this->hasEnabledTwoFactor() || $this->requiresTwoFactor();
+    }
+
     public function hasEnabledTwoFactor(): bool
     {
         return ! is_null($this->two_factor_secret) && ! is_null($this->two_factor_confirmed_at);
