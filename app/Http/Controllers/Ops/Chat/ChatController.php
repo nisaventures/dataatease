@@ -5,14 +5,18 @@ namespace App\Http\Controllers\Ops\Chat;
 use App\Http\Controllers\Controller;
 use App\Models\ChatConversation;
 use App\Models\ChatMessage;
+use App\Models\ChatReaction;
+use App\Models\Document;
 use App\Models\StaffUser;
 use App\Services\TeamChat;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Team Chat (round 22). Every query is limited to the conversations the signed-in
@@ -20,6 +24,12 @@ use Illuminate\View\View;
  */
 class ChatController extends Controller
 {
+    public const MAX_FILES = 5;
+
+    public const FILE_TYPES = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'csv', 'txt'];
+
+    private const WITH = ['author', 'orders', 'replyTo.author', 'attachments', 'reactions.staff'];
+
     public function __construct(private readonly TeamChat $chat) {}
 
     public function index(Request $request): View
@@ -47,7 +57,7 @@ class ChatController extends Controller
         $thread = $open && $request->integer('thread') ? $open->messages()->withTrashed()->whereNull('reply_to_id')->find($request->integer('thread')) : null;
         $messages = collect();
         if ($open) {
-            $messages = $open->messages()->withTrashed()->with(['author', 'orders', 'replyTo.author'])->withCount('replies')
+            $messages = $open->messages()->withTrashed()->with(self::WITH)->withCount('replies')
                 ->when($thread, fn ($q) => $q->where(fn ($w) => $w->whereKey($thread->id)->orWhere('reply_to_id', $thread->id)))
                 ->latest('id')->limit(200)->get()->reverse()->values();
         }
@@ -88,11 +98,21 @@ class ChatController extends Controller
     public function send(Request $request, string $conversation): RedirectResponse|JsonResponse
     {
         $chat = $this->conversation($request, $conversation);
-        $data = $request->validate(['body' => ['required', 'string', 'max:5000'], 'reply_to' => ['nullable', 'integer']], ['body.required' => 'Write a message first.']);
-        $message = $this->chat->send($chat, $request->user('staff'), $data['body'], $data['reply_to'] ?? null);
+        $data = $request->validate([
+            'body' => ['required_without:files', 'nullable', 'string', 'max:5000'],
+            'reply_to' => ['nullable', 'integer'],
+            'files' => ['array', 'max:'.self::MAX_FILES],
+            'files.*' => ['file', 'max:10240', 'mimes:'.implode(',', self::FILE_TYPES)],
+        ], [
+            'body.required_without' => 'Write a message or attach a file.',
+            'files.max' => 'Attach up to '.self::MAX_FILES.' files at a time.',
+            'files.*.max' => 'Each file can be up to 10 MB.',
+            'files.*.mimes' => 'Attach images, PDFs, Word or Excel files, or text files.',
+        ]);
+        $message = $this->chat->send($chat, $request->user('staff'), (string) ($data['body'] ?? ''), $data['reply_to'] ?? null, $request->file('files', []));
 
         if ($request->expectsJson()) {
-            return response()->json(['html' => $this->messagesHtml($request, $chat, collect([$message->load(['author', 'orders', 'replyTo.author'])->loadCount('replies')])), 'last_id' => $message->id]);
+            return response()->json(['html' => $this->messagesHtml($request, $chat, collect([$message->load(self::WITH)->loadCount('replies')])), 'last_id' => $message->id]);
         }
 
         return redirect()->to(route('ops.chat.show', array_filter([$chat, 'thread' => $request->integer('thread') ?: null])).'#message-'.$message->id);
@@ -104,13 +124,47 @@ class ChatController extends Controller
         $chat = $this->conversation($request, $conversation);
         $after = $request->integer('after');
         $thread = $request->integer('thread');
-        $messages = $chat->messages()->with(['author', 'orders', 'replyTo.author'])->withCount('replies')->where('id', '>', $after)
+        $messages = $chat->messages()->with(self::WITH)->withCount('replies')->where('id', '>', $after)
             ->when($thread, fn ($q) => $q->where('reply_to_id', $thread))->orderBy('id')->limit(100)->get();
         if ($messages->isNotEmpty()) {
             $this->chat->markRead($chat, $request->user('staff'), $messages->last()->id);
         }
 
-        return response()->json(['html' => $this->messagesHtml($request, $chat, $messages), 'last_id' => $messages->last()?->id ?? $after]);
+        // Reactions on recent messages, so others' reactions appear without reloading.
+        $me = $request->user('staff');
+        $reactions = $chat->messages()->with('reactions.staff')->latest('id')->limit(100)->get()
+            ->mapWithKeys(fn ($m) => [$m->id => view('ops.chat._reactions', ['message' => $m, 'me' => $me, 'open' => $chat])->render()]);
+
+        return response()->json(['html' => $this->messagesHtml($request, $chat, $messages), 'last_id' => $messages->last()?->id ?? $after, 'reactions' => $reactions]);
+    }
+
+    /** Add or remove a reaction (👍 ❓ ✅ ❌). */
+    public function react(Request $request, string $conversation, int $message): RedirectResponse|JsonResponse
+    {
+        $chat = $this->conversation($request, $conversation);
+        $item = $chat->messages()->findOrFail($message);
+        $reaction = $request->validate(['reaction' => ['required', Rule::in(array_keys(ChatReaction::KINDS))]])['reaction'];
+        $this->chat->toggleReaction($item, $request->user('staff'), $reaction);
+
+        if ($request->expectsJson()) {
+            return response()->json(['html' => view('ops.chat._reactions', ['message' => $item->load('reactions.staff'), 'me' => $request->user('staff'), 'open' => $chat])->render()]);
+        }
+
+        return redirect()->to(route('ops.chat.show', $chat).'#message-'.$item->id);
+    }
+
+    /** A file sent in the conversation: members only. Images open in the browser, other files download. */
+    public function attachment(Request $request, string $conversation, string $document): StreamedResponse
+    {
+        $chat = $this->conversation($request, $conversation);
+        $doc = Document::where('uuid', $document)->where('category', 'chat_attachment')->where('owner_type', 'chat_message')
+            ->whereIn('owner_id', $chat->messages()->withTrashed()->select('id'))->firstOrFail();
+        abort_if(ChatMessage::withTrashed()->find($doc->owner_id)?->trashed(), 404);
+        $inline = $doc->isImage() && ! $request->boolean('download');
+
+        return Storage::disk($doc->disk)->response($doc->path, $doc->original_name, [
+            'Content-Type' => $doc->mime, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, max-age=86400',
+        ], $inline ? 'inline' : 'attachment');
     }
 
     public function destroy(Request $request, string $conversation, int $message): RedirectResponse

@@ -160,6 +160,8 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
             Route::delete('{conversation}/messages/{message}', [Ops\Chat\ChatController::class, 'destroy'])->whereUuid('conversation')->whereNumber('message')->name('message.destroy');
             Route::put('{conversation}/members', [Ops\Chat\ChatController::class, 'members'])->whereUuid('conversation')->name('members');
             Route::post('{conversation}/leave', [Ops\Chat\ChatController::class, 'leave'])->whereUuid('conversation')->name('leave');
+            Route::post('{conversation}/messages/{message}/reactions', [Ops\Chat\ChatController::class, 'react'])->whereUuid('conversation')->whereNumber('message')->middleware('throttle:120,1')->name('react');
+            Route::get('{conversation}/files/{document}', [Ops\Chat\ChatController::class, 'attachment'])->whereUuid(['conversation', 'document'])->name('attachment');
         });
 
         // Time off: every staff member requests; reviewers (staff.manage) approve or reject.

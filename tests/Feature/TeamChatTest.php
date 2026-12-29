@@ -12,7 +12,9 @@ use App\Services\TeamChat;
 use Database\Seeders\ConsentDocumentSeeder;
 use Database\Seeders\DefaultFormTemplateSeeder;
 use Database\Seeders\ProductCatalogSeeder;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class TeamChatTest extends TestCase
@@ -172,5 +174,53 @@ class TeamChatTest extends TestCase
         $foreign = app(TeamChat::class)->send($other, $raj, 'Private');
         $this->post("/ops/chat/{$chat->uuid}/messages", ['body' => 'Sneaky', 'reply_to' => $foreign->id]);
         $this->assertNull($chat->messages()->latest('id')->first()->reply_to_id);
+    }
+
+    public function test_reactions_and_attachments_with_compressed_images(): void
+    {
+        Storage::fake('local');
+        $owner = $this->signInStaff();
+        $megha = $this->staff('Megha Shah');
+        $raj = $this->staff('Raj Patel');
+        $chat = app(TeamChat::class)->direct($owner, $megha);
+        $message = app(TeamChat::class)->send($chat, $megha, 'Done with the county search.');
+
+        // Reactions toggle, show counts and who reacted.
+        $this->postJson("/ops/chat/{$chat->uuid}/messages/{$message->id}/reactions", ['reaction' => 'thumbs_up'])->assertOk()->assertJsonStructure(['html']);
+        $this->post("/ops/chat/{$chat->uuid}/messages/{$message->id}/reactions", ['reaction' => 'check']);
+        $this->post("/ops/chat/{$chat->uuid}/messages/{$message->id}/reactions", ['reaction' => 'party'])->assertSessionHasErrors('reaction');
+        $this->assertSame(['check', 'thumbs_up'], $message->reactions()->pluck('reaction')->sort()->values()->all());
+        $this->get("/ops/chat/{$chat->uuid}")->assertSee('aria-pressed="true"', false)->assertSee('Thumbs up: You');
+        $this->post("/ops/chat/{$chat->uuid}/messages/{$message->id}/reactions", ['reaction' => 'check']); // again: removed
+        $this->assertSame(['thumbs_up'], $message->reactions()->pluck('reaction')->all());
+        $this->as($megha)->getJson("/ops/chat/{$chat->uuid}/poll?after={$message->id}")->assertJsonPath("reactions.{$message->id}", fn ($h) => str_contains($h, 'Thumbs up: '.$owner->name));
+
+        // A large photo is scaled down and saved smaller; a screenshot stays PNG.
+        $big = imagecreatetruecolor(4000, 3000);
+        for ($x = 0; $x < 4000; $x += 29) {
+            imageline($big, $x, 0, 4000 - $x, 3000, imagecolorallocate($big, $x % 255, ($x * 3) % 255, ($x * 7) % 255));
+        }
+        ob_start();
+        imagejpeg($big, null, 95);
+        $jpeg = ob_get_clean();
+        $photo = UploadedFile::fake()->createWithContent('site-photo.jpg', $jpeg);
+        $shot = UploadedFile::fake()->image('screenshot.png', 1200, 800);
+        $pdf = UploadedFile::fake()->create('notes.pdf', 40, 'application/pdf');
+        $this->as($owner)->withHeader('Accept', 'application/json')->post("/ops/chat/{$chat->uuid}/messages", ['body' => '', 'files' => [$photo, $shot, $pdf]])->assertOk();
+        $sent = $chat->messages()->latest('id')->first();
+        $files = $sent->attachments()->get()->keyBy('original_name');
+        $this->assertSame(['notes.pdf', 'screenshot.png', 'site-photo.jpg'], $files->keys()->sort()->values()->all());
+        $this->assertLessThan(strlen($jpeg), $files['site-photo.jpg']->size);
+        [$w, $h] = getimagesizefromstring(Storage::disk('local')->get($files['site-photo.jpg']->path));
+        $this->assertSame([2560, 1920], [$w, $h]);
+        $this->assertSame('image/png', $files['screenshot.png']->mime);
+        $this->get("/ops/chat/{$chat->uuid}")->assertSee('class="chat-image"', false)->assertSee('notes.pdf')->assertSee('Sent an attachment');
+
+        // Members can open the files; nobody else can.
+        $url = route('ops.chat.attachment', [$chat->uuid, $files['site-photo.jpg']->uuid]);
+        $this->get($url)->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+        $this->as($raj)->get($url)->assertNotFound();
+        $this->as($owner)->postJson("/ops/chat/{$chat->uuid}/messages", ['files' => [UploadedFile::fake()->create('virus.exe', 1)]])->assertStatus(422);
+        $this->postJson("/ops/chat/{$chat->uuid}/messages", [])->assertJsonValidationErrors(['body' => 'Write a message or attach a file.']);
     }
 }

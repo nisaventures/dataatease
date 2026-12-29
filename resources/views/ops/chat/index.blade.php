@@ -41,7 +41,7 @@
                             <span class="chat-item-main">
                                 <span class="chat-item-top"><strong>{{ $conversation->titleFor($me) }}</strong>@if ($last)<time>{{ $last->created_at->isToday() ? $last->created_at->format('g:i A') : $last->created_at->appDate() }}</time>@endif</span>
                                 <span class="chat-item-snippet" data-chat-snippet="{{ $conversation->uuid }}" data-group="{{ $conversation->isGroup() ? 1 : 0 }}">
-                                    @if ($last){{ $last->staff_user_id === $me->id ? 'You: ' : ($conversation->isGroup() ? strtok((string) $last->author?->name, ' ').': ' : '') }}{{ $last->trashed() ? 'Message deleted.' : \Illuminate\Support\Str::limit($last->body, 70) }}@else<span class="muted">No messages yet</span>@endif
+                                    @if ($last){{ $last->staff_user_id === $me->id ? 'You: ' : ($conversation->isGroup() ? strtok((string) $last->author?->name, ' ').': ' : '') }}{{ $last->trashed() ? 'Message deleted.' : (trim((string) $last->body) !== '' ? \Illuminate\Support\Str::limit($last->body, 70) : 'Sent an attachment') }}@else<span class="muted">No messages yet</span>@endif
                                 </span>
                             </span>
                             <span class="nav-count nav-count-alert" data-chat-item-count @if (! $unread) hidden @endif aria-label="{{ $unread }} unread">{{ $unread ?: '' }}</span>
@@ -72,17 +72,24 @@
                     @if ($messages->isEmpty())<p class="empty-note" data-chat-empty>No messages yet. Say hello.</p>@endif
                     @include('ops.chat._messages', ['messages' => $messages, 'people' => $people, 'thread' => $thread])
                 </div>
-                <form method="POST" action="{{ route('ops.chat.send', array_filter([$open, 'thread' => $thread?->id])) }}" class="chat-compose" data-chat-form data-no-loading>
+                <form method="POST" action="{{ route('ops.chat.send', array_filter([$open, 'thread' => $thread?->id])) }}" class="chat-compose" enctype="multipart/form-data" data-chat-form data-no-loading>
                     @csrf
                     <input type="hidden" name="reply_to" value="{{ $thread?->id }}" data-chat-reply-to data-thread="{{ $thread?->id }}">
                     <div class="chat-replying" data-chat-replying hidden><x-icon name="chat" /><span data-chat-replying-text></span><button type="button" class="btn btn-ghost btn-sm" data-chat-reply-cancel aria-label="Cancel the reply"><x-icon name="x" /></button></div>
                     <label class="sr-only" for="chat-body">Message</label>
                     <div class="chat-input-wrap">
-                        <textarea id="chat-body" name="body" rows="2" class="input" maxlength="5000" required placeholder="{{ $thread ? 'Reply in this thread' : 'Write a message' }} (type @ to mention someone or a case)" data-chat-input data-mentions="{{ route('ops.chat.mentions', ['conversation' => $open->uuid]) }}" aria-describedby="chat-help" aria-autocomplete="list" aria-controls="chat-suggest"></textarea>
+                        <textarea id="chat-body" name="body" rows="2" class="input" maxlength="5000" placeholder="{{ $thread ? 'Reply in this thread' : 'Write a message' }} (type @ to mention someone or a case)" data-chat-input data-mentions="{{ route('ops.chat.mentions', ['conversation' => $open->uuid]) }}" aria-describedby="chat-help" aria-autocomplete="list" aria-controls="chat-suggest"></textarea>
                         <ul class="chat-suggest" id="chat-suggest" role="listbox" data-chat-suggest hidden></ul>
                     </div>
-                    <button type="submit" class="btn btn-primary"><x-icon name="arrow-up" /> Send</button>
-                    <p id="chat-help" class="xsmall muted chat-help">Enter sends; Shift+Enter starts a new line. Messages stay in the Operations Console; they are never emailed.</p>
+                    <div class="chat-send">
+                        <label class="btn btn-ghost btn-icon chat-attach" title="Attach files or images (or paste a screenshot)">
+                            <x-icon name="upload" /><span class="sr-only">Attach files or images</span>
+                            <input type="file" name="files[]" multiple class="sr-only" data-chat-files accept="{{ collect(\App\Http\Controllers\Ops\Chat\ChatController::FILE_TYPES)->map(fn ($t) => '.'.$t)->implode(',') }},image/*">
+                        </label>
+                        <button type="submit" class="btn btn-primary"><x-icon name="arrow-up" /> Send</button>
+                    </div>
+                    <ul class="chat-picked" data-chat-picked hidden></ul>
+                    <p id="chat-help" class="xsmall muted chat-help">Enter sends; Shift+Enter starts a new line. Attach up to 5 files (10 MB each), or paste a screenshot; images are compressed. Messages stay in the Operations Console; they are never emailed.</p>
                 </form>
             @else
                 <div class="empty chat-empty"><x-icon name="chat" /><h3>Choose a Conversation</h3><p>Pick one on the left, or choose New Chat to start one.</p></div>

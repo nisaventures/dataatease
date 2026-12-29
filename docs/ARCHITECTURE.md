@@ -126,3 +126,7 @@ Staff & Roles > Roles & Permissions > Two-Step Login: on or off per staff role (
 ## Consent wording reaches the form (round 25)
 
 A published applicant-form version holds a copy of each consent text. `FormTemplate::publishConsentUpdates()` publishes a new version with only the consent texts refreshed when a consent has a newer version (called when an order is placed). `Order::useCurrentConsentWording()` moves an order nobody has signed yet to that version (same pages); it runs when the form or the printable release is opened. Signed orders keep the text that was signed. The printable release (`portal/orders/release`) and the hand-signed release PDF (`reports/signed-release`) use the signed-authorization layout and only the signature page's text (`Order::releasePages()`).
+
+## Team Chat reactions and attachments (round 25)
+
+Reactions (`chat_reactions`, kinds in `ChatReaction::KINDS`: 👍 ❓ ✅ ❌) toggle per person; the conversation poll also returns the reaction bars of the last 100 messages. Attachments are `documents` owned by the message (category `chat_attachment`), up to 5 per message, 10 MB each; served only to conversation members (`ops.chat.attachment`). Images pass through `App\Support\ImageCompressor` (GD): scaled to at most 2560 px, photos JPEG quality 85, PNG kept lossless at maximum compression, and the original kept when that is smaller. Pasting a screenshot into the message box attaches it.

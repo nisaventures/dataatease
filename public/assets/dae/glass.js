@@ -1278,11 +1278,22 @@ document.addEventListener('change', function (e) {
   var target = location.hash && document.getElementById(location.hash.slice(1));
   if (target) { target.classList.add('is-target'); target.scrollIntoView({ block: 'center' }); } else { toBottom(); }
 
+  function swapReactions(id, html) {
+    var bar = list.querySelector('[data-chat-reactions="' + id + '"]');
+    if (!bar || !html) { return; }
+    var box = document.createElement('div');
+    box.innerHTML = html;
+    if (box.firstElementChild && bar.innerHTML !== box.firstElementChild.innerHTML) { bar.replaceWith(box.firstElementChild); }
+  }
   function poll() {
     if (document.hidden) { return; }
-    fetch(list.getAttribute('data-poll') + '?after=' + lastId, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+    fetch(list.getAttribute('data-poll') + (list.getAttribute('data-poll').indexOf('?') === -1 ? '?' : '&') + 'after=' + lastId, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) { if (d) { append(d.html, d.last_id, false); } })
+      .then(function (d) {
+        if (!d) { return; }
+        append(d.html, d.last_id, false);
+        Object.keys(d.reactions || {}).forEach(function (id) { swapReactions(id, d.reactions[id]); });
+      })
       .catch(function () {});
   }
   setInterval(poll, 5000);
@@ -1292,15 +1303,22 @@ document.addEventListener('change', function (e) {
   var sending = false, queued = false;
   form.addEventListener('submit', function (e) {
     e.preventDefault();
-    if (!input.value.trim()) { return; }
+    var fileInput = form.querySelector('[data-chat-files]');
+    var hasFiles = fileInput && fileInput.files && fileInput.files.length > 0;
+    if (!input.value.trim() && !hasFiles) { return; }
     if (sending) { queued = true; return; }
     sending = true;
     var data = new FormData(form);
     var sent = input.value;
     input.value = '';
+    if (hasFiles) { clearFiles(); }
     fetch(form.action, { method: 'POST', body: data, credentials: 'same-origin', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': token } })
-      .then(function (r) { if (!r.ok) { throw new Error('send'); } return r.json(); })
-      .then(function (d) { append(d.html, d.last_id, true); cancelReply(); })
+      .then(function (r) {
+        if (r.status === 422) { return r.json().then(function (b) { var k = Object.keys(b.errors || {}); alert(k.length ? b.errors[k[0]][0] : 'The message could not be sent.'); input.value = sent; return null; }); }
+        if (!r.ok) { throw new Error('send'); }
+        return r.json();
+      })
+      .then(function (d) { if (d) { append(d.html, d.last_id, true); cancelReply(); } })
       .catch(function () { input.value = sent + (input.value ? '\n' + input.value : ''); form.submit(); }) // fall back to a normal post
       .then(function () {
         sending = false;
@@ -1308,6 +1326,56 @@ document.addEventListener('change', function (e) {
         if (queued) { queued = false; if (input.value.trim()) { form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit', { cancelable: true })); } }
       });
   });
+
+  // Reactions (round 25): toggled without reloading.
+  list.addEventListener('submit', function (e) {
+    var f = e.target.closest('[data-chat-react]');
+    if (!f) { return; }
+    e.preventDefault();
+    fetch(f.action, { method: 'POST', body: new FormData(f), credentials: 'same-origin', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': token } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { if (d) { swapReactions(f.closest('[data-chat-reactions]').getAttribute('data-chat-reactions'), d.html); } })
+      .catch(function () { f.submit(); });
+  });
+
+  // Attachments (round 25): chosen files are listed under the box; a pasted screenshot is attached too.
+  var files = form.querySelector('[data-chat-files]');
+  var picked = form.querySelector('[data-chat-picked]');
+  function showPicked() {
+    if (!files || !picked) { return; }
+    picked.innerHTML = '';
+    Array.prototype.forEach.call(files.files, function (f, i) {
+      var li = document.createElement('li');
+      li.textContent = f.name + ' (' + (f.size > 1048576 ? (f.size / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(f.size / 1024)) + ' KB') + ')';
+      var x = document.createElement('button');
+      x.type = 'button'; x.className = 'btn btn-ghost btn-sm'; x.textContent = 'Remove';
+      x.setAttribute('aria-label', 'Remove ' + f.name);
+      x.addEventListener('click', function () { removeFile(i); });
+      li.appendChild(x);
+      picked.appendChild(li);
+    });
+    picked.hidden = files.files.length === 0;
+  }
+  function setFiles(list) {
+    if (!window.DataTransfer) { return; }
+    var dt = new DataTransfer();
+    list.forEach(function (f) { dt.items.add(f); });
+    files.files = dt.files;
+    showPicked();
+  }
+  function removeFile(i) { var l = Array.prototype.slice.call(files.files); l.splice(i, 1); setFiles(l); }
+  function clearFiles() { if (files) { files.value = ''; showPicked(); } }
+  if (files) {
+    files.addEventListener('change', showPicked);
+    input.addEventListener('paste', function (e) {
+      var items = (e.clipboardData && e.clipboardData.files) ? Array.prototype.slice.call(e.clipboardData.files) : [];
+      if (!items.length) { return; }
+      e.preventDefault();
+      setFiles(Array.prototype.slice.call(files.files).concat(items.map(function (f, i) {
+        return f.name && f.name !== 'image.png' ? f : new File([f], 'Screenshot ' + new Date().toLocaleString().replace(/[/:,]/g, '-') + (i ? ' ' + (i + 1) : '') + '.png', { type: f.type || 'image/png' });
+      })));
+    });
+  }
 
   // Replies (round 24): "Reply" on a message answers it in its thread; the bar above the box says to whom.
   var replyTo = form.querySelector('[data-chat-reply-to]');

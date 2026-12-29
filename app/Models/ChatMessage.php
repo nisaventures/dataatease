@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ChatMessage extends Model
@@ -33,6 +34,17 @@ class ChatMessage extends Model
     public function replies(): HasMany
     {
         return $this->hasMany(self::class, 'reply_to_id');
+    }
+
+    /** Files sent with the message (round 25): documents owned by the message. */
+    public function attachments(): MorphMany
+    {
+        return $this->morphMany(Document::class, 'owner')->orderBy('id');
+    }
+
+    public function reactions(): HasMany
+    {
+        return $this->hasMany(ChatReaction::class)->orderBy('id');
     }
 
     /** Cases mentioned with @Order ID. */

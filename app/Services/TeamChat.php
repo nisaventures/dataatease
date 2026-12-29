@@ -4,9 +4,12 @@ namespace App\Services;
 
 use App\Models\ChatConversation;
 use App\Models\ChatMessage;
+use App\Models\Document;
 use App\Models\Order;
 use App\Models\StaffUser;
 use App\Support\Audit;
+use App\Support\ImageCompressor;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\HtmlString;
@@ -74,14 +77,19 @@ class TeamChat
         Audit::event('chat_left', $conversation, ['member' => $me->name], actor: $me);
     }
 
-    public function send(ChatConversation $conversation, StaffUser $me, string $body, ?int $replyTo = null): ChatMessage
+    /** @param  list<UploadedFile>  $files  attachments; images are compressed (ImageCompressor) */
+    public function send(ChatConversation $conversation, StaffUser $me, string $body, ?int $replyTo = null, array $files = []): ChatMessage
     {
         // A reply must answer a message in the same conversation; a reply to a reply joins the same thread.
         $parent = $replyTo ? $conversation->messages()->withTrashed()->find($replyTo) : null;
         $threadId = $parent ? ($parent->reply_to_id ?: $parent->id) : null;
 
-        $message = DB::transaction(function () use ($conversation, $me, $body, $threadId) {
+        $message = DB::transaction(function () use ($conversation, $me, $body, $threadId, $files) {
             $message = $conversation->messages()->create(['staff_user_id' => $me->id, 'body' => trim($body), 'reply_to_id' => $threadId]);
+            foreach ($files as $file) {
+                [$contents, $name, $mime] = ImageCompressor::prepare($file);
+                Document::storeContents($message, $contents, $name, $mime, 'chat_attachment', $me);
+            }
             preg_match_all(self::MENTION, $body, $m);
             if ($m[1]) {
                 $message->orders()->sync(Order::whereIn('reference', array_map('strtoupper', $m[1]))->pluck('id'));
@@ -109,6 +117,13 @@ class TeamChat
     public function mentionedPeople(ChatConversation $conversation, string $body): Collection
     {
         return $conversation->members()->get()->filter(fn (StaffUser $s) => preg_match('/@'.preg_quote($s->name, '/').'(?![\p{L}\p{N}])/iu', $body))->values();
+    }
+
+    /** Add or remove one of the person's reactions on a message. */
+    public function toggleReaction(ChatMessage $message, StaffUser $me, string $reaction): void
+    {
+        $existing = $message->reactions()->where('staff_user_id', $me->id)->where('reaction', $reaction)->first();
+        $existing ? $existing->delete() : $message->reactions()->create(['staff_user_id' => $me->id, 'reaction' => $reaction]);
     }
 
     public function delete(ChatMessage $message, StaffUser $me): void
