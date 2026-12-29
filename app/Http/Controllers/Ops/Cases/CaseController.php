@@ -309,6 +309,18 @@ class CaseController extends Controller
             ->with('status', $n.' '.str('file')->plural($n).($data['share'] === 'client' ? ' shared with the client.' : ' added (Data At Ease only).'));
     }
 
+    /** Show or hide one file in the Client Portal (round 25): Client Can See, Yes or No. */
+    public function documentVisibility(Request $request, string $order, string $document): RedirectResponse
+    {
+        $case = self::find($order);
+        $doc = $case->documents()->where('uuid', $document)->firstOrFail();
+        $visible = (bool) $request->validate(['client_visible' => ['required', 'boolean']])['client_visible'];
+        $doc->update(['client_visible' => $visible]); // audited (Auditable)
+
+        return redirect()->route('ops.cases.show', [$case, 'tab' => 'documents'])->withFragment('files')
+            ->with('status', '“'.$doc->original_name.'” is now '.($visible ? 'visible to the client.' : 'hidden from the client.'));
+    }
+
     public function document(Request $request, string $order, string $document): StreamedResponse
     {
         $order = self::find($order);

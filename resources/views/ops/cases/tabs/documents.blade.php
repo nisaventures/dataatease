@@ -45,7 +45,7 @@
         </div>
     </section>
     <section class="card span-2" id="files">
-        <div class="card-header row-between"><h3>Files</h3><span class="small muted">“Shared by Data At Ease” and the client's uploads are visible in the Client Portal</span></div>
+        <div class="card-header row-between"><h3>Files</h3><span class="small muted">Choose Yes or No under Client Can See to show or hide each file in the Client Portal</span></div>
         <div class="table-scroll">
             <table class="table">
                 <thead><tr><th>File</th><th>Type</th><th>Client Can See</th><th>Uploaded</th><th>By</th></tr></thead>
@@ -54,7 +54,21 @@
                     <tr>
                         <td class="cell-primary"><a href="{{ route('ops.cases.document', [$order, $doc->uuid]) }}">{{ $doc->original_name }}</a><span class="cell-sub">{{ $doc->readableSize() }}</span></td>
                         <td>{{ $doc->categoryLabel() }}</td>
-                        <td>{{ in_array($doc->category, \App\Models\Document::HIDDEN_FROM_CLIENTS, true) ? 'No' : 'Yes' }}</td>
+                        <td>
+                            @can('cases.manage')
+                                <form method="POST" action="{{ route('ops.cases.documents.visibility', [$order, $doc->uuid]) }}" class="inline-form">
+                                    @csrf @method('PUT')
+                                    <label class="sr-only" for="vis-{{ $doc->uuid }}">Client can see {{ $doc->original_name }}</label>
+                                    <select id="vis-{{ $doc->uuid }}" name="client_visible" class="select select-sm select-visibility" data-auto-submit>
+                                        <option value="1" @selected($doc->visibleToClient())>Yes</option>
+                                        <option value="0" @selected(! $doc->visibleToClient())>No</option>
+                                    </select>
+                                    <noscript><button type="submit" class="btn btn-sm">Save</button></noscript>
+                                </form>
+                            @else
+                                {{ $doc->visibleToClient() ? 'Yes' : 'No' }}
+                            @endcan
+                        </td>
                         <td class="nowrap">{{ $doc->created_at->appDateTime() }}</td>
                         <td>{{ $doc->uploaded_by_type === 'applicant' ? 'Applicant' : ($doc->uploadedBy?->name ?? '—') }}@if ($doc->uploaded_by_type === 'client_user')<span class="cell-sub">Client</span>@endif</td>
                     </tr>

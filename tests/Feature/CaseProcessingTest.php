@@ -21,6 +21,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class CaseProcessingTest extends TestCase
@@ -481,5 +482,32 @@ class CaseProcessingTest extends TestCase
         $this->assertSame(['yes', 'no'], $results->map(fn ($r) => $r->data['discrepancy'])->all());
         $this->assertSame([true, false], $results->pluck('record_found')->all());
         $this->assertTrue($emp->fresh()->record_found);
+    }
+
+    public function test_staff_choose_per_file_whether_the_client_sees_it(): void
+    {
+        $order = $this->requestedCase();
+        $url = "/ops/cases/{$order->uuid}";
+        $this->post("{$url}/documents", ['share' => 'internal', 'files' => [UploadedFile::fake()->create('internal-notes.pdf', 20, 'application/pdf')]])->assertSessionHasNoErrors();
+        $this->post("{$url}/documents", ['share' => 'client', 'files' => [UploadedFile::fake()->create('court-record.pdf', 20, 'application/pdf')]])->assertSessionHasNoErrors();
+        $internal = $order->documents()->where('original_name', 'internal-notes.pdf')->firstOrFail();
+        $shared = $order->documents()->where('original_name', 'court-record.pdf')->firstOrFail();
+        $this->get($url.'?tab=documents')->assertOk()->assertSee('name="client_visible"', false)->assertSee('data-auto-submit', false);
+
+        $portal = fn () => $this->actingAs($this->client, 'client')->get("/portal/orders/{$order->uuid}");
+        $portal()->assertSee("documents/{$shared->uuid}", false)->assertDontSee("documents/{$internal->uuid}", false);
+
+        // Swap them: show the internal file, hide the shared one.
+        $this->actingAs($this->staff, 'staff')->put("{$url}/documents/{$internal->uuid}/visibility", ['client_visible' => '1'])
+            ->assertRedirect()->assertSessionHas('status', '“internal-notes.pdf” is now visible to the client.');
+        $this->put("{$url}/documents/{$shared->uuid}/visibility", ['client_visible' => '0'])->assertSessionHas('status', '“court-record.pdf” is now hidden from the client.');
+        $portal()->assertSee("documents/{$internal->uuid}", false)->assertDontSee("documents/{$shared->uuid}", false);
+        $this->get("/portal/orders/{$order->uuid}/documents/{$shared->uuid}")->assertNotFound();
+        $this->get("/portal/orders/{$order->uuid}/documents/{$internal->uuid}")->assertOk();
+        $this->assertTrue(AuditLog::where('auditable_id', $shared->id)->where('event', 'updated')->exists(), 'The change is in the audit history.');
+
+        // Only staff who manage cases may change it.
+        $this->signInStaff(Role::where('guard_name', 'staff')->whereDoesntHave('permissions', fn ($q) => $q->where('name', 'cases.manage'))->whereHas('permissions', fn ($q) => $q->where('name', 'cases.view'))->value('name'));
+        $this->put("{$url}/documents/{$shared->uuid}/visibility", ['client_visible' => '1'])->assertForbidden();
     }
 }

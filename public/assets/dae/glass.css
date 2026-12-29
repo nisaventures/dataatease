@@ -1367,3 +1367,4 @@ a.hbar-name:hover { color: var(--accent); }
 @media (max-width: 900px) { .chat-image, .chat-image img, .chat-file { max-width: 220px; } }
 .chat-files { align-items: flex-start; }
 .chat-reactions .reaction-empty { order: 1; }
+.select-visibility { width: 82px; }

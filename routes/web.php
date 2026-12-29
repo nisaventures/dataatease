@@ -73,6 +73,7 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
                 Route::get('/', [Cases\CaseController::class, 'show'])->name('show');
                 Route::post('reveal-id', [Cases\CaseController::class, 'revealId'])->middleware('throttle:20,1')->name('reveal-id');
                 Route::get('documents/{document}', [Cases\CaseController::class, 'document'])->whereUuid('document')->name('document');
+                Route::put('documents/{document}/visibility', [Cases\CaseController::class, 'documentVisibility'])->whereUuid('document')->middleware('permission:cases.manage,staff')->name('documents.visibility');
                 Route::post('documents', [Cases\CaseController::class, 'uploadDocuments'])->middleware(['permission:cases.manage,staff', 'throttle:30,1'])->name('documents.upload');
                 Route::get('release', [Cases\CaseController::class, 'release'])->name('release');
                 Route::get('report', [Cases\ReportController::class, 'full'])->name('report');

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -37,11 +38,29 @@ class Document extends Model
     /** Files for Data At Ease only: never listed or downloadable in the Client Portal. */
     public const HIDDEN_FROM_CLIENTS = ['report_version', 'report_source', 'requested_document', 'staff_internal'];
 
-    protected $fillable = ['owner_type', 'owner_id', 'category', 'disk', 'path', 'original_name', 'mime', 'size', 'sha256', 'uploaded_by_type', 'uploaded_by_id'];
+    protected $fillable = ['owner_type', 'owner_id', 'category', 'client_visible', 'disk', 'path', 'original_name', 'mime', 'size', 'sha256', 'uploaded_by_type', 'uploaded_by_id'];
 
     protected static function booted(): void
     {
         static::creating(fn (Document $d) => $d->uuid ??= (string) Str::uuid());
+    }
+
+    protected function casts(): array
+    {
+        return ['client_visible' => 'boolean'];
+    }
+
+    /** Whether the Client Portal lists this file: the staff's Yes/No choice, else the default for its type. */
+    public function visibleToClient(): bool
+    {
+        return $this->client_visible ?? ! in_array($this->category, self::HIDDEN_FROM_CLIENTS, true);
+    }
+
+    /** Only files the client may see (same rule as visibleToClient()). */
+    public function scopeVisibleToClients(Builder $query): void
+    {
+        $query->where(fn ($q) => $q->where('client_visible', true)
+            ->orWhere(fn ($q) => $q->whereNull('client_visible')->whereNotIn('category', self::HIDDEN_FROM_CLIENTS)));
     }
 
     public static function store(Model $owner, UploadedFile $file, string $category, ?Model $uploadedBy = null): self

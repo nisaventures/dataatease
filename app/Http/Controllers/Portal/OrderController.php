@@ -323,7 +323,7 @@ class OrderController extends Controller
     public function document(Request $request, string $order, string $document): StreamedResponse
     {
         $order = $this->findOrder($request, $order);
-        $doc = $order->documents()->where('uuid', $document)->whereNotIn('category', Document::HIDDEN_FROM_CLIENTS)->firstOrFail();
+        $doc = $order->documents()->where('uuid', $document)->visibleToClients()->firstOrFail();
         Audit::event('document_downloaded', $order, ['document' => $doc->uuid]);
 
         return Storage::disk($doc->disk)->download($doc->path, $doc->original_name, ['X-Content-Type-Options' => 'nosniff']);
