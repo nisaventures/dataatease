@@ -15,6 +15,7 @@ use App\Services\OrderPlacement;
 use App\Support\Audit;
 use App\Support\DateFormat;
 use App\Support\Features;
+use App\Support\OrderSort;
 use App\Support\Text;
 use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
@@ -43,11 +44,12 @@ class OrderController extends Controller
         $status = in_array($request->query('status'), Order::STATUSES, true) ? $request->query('status') : null;
         $search = trim((string) $request->query('q'));
 
-        $orders = $this->filtered($request)->with(['applicant', 'searches.product'])
-            ->latest('id')->paginate(25)->withQueryString();
+        $sort = array_key_exists((string) $request->query('sort'), OrderSort::PORTAL) ? $request->query('sort') : 'newest';
+        $orders = OrderSort::apply($this->filtered($request)->with(['applicant', 'searches.product']), $sort)
+            ->paginate(25)->withQueryString();
 
         return view('portal.orders.index', [
-            'orders' => $orders, 'status' => $status, 'search' => $search,
+            'orders' => $orders, 'status' => $status, 'search' => $search, 'sort' => $sort,
             'filters' => $request->only(['from', 'to', 'product', 'requester']),
             'products' => Product::whereIn('id', OrderSearch::whereIn('order_id', Order::forCompany($company)->select('id'))->select('product_id'))->orderBy('name')->get(['id', 'name']),
             'requesters' => $company->users()->orderBy('name')->get(['id', 'name']),
@@ -77,7 +79,8 @@ class OrderController extends Controller
     /** CSV of the filtered orders. Never includes SSN, date of birth or any turnaround information. */
     public function export(Request $request): StreamedResponse
     {
-        $orders = $this->filtered($request)->with(['applicant', 'searches.product', 'createdBy'])->latest('id')->limit(5000)->get();
+        $sort = array_key_exists((string) $request->query('sort'), OrderSort::PORTAL) ? $request->query('sort') : 'newest';
+        $orders = OrderSort::apply($this->filtered($request)->with(['applicant', 'searches.product', 'createdBy']), $sort)->limit(5000)->get();
         Audit::event('orders_exported', $request->user('client')->company, ['count' => $orders->count()]);
 
         return response()->streamDownload(function () use ($orders) {

@@ -1226,6 +1226,21 @@ document.addEventListener('change', function (e) {
     Array.prototype.slice.call(box.children).forEach(function (el) {
       if (!document.getElementById(el.id)) { list.appendChild(el); added = el; }
     });
+    // A new reply: update (or add) the "N Replies" link on the message it answers.
+    var parentId = added && added.getAttribute('data-reply-parent');
+    var parent = parentId && !list.hasAttribute('data-in-thread') && document.getElementById('message-' + parentId);
+    if (parent) {
+      var actions = parent.querySelector('.chat-actions');
+      var link = actions.querySelector('.chat-replies-link');
+      var n = link ? (parseInt(link.textContent, 10) || 0) + 1 : 1;
+      if (!link) {
+        link = document.createElement('a');
+        link.className = 'chat-replies-link';
+        link.href = list.getAttribute('data-thread-url').replace('__ID__', parentId);
+        actions.appendChild(link);
+      }
+      link.textContent = n + (n === 1 ? ' Reply' : ' Replies');
+    }
     // Keep the conversation list in step: latest message under this conversation's name.
     var snippet = added && document.querySelector('[data-chat-snippet="' + list.getAttribute('data-uuid') + '"]');
     if (snippet) {
@@ -1258,16 +1273,35 @@ document.addEventListener('change', function (e) {
     var data = new FormData(form);
     fetch(form.action, { method: 'POST', body: data, credentials: 'same-origin', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': token } })
       .then(function (r) { if (!r.ok) { throw new Error('send'); } return r.json(); })
-      .then(function (d) { input.value = ''; append(d.html, d.last_id, true); })
+      .then(function (d) { input.value = ''; append(d.html, d.last_id, true); cancelReply(); })
       .catch(function () { form.submit(); }) // fall back to a normal post
       .then(function () { sending = false; input.focus(); });
   });
 
-  // Mentions: "@" then at least two characters of an Order ID or a name.
+  // Replies (round 24): "Reply" on a message answers it in its thread; the bar above the box says to whom.
+  var replyTo = form.querySelector('[data-chat-reply-to]');
+  var replying = form.querySelector('[data-chat-replying]');
+  function cancelReply() {
+    if (!replyTo) { return; }
+    replyTo.value = replyTo.getAttribute('data-thread') || '';
+    replying.hidden = true;
+  }
+  list.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-chat-reply]');
+    if (!b || !replyTo) { return; }
+    replyTo.value = b.getAttribute('data-chat-reply');
+    replying.querySelector('[data-chat-replying-text]').textContent = 'Replying to ' + b.getAttribute('data-reply-author') + ': ' + b.getAttribute('data-reply-text');
+    replying.hidden = false;
+    input.focus();
+  });
+  var cancel = form.querySelector('[data-chat-reply-cancel]');
+  if (cancel) { cancel.addEventListener('click', function () { cancelReply(); input.focus(); }); }
+
+  // Mentions: "@" then part of a colleague's name (people in this conversation), an Order ID or an applicant's name.
   var options = [], active = -1, timer = null;
   function mentionQuery() {
     var before = input.value.slice(0, input.selectionStart);
-    var m = before.match(/(^|\s)@([^\s@]{2,40}(?: [^\s@]{1,40})?)$/);
+    var m = before.match(/(^|\s)@([^\s@]{1,40}(?: [^\s@]{1,40})?)$/);
     return m ? m[2] : null;
   }
   function closeSuggest() { suggest.hidden = true; suggest.innerHTML = ''; options = []; active = -1; input.setAttribute('aria-expanded', 'false'); }
@@ -1276,7 +1310,7 @@ document.addEventListener('change', function (e) {
     if (!o) { return; }
     var pos = input.selectionStart, before = input.value.slice(0, pos), after = input.value.slice(pos);
     var start = before.lastIndexOf('@');
-    var text = '@' + o.reference + (o.name ? ' (' + o.name + ')' : '') + ' ';
+    var text = o.type === 'person' ? '@' + o.name + ' ' : '@' + o.reference + (o.name ? ' (' + o.name + ')' : '') + ' ';
     input.value = before.slice(0, start) + text + after;
     var caret = start + text.length;
     input.setSelectionRange(caret, caret);
@@ -1292,7 +1326,8 @@ document.addEventListener('change', function (e) {
     clearTimeout(timer);
     if (!q) { closeSuggest(); return; }
     timer = setTimeout(function () {
-      fetch(input.getAttribute('data-mentions') + '?q=' + encodeURIComponent(q), { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+      var url = input.getAttribute('data-mentions');
+      fetch(url + (url.indexOf('?') === -1 ? '?' : '&') + 'q=' + encodeURIComponent(q), { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
         .then(function (r) { return r.ok ? r.json() : []; })
         .then(function (rows) {
           options = rows || [];
@@ -1301,8 +1336,8 @@ document.addEventListener('change', function (e) {
             var li = document.createElement('li');
             li.setAttribute('role', 'option');
             li.id = 'chat-suggest-' + i;
-            var ref = document.createElement('strong'); ref.textContent = o.reference;
-            var name = document.createElement('span'); name.textContent = o.name || '';
+            var ref = document.createElement('strong'); ref.textContent = o.type === 'person' ? o.name : o.reference;
+            var name = document.createElement('span'); name.textContent = o.type === 'person' ? 'Colleague' : (o.name || '');
             li.appendChild(ref); li.appendChild(name);
             li.addEventListener('mousedown', function (ev) { ev.preventDefault(); choose(i); });
             suggest.appendChild(li);
@@ -1348,11 +1383,15 @@ document.addEventListener('change', function (e) {
       if (!window.fetch || !window.FormData) { return; }
       e.preventDefault();
       error.hidden = true;
-      var file = input && input.files && input.files[0];
-      if (!file) { fail('Choose a file first.'); return; }
-      var ext = (file.name.split('.').pop() || '').toLowerCase();
-      if (types.indexOf(ext) === -1) { fail('Upload a photo (JPG, PNG, HEIC, WEBP) or a PDF.'); return; }
-      if (file.size > maxKb * 1024) { fail('The file is too large (' + Math.round(maxKb / 1024) + ' MB maximum).'); return; }
+      var files = input && input.files ? Array.prototype.slice.call(input.files) : [];
+      var maxFiles = +form.getAttribute('data-max-files') || 1;
+      if (!files.length) { fail('Choose a file first.'); return; }
+      if (files.length > maxFiles) { fail('Send up to ' + maxFiles + ' files at a time.'); return; }
+      for (var i = 0; i < files.length; i++) {
+        var ext = (files[i].name.split('.').pop() || '').toLowerCase();
+        if (types.indexOf(ext) === -1) { fail(files[i].name + ': upload a photo (JPG, PNG, HEIC, WEBP) or a PDF.'); return; }
+        if (files[i].size > maxKb * 1024) { fail(files[i].name + ' is too large (' + Math.round(maxKb / 1024) + ' MB maximum).'); return; }
+      }
       button.disabled = true;
       button.textContent = 'Uploading…';
       var data = new FormData(form);

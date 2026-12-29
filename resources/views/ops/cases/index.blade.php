@@ -3,7 +3,7 @@
 
     <nav class="tabs" aria-label="Queues">
         @foreach (\App\Http\Controllers\Ops\Cases\CaseController::QUEUES as $key => $label)
-            <a href="{{ route('ops.cases.index', array_filter(['queue' => $key, 'q' => $search, 'client' => request('client'), 'assignee' => request('assignee')])) }}" class="tab" @if ($queue === $key) aria-current="page" @endif>
+            <a href="{{ route('ops.cases.index', array_filter(['queue' => $key, 'q' => $search, 'client' => request('client'), 'assignee' => request('assignee'), 'sort' => $sort !== 'queue' ? $sort : null] + $filters)) }}" class="tab" @if ($queue === $key) aria-current="page" @endif>
                 {{ $label }}@if (isset($counts[$key]) && $counts[$key])<span class="badge badge-accent no-dot">{{ $counts[$key] }}</span>@endif
             </a>
         @endforeach
@@ -29,7 +29,23 @@
                     <option value="">Anyone</option>
                     @foreach ($staff as $s)<option value="{{ $s->id }}" @selected((int) request('assignee') === $s->id)>{{ $s->name }}</option>@endforeach
                 </select>
+                <label class="sr-only" for="cases-sort">Sort By</label>
+                <select id="cases-sort" name="sort" class="select sort-select" data-autosubmit-select>
+                    @foreach (\App\Support\OrderSort::OPS as $key => $label)<option value="{{ $key }}" @selected($sort === $key)>Sort: {{ $label }}</option>@endforeach
+                </select>
             </div>
+            <details class="filters w-full" @if ($filters) open @endif>
+                <summary class="small">More Filters @if ($n = count($filters))<span class="badge badge-accent no-dot">{{ $n }}</span>@endif</summary>
+                <div class="filters-grid">
+                    <x-field name="ordered_from" id="ordered-from" label="Ordered From" type="date" :value="$filters['ordered_from'] ?? null" />
+                    <x-field name="ordered_until" id="ordered-until" label="Ordered Until" type="date" :value="$filters['ordered_until'] ?? null" data-date-link="ordered-from" />
+                    <x-field name="product" id="filter-product" label="Search" type="select">
+                        <option value="">Any search</option>
+                        @foreach ($products as $p)<option value="{{ $p->id }}" @selected((int) ($filters['product'] ?? 0) === $p->id)>{{ $p->name }}</option>@endforeach
+                    </x-field>
+                </div>
+                <div class="row"><button type="submit" class="btn btn-sm btn-primary">Apply Filters</button><a href="{{ route('ops.cases.index', ['queue' => $queue]) }}" class="btn btn-sm btn-ghost">Reset</a></div>
+            </details>
             @can('cases.manage')
                 <div class="row bulk-actions">
                     <span class="small muted" data-selected-count>0 selected</span>

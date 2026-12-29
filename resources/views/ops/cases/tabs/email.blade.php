@@ -5,6 +5,7 @@
     $uses = \App\Models\VerificationTemplate::uses();
 @endphp
 <div class="compose-grid">
+    <div class="stack">
     @if ($emailTemplate || auth('staff')->user()->can('cases.manage'))
         <form method="POST" action="{{ route('ops.cases.email', $order) }}" class="card">
             @csrf
@@ -30,6 +31,25 @@
             @endcan
         </form>
     @endif
+
+    {{-- Request Documents (round 24): email a secure link where the candidate uploads files and an optional note. --}}
+    @can('cases.manage')
+        <form method="POST" action="{{ route('ops.cases.document-requests.store', $order) }}" class="card" id="request-documents">
+            @csrf
+            <div class="card-header row-between"><h3>Request Documents</h3><span class="small muted">Secure Upload Link</span></div>
+            <div class="card-body stack">
+                <p class="small muted mt-0">The candidate gets a secure link to a page where they upload photos or PDFs and can add a note. Files arrive under Documents &amp; Report. The link works for {{ \App\Models\DocumentRequest::DAYS_VALID }} days.</p>
+                <div class="grid grid-2">
+                    <x-field name="request_to" id="request-to" label="To" type="email" required :value="old('request_to', $order->applicant->email)" hint="The candidate's email is filled in." />
+                    <x-field name="request_cc" id="request-cc" label="Cc (Optional)" type="email" :value="old('request_cc')" />
+                </div>
+                <x-field name="request_subject" id="request-subject" label="Subject" required maxlength="255" :value="old('request_subject', $requestDraft['subject'])" />
+                <x-field name="request_body" id="request-body" label="Email Text" type="textarea" rows="9" required :value="old('request_body', $requestDraft['body'])" hint="Say which documents are needed. The secure “Upload Documents” button and its expiry date are added below your text." />
+            </div>
+            <div class="card-footer text-right"><button class="btn btn-primary"><x-icon name="upload" /> Send Secure Link</button></div>
+        </form>
+    @endcan
+    </div>
 
     <aside class="stack">
         <section class="card">

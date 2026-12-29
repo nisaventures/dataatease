@@ -65,15 +65,20 @@
                         <button type="button" class="btn btn-sm" data-modal-open="manage-group"><x-icon name="users" /> Manage Group</button>
                     @endif
                 </header>
-                <div class="chat-messages" data-chat-messages data-uuid="{{ $open->uuid }}" data-poll="{{ route('ops.chat.poll', $open) }}" data-last-id="{{ $messages->last()?->id ?? 0 }}" aria-live="polite">
+                @if ($thread)
+                    <div class="chat-thread-bar" role="status"><x-icon name="chat" /><span>Thread: replies to {{ $thread->staff_user_id === $me->id ? 'your message' : strtok((string) $thread->author?->name, ' ')."'s message" }}</span><a href="{{ route('ops.chat.show', $open).'#message-'.$thread->id }}" class="small">Back to All Messages</a></div>
+                @endif
+                <div class="chat-messages" data-chat-messages data-uuid="{{ $open->uuid }}" data-thread-url="{{ route('ops.chat.show', [$open, 'thread' => '__ID__']) }}" @if ($thread) data-in-thread="1" @endif data-poll="{{ route('ops.chat.poll', array_filter([$open, 'thread' => $thread?->id])) }}" data-last-id="{{ $messages->last()?->id ?? 0 }}" aria-live="polite">
                     @if ($messages->isEmpty())<p class="empty-note" data-chat-empty>No messages yet. Say hello.</p>@endif
-                    @include('ops.chat._messages', ['messages' => $messages])
+                    @include('ops.chat._messages', ['messages' => $messages, 'people' => $people, 'thread' => $thread])
                 </div>
-                <form method="POST" action="{{ route('ops.chat.send', $open) }}" class="chat-compose" data-chat-form data-no-loading>
+                <form method="POST" action="{{ route('ops.chat.send', array_filter([$open, 'thread' => $thread?->id])) }}" class="chat-compose" data-chat-form data-no-loading>
                     @csrf
+                    <input type="hidden" name="reply_to" value="{{ $thread?->id }}" data-chat-reply-to data-thread="{{ $thread?->id }}">
+                    <div class="chat-replying" data-chat-replying hidden><x-icon name="chat" /><span data-chat-replying-text></span><button type="button" class="btn btn-ghost btn-sm" data-chat-reply-cancel aria-label="Cancel the reply"><x-icon name="x" /></button></div>
                     <label class="sr-only" for="chat-body">Message</label>
                     <div class="chat-input-wrap">
-                        <textarea id="chat-body" name="body" rows="2" class="input" maxlength="5000" required placeholder="Write a message (type @ to link a case)" data-chat-input data-mentions="{{ route('ops.chat.mentions') }}" aria-describedby="chat-help" aria-autocomplete="list" aria-controls="chat-suggest"></textarea>
+                        <textarea id="chat-body" name="body" rows="2" class="input" maxlength="5000" required placeholder="{{ $thread ? 'Reply in this thread' : 'Write a message' }} (type @ to mention someone or a case)" data-chat-input data-mentions="{{ route('ops.chat.mentions', ['conversation' => $open->uuid]) }}" aria-describedby="chat-help" aria-autocomplete="list" aria-controls="chat-suggest"></textarea>
                         <ul class="chat-suggest" id="chat-suggest" role="listbox" data-chat-suggest hidden></ul>
                     </div>
                     <button type="submit" class="btn btn-primary"><x-icon name="arrow-up" /> Send</button>
@@ -102,14 +107,14 @@
                 <div data-mode-panel="direct">
                     <x-field name="person" label="Person" type="select" id="chat-person">
                         <option value="">Choose a colleague</option>
-                        @foreach ($people as $person)<option value="{{ $person->id }}" @selected((int) old('person') === $person->id)>{{ $person->name }}</option>@endforeach
+                        @foreach ($colleagues as $person)<option value="{{ $person->id }}" @selected((int) old('person') === $person->id)>{{ $person->name }}</option>@endforeach
                     </x-field>
                 </div>
                 <div data-mode-panel="group" hidden>
                     <x-field name="name" label="Group Name" id="chat-group-name" maxlength="80" hint="For example: Verifications Team" />
                     <fieldset class="chat-people">
                         <legend class="label">Members</legend>
-                        @foreach ($people as $person)
+                        @foreach ($colleagues as $person)
                             <label class="check"><input type="checkbox" name="members[]" value="{{ $person->id }}" @checked(in_array($person->id, (array) old('members', []), false))> {{ $person->name }}</label>
                         @endforeach
                         <p class="xsmall muted mb-0">You are added automatically.</p>
@@ -128,7 +133,7 @@
                 <div class="modal-body stack">
                     <x-field name="name" label="Group Name" id="manage-group-name" :value="$open->name" maxlength="80" required />
                     <div><span class="label">Members</span><p class="small mt-0">{{ $open->members->sortBy('name')->pluck('name')->implode(', ') }}</p></div>
-                    @php $others = $people->whereNotIn('id', $open->members->pluck('id')); @endphp
+                    @php $others = $colleagues->whereNotIn('id', $open->members->pluck('id')); @endphp
                     @if ($others->isNotEmpty())
                         <fieldset class="chat-people">
                             <legend class="label">Add People</legend>

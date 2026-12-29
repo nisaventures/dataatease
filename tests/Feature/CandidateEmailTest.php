@@ -8,7 +8,9 @@ use App\Models\AuditLog;
 use App\Models\ClientUser;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\StaffUser;
 use App\Models\VerificationTemplate;
+use App\Notifications\DocumentRequestEmail;
 use App\Notifications\PlatformNotification;
 use App\Services\CaseProcessing;
 use App\Services\OrderPlacement;
@@ -17,6 +19,8 @@ use App\Support\ReportHtml;
 use Database\Seeders\ConsentDocumentSeeder;
 use Database\Seeders\DefaultFormTemplateSeeder;
 use Database\Seeders\ProductCatalogSeeder;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -271,5 +275,59 @@ class CandidateEmailTest extends TestCase
         $this->get('/ops/cases?queue=all&records=1&from='.now()->startOfMonth()->toDateString().'&to='.now()->toDateString())->assertOk()
             ->assertSee('Showing cases with a record found')->assertSee($flagged->reference)->assertDontSee('Clearcase');
         $this->get('/ops/cases?queue=all&records=1&from='.$old->toDateString().'&to='.$old->toDateString())->assertOk()->assertDontSee($flagged->reference.'<');
+    }
+
+    public function test_staff_request_documents_and_the_candidate_uploads_them_through_a_secure_link(): void
+    {
+        Storage::fake('local');
+        $order = $this->placeCase([18]);
+
+        $page = $this->get("/ops/cases/{$order->uuid}?tab=email")->assertOk()->assertSee('Request Documents')->assertSee('Send Secure Link');
+        $this->assertStringContainsString('Dear Jamie,', $page->viewData('requestDraft')['body']);
+
+        $this->post("/ops/cases/{$order->uuid}/document-requests", ['request_to' => 'jamie@example.com', 'request_subject' => 'Documents needed',
+            'request_body' => "Dear Jamie,\n\nPlease send a copy of your diploma."])->assertRedirect()->assertSessionHas('status');
+        $docRequest = $order->documentRequests()->firstOrFail();
+        $sent = null;
+        Notification::assertSentOnDemand(DocumentRequestEmail::class, function ($n, $channels, $notifiable) use (&$sent) {
+            $sent = $n;
+
+            return $notifiable->routes['mail'] === ['jamie@example.com' => 'Jamie Rivera'];
+        });
+        $mail = $sent->toMail(new AnonymousNotifiable);
+        $this->assertSame('Upload Documents', $mail->actionText);
+        $this->assertContains('Please send a copy of your diploma.', $mail->introLines);
+        $token = basename($mail->actionUrl);
+        $this->assertSame(hash('sha256', $token), $docRequest->token_hash); // only the hash is stored
+
+        // The candidate's page: no sign-in, opened once is recorded.
+        $this->app['auth']->forgetGuards();
+        $this->get("/upload/{$token}")->assertOk()->assertSee('Upload Documents')->assertSee($order->company->name)->assertDontSee($order->reference);
+        $this->assertNotNull($docRequest->fresh()->opened_at);
+        $this->get('/upload/'.str_repeat('a', 48))->assertOk()->assertSee('This Link Is Not Available');
+
+        $this->post("/upload/{$token}", ['files' => [UploadedFile::fake()->create('notes.txt', 1)]])->assertSessionHasErrors('files.0');
+        $this->post("/upload/{$token}", [
+            'files' => [UploadedFile::fake()->image('diploma.jpg'), UploadedFile::fake()->create('transcript.pdf', 50, 'application/pdf')],
+            'note' => 'The transcript is page 2.',
+        ])->assertRedirect("/upload/{$token}")->assertSessionHas('status', 'Thank you. Your 2 files were sent to Data At Ease.');
+        $this->assertSame(2, $order->documents()->where('category', 'requested_document')->count());
+        $docRequest = $docRequest->fresh();
+        $this->assertSame(2, $docRequest->files_count);
+        $this->assertSame('The transcript is page 2.', $docRequest->notes[0]['text']);
+        $this->assertStringNotContainsString('transcript is page 2', json_encode(AuditLog::where('event', 'documents_received')->value('new_values')));
+
+        // Staff see the files and the note; clients never see them.
+        $this->actingAs(StaffUser::role('Owner', 'staff')->first(), 'staff');
+        $this->get("/ops/cases/{$order->uuid}?tab=documents")->assertOk()->assertSee('diploma.jpg')->assertSee('Requested from the candidate')
+            ->assertSee('Document Requests')->assertSee('2 files received')->assertSee('The transcript is page 2.');
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($this->client, 'client')->get("/portal/orders/{$order->uuid}")->assertOk()->assertDontSee('diploma.jpg');
+
+        // Expired links stop working.
+        $docRequest->update(['expires_at' => now()->subDay()]);
+        $this->get("/upload/{$token}")->assertSee('This Link Is Not Available');
+        $this->post("/upload/{$token}", ['files' => [UploadedFile::fake()->image('late.jpg')]])->assertSee('This Link Is Not Available');
+        $this->assertSame(2, $order->documents()->where('category', 'requested_document')->count());
     }
 }

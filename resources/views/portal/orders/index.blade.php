@@ -7,7 +7,7 @@
         <div class="page-actions">
             <a href="{{ route('portal.orders.export', request()->query()) }}" class="btn"><x-icon name="download" /> Export CSV</a>
             @can('orders.create')
-                <a href="{{ route('portal.orders.bulk') }}" class="btn"><x-icon name="upload" /> Bulk Upload</a>
+                <a href="{{ route('portal.orders.bulk') }}" class="btn"><x-icon name="upload" /> Upload Order</a>
                 <a href="{{ route('portal.orders.create') }}" class="btn btn-primary"><x-icon name="plus" /> New Order</a>
             @endcan
         </div>
@@ -17,7 +17,7 @@
         <form class="table-toolbar" method="GET" action="{{ route('portal.orders.index') }}" data-no-loading data-live-search="#orders-results">
             <div class="segmented" role="group" aria-label="Filter by status">
                 @foreach ([null => 'All', 'invited' => 'Invited', 'requested' => 'Requested', 'ongoing' => 'Ongoing', 'completed' => 'Completed'] as $key => $label)
-                    <a href="{{ route('portal.orders.index', array_filter(['status' => $key, 'q' => $search] + $filters)) }}" class="btn btn-sm" aria-pressed="{{ $status === ($key ?: null) ? 'true' : 'false' }}">{{ $label }}</a>
+                    <a href="{{ route('portal.orders.index', array_filter(['status' => $key, 'q' => $search, 'sort' => $sort !== 'newest' ? $sort : null] + $filters)) }}" class="btn btn-sm" aria-pressed="{{ $status === ($key ?: null) ? 'true' : 'false' }}">{{ $label }}</a>
                 @endforeach
             </div>
             <input type="hidden" name="status" value="{{ $status }}">
@@ -26,6 +26,10 @@
                 <x-icon name="search" class="icon" />
                 <input type="search" name="q" value="{{ $search }}" class="input" placeholder="Name, email or Order ID">
             </label>
+            <label class="sr-only" for="orders-sort">Sort By</label>
+            <select id="orders-sort" name="sort" class="select sort-select" data-autosubmit-select>
+                @foreach (\App\Support\OrderSort::PORTAL as $key => $label)<option value="{{ $key }}" @selected($sort === $key)>Sort: {{ $label }}</option>@endforeach
+            </select>
             <details class="filters w-full" @if (array_filter($filters)) open @endif>
                 <summary class="small">More Filters @if ($n = count(array_filter($filters)))<span class="badge badge-accent no-dot">{{ $n }}</span>@endif</summary>
                 <div class="filters-grid">

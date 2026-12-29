@@ -64,4 +64,24 @@
             </table>
         </div>
     </section>
+    @php $docRequests = $order->documentRequests()->with('requester')->get(); @endphp
+    @if ($docRequests->isNotEmpty())
+        <section class="card span-2" id="document-requests">
+            <div class="card-header row-between"><h3>Document Requests</h3><span class="small muted">Secure upload links sent to the candidate</span></div>
+            <ul class="page-list">
+                @foreach ($docRequests as $r)
+                    <li>
+                        <div class="w-full">
+                            <strong>Sent to {{ $r->sent_to }}</strong>
+                            <span class="small muted"> · {{ $r->created_at->appDateTime() }}@if ($r->requester) by {{ $r->requester->name }}@endif · valid until {{ $r->expires_at->appDate() }}</span>
+                            @foreach ($r->notes ?? [] as $note)
+                                <blockquote class="request-note"><span class="xsmall muted">Candidate's note, {{ \Illuminate\Support\Carbon::parse($note['at'])->appDateTime() }}</span>{{ $note['text'] }}</blockquote>
+                            @endforeach
+                        </div>
+                        <span class="badge {{ $r->files_count ? 'badge-completed' : ($r->expires_at->isPast() ? '' : 'badge-ongoing') }}">{{ $r->status() }}</span>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
 </div>

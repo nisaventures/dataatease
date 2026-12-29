@@ -59,6 +59,11 @@ class Order extends Model
         return $this->requested_at ? BusinessDays::between($this->requested_at, $this->completed_at ?? now()) : null;
     }
 
+    public function documentRequests(): HasMany
+    {
+        return $this->hasMany(DocumentRequest::class)->latest('id');
+    }
+
     public function hasRecordFound(): bool
     {
         return $this->searches->contains(fn ($s) => $s->record_found && ! $s->product->foundIsGood());

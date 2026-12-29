@@ -27,10 +27,11 @@ class Document extends Model
         'report_version' => 'Earlier report version',
         'report_source' => 'Edited report text',
         'internal' => 'Internal',
+        'requested_document' => 'Requested from the candidate',
     ];
 
     /** Files for Data At Ease only: never listed or downloadable in the Client Portal. */
-    public const HIDDEN_FROM_CLIENTS = ['report_version', 'report_source'];
+    public const HIDDEN_FROM_CLIENTS = ['report_version', 'report_source', 'requested_document'];
 
     protected $fillable = ['owner_type', 'owner_id', 'category', 'disk', 'path', 'original_name', 'mime', 'size', 'sha256', 'uploaded_by_type', 'uploaded_by_id'];
 

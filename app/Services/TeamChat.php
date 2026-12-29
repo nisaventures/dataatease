@@ -74,10 +74,14 @@ class TeamChat
         Audit::event('chat_left', $conversation, ['member' => $me->name], actor: $me);
     }
 
-    public function send(ChatConversation $conversation, StaffUser $me, string $body): ChatMessage
+    public function send(ChatConversation $conversation, StaffUser $me, string $body, ?int $replyTo = null): ChatMessage
     {
-        return DB::transaction(function () use ($conversation, $me, $body) {
-            $message = $conversation->messages()->create(['staff_user_id' => $me->id, 'body' => trim($body)]);
+        // A reply must answer a message in the same conversation; a reply to a reply joins the same thread.
+        $parent = $replyTo ? $conversation->messages()->withTrashed()->find($replyTo) : null;
+        $threadId = $parent ? ($parent->reply_to_id ?: $parent->id) : null;
+
+        $message = DB::transaction(function () use ($conversation, $me, $body, $threadId) {
+            $message = $conversation->messages()->create(['staff_user_id' => $me->id, 'body' => trim($body), 'reply_to_id' => $threadId]);
             preg_match_all(self::MENTION, $body, $m);
             if ($m[1]) {
                 $message->orders()->sync(Order::whereIn('reference', array_map('strtoupper', $m[1]))->pluck('id'));
@@ -87,6 +91,24 @@ class TeamChat
 
             return $message;
         });
+
+        $mentioned = $this->mentionedPeople($conversation, $body)->reject(fn ($s) => $s->id === $me->id);
+        if ($mentioned->isNotEmpty()) {
+            app(Notifier::class)->chatMention($conversation, $message, $me, $mentioned);
+        }
+
+        return $message;
+    }
+
+    /**
+     * Colleagues named in a message with "@Full Name" (round 24). Only current members of the
+     * conversation count, so a mention never reveals the message to anyone outside it.
+     *
+     * @return Collection<int, StaffUser>
+     */
+    public function mentionedPeople(ChatConversation $conversation, string $body): Collection
+    {
+        return $conversation->members()->get()->filter(fn (StaffUser $s) => preg_match('/@'.preg_quote($s->name, '/').'(?![\p{L}\p{N}])/iu', $body))->values();
     }
 
     public function delete(ChatMessage $message, StaffUser $me): void
@@ -156,9 +178,15 @@ class TeamChat
     }
 
     /** Message text, escaped, with line breaks, mentioned cases as links and the search words marked. */
-    public static function render(ChatMessage $message, ?string $highlight = null, bool $links = true): HtmlString
+    /** @param  list<string>  $people  Names of the conversation's members, shown as @mentions. */
+    public static function render(ChatMessage $message, ?string $highlight = null, bool $links = true, array $people = []): HtmlString
     {
         $html = e($message->body);
+        // Longest names first, so "@Ana Maria Lopez" is not cut short by "@Ana Maria".
+        usort($people, fn ($a, $b) => mb_strlen($b) <=> mb_strlen($a));
+        foreach ($people as $name) {
+            $html = preg_replace('/@('.preg_quote(e($name), '/').')(?![\p{L}\p{N}])/iu', '<span class="chat-mention-person">@$1</span>', $html);
+        }
         $orders = $links ? ($message->relationLoaded('orders') ? $message->orders : $message->orders()->get()) : collect();
         foreach ($orders as $order) {
             $html = preg_replace('/@('.preg_quote($order->reference, '/').')\b/i',

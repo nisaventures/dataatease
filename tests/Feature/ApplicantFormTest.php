@@ -9,7 +9,9 @@ use App\Models\Company;
 use App\Models\Document;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\StaffUser;
 use App\Notifications\ApplicantFormInvitation;
+use App\Services\Reports;
 use Database\Seeders\ConsentDocumentSeeder;
 use Database\Seeders\DefaultFormTemplateSeeder;
 use Database\Seeders\ProductCatalogSeeder;
@@ -116,7 +118,7 @@ class ApplicantFormTest extends TestCase
         $this->get('/apply/form/authorization')->assertSee('alt="Your signature"', false);
         // The authorization shows the applicant's own name and the client; the signed PDF is one page with just the signing details.
         $this->get('/apply/form/authorization')->assertSee('I, Jamie Rivera, acknowledge receipt')->assertSee($order->company->name);
-        $pdf = app(\App\Services\Reports::class)->downloadAuthorization($order->fresh(), $order->creator ?? \App\Models\StaffUser::factory()->create())->getContent();
+        $pdf = app(Reports::class)->downloadAuthorization($order->fresh(), $order->creator ?? StaffUser::factory()->create())->getContent();
         $this->assertSame(1, preg_match_all('#/Type\s*/Page[^s]#', $pdf));
         // California notice is skipped for a Georgia resident.
         $this->post('/apply/form/state_notices', ['acknowledge' => 1])->assertRedirect('/apply/form/section_employment');

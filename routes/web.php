@@ -4,6 +4,7 @@ use App\Http\Controllers\Application;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\TwoFactorController;
+use App\Http\Controllers\CandidateUploadController;
 use App\Http\Controllers\LookupController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Ops;
@@ -89,6 +90,7 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
                     Route::put('assign', [Cases\CaseController::class, 'assign'])->name('assign');
                     Route::post('notes', [Cases\CaseController::class, 'note'])->name('notes');
                     Route::post('email', [Cases\CandidateEmailController::class, 'send'])->middleware('throttle:20,1')->name('email');
+                    Route::post('document-requests', [Cases\DocumentRequestController::class, 'store'])->middleware('throttle:20,1')->name('document-requests.store');
                     Route::post('messages', [Cases\CaseController::class, 'message'])->name('messages');
                     Route::post('searches', [Cases\CaseController::class, 'addSearches'])->name('searches.add');
                     Route::get('entries/{entry}/verification-email', [Cases\VerificationEmailController::class, 'compose'])->whereNumber('entry')->name('verification-email');
@@ -396,6 +398,10 @@ $formRoutes = function () {
     Route::delete('form/{page}/documents/{document}', [Application\ApplicationController::class, 'destroyDocument'])->whereUuid('document')->name('documents.destroy');
     Route::post('submit', [Application\ApplicationController::class, 'submit'])->name('submit');
 };
+
+// Secure upload link emailed to the candidate (round 24): no sign-in, the token is the key.
+Route::get('upload/{token}', [CandidateUploadController::class, 'show'])->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:60,1')->name('upload.show');
+Route::post('upload/{token}', [CandidateUploadController::class, 'store'])->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:20,1')->name('upload.store');
 
 Route::prefix('apply')->name('apply.')->group(function () use ($formRoutes) {
     Route::get('done', [Application\InvitationController::class, 'done'])->name('done');

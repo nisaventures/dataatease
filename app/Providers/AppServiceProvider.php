@@ -17,6 +17,7 @@ use App\Models\Company;
 use App\Models\ConsentDocument;
 use App\Models\ConsentDocumentVersion;
 use App\Models\Document;
+use App\Models\DocumentRequest;
 use App\Models\FormPage;
 use App\Models\FormTemplate;
 use App\Models\FormTemplateVersion;
@@ -103,6 +104,7 @@ class AppServiceProvider extends ServiceProvider
             'system_setting' => SystemSetting::class,
             'order_message' => OrderMessage::class,
             'chat_conversation' => ChatConversation::class,
+            'document_request' => DocumentRequest::class,
             'chat_message' => ChatMessage::class,
             'invoice' => Invoice::class,
             'invoice_line' => InvoiceLine::class,

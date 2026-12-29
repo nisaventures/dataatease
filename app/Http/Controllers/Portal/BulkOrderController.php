@@ -3,184 +3,193 @@
 namespace App\Http\Controllers\Portal;
 
 use App\Http\Controllers\Controller;
+use App\Models\Company;
+use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Services\OrderPlacement;
+use App\Support\Phone;
+use App\Support\SimpleXlsx;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 use RuntimeException;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Bulk onboarding (CP-03): upload a spreadsheet (CSV) of applicants, check it,
- * then create one order per row and email each applicant their own link.
+ * Order Upload (round 24, replaces Bulk Upload): the client downloads an Excel template made
+ * for their company (their packages and the searches), fills in ONE applicant, and uploads it.
+ * The portal shows what it read and any problems; nothing is created until they confirm.
+ * One file = one order, so a mistake can never affect more than one applicant.
  */
 class BulkOrderController extends Controller
 {
-    public const MAX_ROWS = 200;
-
-    public const COLUMNS = ['first_name', 'last_name', 'email', 'phone', 'client_reference'];
+    private const YES = ['yes', 'y', 'x', 'true', '1', '✓'];
 
     public function create(Request $request): View
     {
-        $company = $request->user('client')->company;
+        return view('portal.orders.bulk', ['preview' => $request->session()->get('order_upload.preview')]);
+    }
 
-        return view('portal.orders.bulk', [
-            'bundles' => $company->bundles()->where('is_active', true)->with(['products' => fn ($q) => $q->where('status', 'active')])->orderBy('name')->get(),
-            'products' => ProductCategory::group(Product::active()->ordered()->get()),
-            'preview' => $request->session()->get('bulk.preview'),
+    public function template(Request $request): Response
+    {
+        $company = $request->user('client')->company;
+        $bytes = SimpleXlsx::write(self::rows($company), $this->bundles($company)->pluck('name')->all());
+
+        return response($bytes, 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="Data At Ease Order Template.xlsx"',
         ]);
     }
 
-    public function template(): StreamedResponse
+    /**
+     * The template's rows: title, instructions, applicant and order fields, then every search.
+     * Column D (hidden) holds the key the upload is read by, so labels can be changed safely.
+     *
+     * @param  array<string, string>  $values  Prefilled values by key (used by the tests).
+     */
+    public static function rows(Company $company, array $values = []): array
     {
-        return response()->streamDownload(function () {
-            $out = fopen('php://output', 'w');
-            fputcsv($out, self::COLUMNS);
-            fputcsv($out, ['Jamie', 'Rivera', 'jamie.rivera@example.com', '404-555-0101', 'REQ-1001']);
-            fclose($out);
-        }, 'data-at-ease-bulk-applicants.csv', ['Content-Type' => 'text/csv']);
+        $notesRequired = (bool) $company->setting('order_notes_required');
+        $field = fn (string $key, string $label, bool $required, string $help, ?string $list = null) => [
+            'cells' => [$label.($required ? ' *' : ''), $values[$key] ?? '', $help, $key], 'style' => $required ? 'required' : 'field', 'list' => $list,
+        ];
+        $rows = [
+            ['cells' => ['Data At Ease Employment Screening Order'], 'style' => 'title'],
+            ['cells' => ['One applicant per file. Fill in the shaded cells, save the file, and upload it in the Client Portal under Orders > Upload Order. Fields marked * are required. We email the applicant a secure link to complete their form.'], 'style' => 'note'],
+            ['cells' => ['Field', 'Your Entry', 'Instructions'], 'style' => 'header'],
+            ['cells' => ['Applicant'], 'style' => 'section'],
+            $field('first_name', 'First Name', true, 'As shown on the applicant\'s ID.'),
+            $field('last_name', 'Last Name', true, 'As shown on the applicant\'s ID.'),
+            $field('email', 'Email', true, 'We email the secure form link to this address.'),
+            $field('phone', 'Phone', false, 'Optional. For example, 404-555-0101.'),
+            ['cells' => ['Order'], 'style' => 'section'],
+            $field('client_reference', 'Your Reference', false, 'Optional. Your own reference, such as a requisition number.'),
+            $field('instructions', 'Notes for Data At Ease', $notesRequired, $notesRequired ? 'Required for your company. Anything Data At Ease should know about this order.' : 'Optional. Anything Data At Ease should know about this order.'),
+            $field('package', 'Package', false, 'Choose one of your packages from the list, or leave it empty and choose searches below.', 'packages'),
+            ['cells' => ['Searches'], 'style' => 'section'],
+            ['cells' => ['If you chose a package, leave this part empty. Otherwise choose Yes for each search to order.'], 'style' => 'note'],
+        ];
+        foreach (ProductCategory::group(Product::active()->ordered()->get()) as $category => $products) {
+            foreach ($products as $product) {
+                $rows[] = ['cells' => [$product->name, $values['product:'.$product->id] ?? '', ProductCategory::label($category), 'product:'.$product->id], 'style' => 'field', 'list' => 'yesno'];
+            }
+        }
+
+        return $rows;
     }
 
     /** Step 1: read and check the file; nothing is created yet. */
     public function preview(Request $request): RedirectResponse
     {
         $company = $request->user('client')->company;
-        $data = $request->validate([
-            'file' => ['required', 'file', 'max:2048', 'mimes:csv,txt'],
-            'bundle_id' => ['nullable', 'integer', Rule::exists('bundles', 'id')->where('company_id', $company->id)->where('is_active', true)->whereNull('deleted_at')],
-            'products' => ['array'],
-            'products.*' => ['integer', Rule::exists('products', 'id')->where('status', 'active')],
-        ], ['file.mimes' => 'Upload a CSV file. In Excel, use File > Save As > CSV.']);
-
-        $bundle = ($data['bundle_id'] ?? null) ? $company->bundles()->find($data['bundle_id']) : null;
-        $productIds = array_values(array_unique(array_merge($bundle ? $bundle->products()->where('status', 'active')->pluck('products.id')->all() : [], $data['products'] ?? [])));
-        if (! $productIds) {
-            return back()->withErrors(['products' => 'Choose a package or at least one search for these applicants.']);
+        $request->validate(['file' => ['required', 'file', 'max:2048']], ['file.required' => 'Choose the filled-in order template (.xlsx).']);
+        $file = $request->file('file');
+        if (mb_strtolower($file->getClientOriginalExtension()) !== 'xlsx') {
+            return back()->withErrors(['file' => 'Upload the Excel order template (.xlsx). Download it above if you do not have it.']);
         }
 
-        $rows = $this->readCsv($request->file('file')->getRealPath());
-        if (isset($rows['error'])) {
-            return back()->withErrors(['file' => $rows['error']]);
+        try {
+            $cells = SimpleXlsx::read($file->getRealPath());
+        } catch (RuntimeException $e) {
+            return back()->withErrors(['file' => $e->getMessage().' Please download the template again and fill it in.']);
+        }
+        $by = [];
+        foreach ($cells as $row) {
+            if (! empty($row['D'])) {
+                $by[$row['D']] = trim((string) ($row['B'] ?? ''));
+            }
+        }
+        if (! array_key_exists('email', $by) || ! array_key_exists('first_name', $by)) {
+            return back()->withErrors(['file' => 'This is not the Data At Ease order template. Download the template above, fill it in and upload it.']);
         }
 
-        $seen = [];
-        $checked = [];
-        foreach ($rows as $i => $row) {
-            $errors = [];
-            foreach (['first_name' => 'First name', 'last_name' => 'Last name', 'email' => 'Email'] as $key => $label) {
-                if (trim((string) ($row[$key] ?? '')) === '') {
-                    $errors[] = "{$label} is missing";
-                }
+        $errors = [];
+        $notes = [];
+        $applicant = ['first_name' => $by['first_name'] ?? '', 'last_name' => $by['last_name'] ?? '', 'email' => mb_strtolower($by['email'] ?? ''), 'phone' => Phone::format($by['phone'] ?? '') ?: null];
+        foreach (['first_name' => 'First Name', 'last_name' => 'Last Name', 'email' => 'Email'] as $key => $label) {
+            if ($applicant[$key] === '') {
+                $errors[] = "{$label} is missing.";
             }
-            $email = mb_strtolower(trim((string) ($row['email'] ?? '')));
-            if ($email !== '' && ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
-                $errors[] = 'The email address is not valid';
+        }
+        if ($applicant['email'] !== '' && ! filter_var($applicant['email'], FILTER_VALIDATE_EMAIL)) {
+            $errors[] = 'The email address is not valid.';
+        }
+        foreach (['first_name' => 100, 'last_name' => 100, 'phone' => 40] as $key => $max) {
+            if (mb_strlen((string) $applicant[$key]) > $max) {
+                $errors[] = ucwords(str_replace('_', ' ', $key))." is longer than {$max} characters.";
             }
-            if ($email !== '' && isset($seen[$email])) {
-                $errors[] = 'Same email as row '.$seen[$email];
-            }
-            foreach (['first_name' => 100, 'last_name' => 100, 'phone' => 40, 'client_reference' => 100] as $key => $max) {
-                if (mb_strlen((string) ($row[$key] ?? '')) > $max) {
-                    $errors[] = str_replace('_', ' ', ucfirst($key))." is longer than {$max} characters";
-                }
-            }
-            $seen[$email] ??= $i + 2;
-            $checked[] = ['line' => $i + 2, 'data' => array_map(fn ($v) => trim((string) $v), $row) + ['email' => $email], 'errors' => $errors];
+        }
+        $reference = mb_substr($by['client_reference'] ?? '', 0, 100) ?: null;
+        $instructions = ($by['instructions'] ?? '') ?: null;
+        if ($company->setting('order_notes_required') && ! $instructions) {
+            $errors[] = 'Notes for Data At Ease are required for your company.';
+        }
+        if ($instructions && mb_strlen($instructions) > 2000) {
+            $errors[] = 'Notes for Data At Ease are longer than 2,000 characters.';
         }
 
-        $request->session()->put('bulk.preview', [
-            'rows' => $checked,
-            'product_ids' => $productIds,
-            'bundle_id' => $bundle?->id,
-            'products' => Product::whereIn('id', $productIds)->orderBy('sort')->pluck('name')->all(),
-            'file' => mb_substr($request->file('file')->getClientOriginalName(), 0, 120),
+        $chosen = collect($by)->filter(fn ($v, $k) => str_starts_with((string) $k, 'product:') && in_array(mb_strtolower($v), self::YES, true))
+            ->keys()->map(fn ($k) => (int) substr($k, 8))->all();
+        $bundle = null;
+        if (($name = $by['package'] ?? '') !== '') {
+            $bundle = $this->bundles($company)->first(fn ($b) => mb_strtolower($b->name) === mb_strtolower($name));
+            if (! $bundle) {
+                $errors[] = "There is no package named “{$name}”. Choose one from the list, or leave it empty and choose searches.";
+            } elseif ($chosen) {
+                $notes[] = 'A package was chosen, so the searches marked Yes were not added.';
+            }
+        }
+        $productIds = $bundle
+            ? $bundle->products()->where('status', 'active')->pluck('products.id')->all()
+            : Product::active()->whereIn('id', $chosen)->pluck('id')->all();
+        if (! $productIds && ! $bundle) {
+            $errors[] = 'Choose a package, or choose Yes for at least one search.';
+        }
+        if ($applicant['email'] !== '' && Order::where('company_id', $company->id)->whereIn('status', ['invited', 'requested', 'ongoing'])
+            ->whereHas('applicant', fn ($a) => $a->where('email', $applicant['email']))->exists()) {
+            $notes[] = 'There is already an open order for this email address. Check that this is not a duplicate.';
+        }
+
+        $request->session()->put('order_upload.preview', [
+            'applicant' => $applicant, 'client_reference' => $reference, 'instructions' => $instructions,
+            'bundle_id' => $bundle?->id, 'bundle' => $bundle?->name, 'product_ids' => $productIds,
+            'products' => Product::whereIn('id', $productIds)->ordered()->pluck('name')->all(),
+            'errors' => $errors, 'notes' => $notes, 'file' => mb_substr($file->getClientOriginalName(), 0, 120),
         ]);
 
         return to_route('portal.orders.bulk');
     }
 
-    /** Step 2: create the orders for every valid row and email the applicants. */
+    /** Step 2: create the order and email the applicant. */
     public function confirm(Request $request, OrderPlacement $placement): RedirectResponse
     {
-        $preview = $request->session()->pull('bulk.preview');
+        $preview = $request->session()->pull('order_upload.preview');
         abort_unless($preview, 410, 'This upload has expired. Please upload the file again.');
+        if ($preview['errors']) {
+            return to_route('portal.orders.bulk')->withErrors(['file' => 'Please correct the file and upload it again.']);
+        }
         $user = $request->user('client');
         $company = $user->company;
         $bundle = $preview['bundle_id'] ? $company->bundles()->find($preview['bundle_id']) : null;
 
-        $created = 0;
-        $notEmailed = 0;
-        foreach ($preview['rows'] as $row) {
-            if ($row['errors']) {
-                continue;
-            }
-            try {
-                $order = $placement->place($company, $user, $row['data'], $preview['product_ids'], $bundle, 'applicant', $row['data']['client_reference'] ?: null);
-            } catch (RuntimeException) {
-                continue;
-            }
-            $created++;
-            $notEmailed += $placement->sendInvitation($order, $user)['sent'] ? 0 : 1;
-        }
+        $order = $placement->place($company, $user, $preview['applicant'], $preview['product_ids'], $bundle, 'applicant', $preview['client_reference'], $preview['instructions']);
+        $sent = $placement->sendInvitation($order, $user)['sent'];
 
-        $skipped = collect($preview['rows'])->filter(fn ($r) => $r['errors'])->count();
-        $message = "{$created} ".str('order')->plural($created).' created and applicants invited.'.($skipped ? " {$skipped} ".str('row')->plural($skipped).' with problems were skipped.' : '');
-
-        return to_route('portal.orders.index')->with($notEmailed ? 'warning' : 'status', $message.($notEmailed ? " {$notEmailed} invitation emails could not be sent; use Resend on those orders." : ''));
+        return to_route('portal.orders.show', $order)->with($sent ? 'status' : 'warning',
+            $sent ? 'Order '.$order->reference.' created. We emailed '.$order->applicant->fullName().' a secure link to complete the form.'
+                : 'Order '.$order->reference.' created, but the email to the applicant could not be sent. Use Resend on this page.');
     }
 
     public function cancel(Request $request): RedirectResponse
     {
-        $request->session()->forget('bulk.preview');
+        $request->session()->forget('order_upload.preview');
 
         return to_route('portal.orders.bulk');
     }
 
-    /** @return array<int, array<string, string>>|array{error: string} */
-    private function readCsv(string $path): array
+    private function bundles(Company $company)
     {
-        $handle = fopen($path, 'r');
-        $first = fgets($handle);
-        if ($first === false) {
-            return ['error' => 'The file is empty.'];
-        }
-        $first = preg_replace('/^\xEF\xBB\xBF/', '', $first); // Excel's byte-order mark
-        $delimiter = substr_count($first, ';') > substr_count($first, ',') ? ';' : ',';
-        $header = array_map(fn ($h) => str_replace([' ', '-'], '_', mb_strtolower(trim($h))), str_getcsv($first, $delimiter));
-
-        $aliases = ['firstname' => 'first_name', 'first' => 'first_name', 'lastname' => 'last_name', 'last' => 'last_name', 'surname' => 'last_name',
-            'email_address' => 'email', 'e_mail' => 'email', 'telephone' => 'phone', 'phone_number' => 'phone', 'reference' => 'client_reference', 'your_reference' => 'client_reference'];
-        $header = array_map(fn ($h) => $aliases[$h] ?? $h, $header);
-        foreach (['first_name', 'last_name', 'email'] as $required) {
-            if (! in_array($required, $header, true)) {
-                fclose($handle);
-
-                return ['error' => "The first row must be the column names. Missing column: {$required}. Download the template to see the layout."];
-            }
-        }
-
-        $rows = [];
-        while (($line = fgetcsv($handle, 0, $delimiter)) !== false) {
-            if (count(array_filter($line, fn ($v) => trim((string) $v) !== '')) === 0) {
-                continue;
-            }
-            if (count($rows) >= self::MAX_ROWS) {
-                fclose($handle);
-
-                return ['error' => 'The file has more than '.self::MAX_ROWS.' applicants. Split it into smaller files.'];
-            }
-            $row = [];
-            foreach (self::COLUMNS as $column) {
-                $index = array_search($column, $header, true);
-                $row[$column] = $index === false ? '' : ($line[$index] ?? '');
-            }
-            $rows[] = $row;
-        }
-        fclose($handle);
-
-        return $rows ?: ['error' => 'The file has column names but no applicants.'];
+        return $company->bundles()->where('is_active', true)->orderBy('name')->get();
     }
 }

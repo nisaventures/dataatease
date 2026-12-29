@@ -43,16 +43,26 @@ class ChatController extends Controller
             ->withMax('messages', 'id')
             ->orderByDesc('last_message_at')->orderByDesc('id')->get();
         $last = ChatMessage::whereIn('id', $conversations->pluck('messages_max_id')->filter())->with('author')->get()->keyBy('chat_conversation_id');
+        // A thread: one message and the replies to it (round 24).
+        $thread = $open && $request->integer('thread') ? $open->messages()->withTrashed()->whereNull('reply_to_id')->find($request->integer('thread')) : null;
+        $messages = collect();
+        if ($open) {
+            $messages = $open->messages()->withTrashed()->with(['author', 'orders', 'replyTo.author'])->withCount('replies')
+                ->when($thread, fn ($q) => $q->where(fn ($w) => $w->whereKey($thread->id)->orWhere('reply_to_id', $thread->id)))
+                ->latest('id')->limit(200)->get()->reverse()->values();
+        }
 
         return view('ops.chat.index', [
             'me' => $me,
             'conversations' => $conversations,
             'lastMessages' => $last,
             'open' => $open,
-            'messages' => $open ? $open->messages()->withTrashed()->with(['author', 'orders'])->latest('id')->limit(200)->get()->reverse()->values() : collect(),
+            'messages' => $messages,
+            'thread' => $thread,
+            'people' => $open ? $open->members->pluck('name')->all() : [],
             'q' => $q,
             'results' => $q !== '' ? $this->chat->search($me, $q) : null,
-            'people' => StaffUser::where('is_active', true)->whereKeyNot($me->id)->orderBy('name')->get(['id', 'name']),
+            'colleagues' => StaffUser::where('is_active', true)->whereKeyNot($me->id)->orderBy('name')->get(['id', 'name']),
         ]);
     }
 
@@ -78,14 +88,14 @@ class ChatController extends Controller
     public function send(Request $request, string $conversation): RedirectResponse|JsonResponse
     {
         $chat = $this->conversation($request, $conversation);
-        $body = $request->validate(['body' => ['required', 'string', 'max:5000']], ['body.required' => 'Write a message first.'])['body'];
-        $message = $this->chat->send($chat, $request->user('staff'), $body);
+        $data = $request->validate(['body' => ['required', 'string', 'max:5000'], 'reply_to' => ['nullable', 'integer']], ['body.required' => 'Write a message first.']);
+        $message = $this->chat->send($chat, $request->user('staff'), $data['body'], $data['reply_to'] ?? null);
 
         if ($request->expectsJson()) {
-            return response()->json(['html' => $this->messagesHtml($request, collect([$message->load(['author', 'orders'])])), 'last_id' => $message->id]);
+            return response()->json(['html' => $this->messagesHtml($request, $chat, collect([$message->load(['author', 'orders', 'replyTo.author'])->loadCount('replies')])), 'last_id' => $message->id]);
         }
 
-        return redirect()->to(route('ops.chat.show', $chat).'#message-'.$message->id);
+        return redirect()->to(route('ops.chat.show', array_filter([$chat, 'thread' => $request->integer('thread') ?: null])).'#message-'.$message->id);
     }
 
     /** New messages since the last one on screen (the page asks every few seconds). */
@@ -93,12 +103,14 @@ class ChatController extends Controller
     {
         $chat = $this->conversation($request, $conversation);
         $after = $request->integer('after');
-        $messages = $chat->messages()->with(['author', 'orders'])->where('id', '>', $after)->orderBy('id')->limit(100)->get();
+        $thread = $request->integer('thread');
+        $messages = $chat->messages()->with(['author', 'orders', 'replyTo.author'])->withCount('replies')->where('id', '>', $after)
+            ->when($thread, fn ($q) => $q->where('reply_to_id', $thread))->orderBy('id')->limit(100)->get();
         if ($messages->isNotEmpty()) {
             $this->chat->markRead($chat, $request->user('staff'), $messages->last()->id);
         }
 
-        return response()->json(['html' => $this->messagesHtml($request, $messages), 'last_id' => $messages->last()?->id ?? $after]);
+        return response()->json(['html' => $this->messagesHtml($request, $chat, $messages), 'last_id' => $messages->last()?->id ?? $after]);
     }
 
     public function destroy(Request $request, string $conversation, int $message): RedirectResponse
@@ -137,16 +149,23 @@ class ChatController extends Controller
         return to_route('ops.chat.index')->with('status', 'You left “'.$chat->name.'”.');
     }
 
-    /** Cases to mention while typing "@" (needs permission to see cases). */
+    /** While typing "@": colleagues in this conversation first, then cases (cases need permission to see them). */
     public function mentions(Request $request): JsonResponse
     {
-        if (! Gate::forUser($request->user('staff'))->allows('cases.view')) {
-            return response()->json([]);
+        $me = $request->user('staff');
+        $q = mb_strtolower(trim((string) $request->query('q')));
+        $people = collect();
+        if ($uuid = (string) $request->query('conversation')) {
+            $chat = ChatConversation::for($me)->where('uuid', $uuid)->first();
+            $people = $chat ? $chat->members()->whereKeyNot($me->id)->orderBy('name')->get()
+                ->filter(fn ($s) => $q === '' || str_contains(mb_strtolower($s->name), $q))
+                ->map(fn ($s) => ['type' => 'person', 'name' => $s->name])->take(6)->values() : collect();
         }
+        $cases = Gate::forUser($me)->allows('cases.view') && mb_strlen($q) >= 2
+            ? $this->chat->mentionable($q)->map(fn ($o) => ['type' => 'case', 'reference' => $o->reference, 'name' => $o->applicant?->fullName()])
+            : collect();
 
-        return response()->json($this->chat->mentionable((string) $request->query('q'))->map(fn ($o) => [
-            'reference' => $o->reference, 'name' => $o->applicant?->fullName(),
-        ])->values());
+        return response()->json($people->concat($cases)->values());
     }
 
     public function unread(Request $request): JsonResponse
@@ -159,8 +178,10 @@ class ChatController extends Controller
         return ChatConversation::for($request->user('staff'))->where('uuid', $uuid)->with(['members', 'participants.staff'])->firstOrFail();
     }
 
-    private function messagesHtml(Request $request, $messages): string
+    private function messagesHtml(Request $request, ChatConversation $chat, $messages): string
     {
-        return view('ops.chat._messages', ['messages' => $messages, 'me' => $request->user('staff')])->render();
+        return view('ops.chat._messages', ['messages' => $messages, 'me' => $request->user('staff'), 'open' => $chat,
+            'people' => $chat->members->pluck('name')->all(),
+            'thread' => $request->integer('thread') ? $chat->messages()->withTrashed()->find($request->integer('thread')) : null])->render();
     }
 }

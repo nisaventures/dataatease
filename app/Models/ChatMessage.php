@@ -5,13 +5,14 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ChatMessage extends Model
 {
     use SoftDeletes;
 
-    protected $fillable = ['chat_conversation_id', 'staff_user_id', 'body'];
+    protected $fillable = ['chat_conversation_id', 'staff_user_id', 'reply_to_id', 'body'];
 
     public function conversation(): BelongsTo
     {
@@ -21,6 +22,17 @@ class ChatMessage extends Model
     public function author(): BelongsTo
     {
         return $this->belongsTo(StaffUser::class, 'staff_user_id')->withTrashed();
+    }
+
+    /** The message this one answers (a thread). */
+    public function replyTo(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'reply_to_id')->withTrashed();
+    }
+
+    public function replies(): HasMany
+    {
+        return $this->hasMany(self::class, 'reply_to_id');
     }
 
     /** Cases mentioned with @Order ID. */

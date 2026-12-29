@@ -4,8 +4,11 @@ namespace App\Services;
 
 use App\Http\Controllers\Ops\Insights\TimeOffController;
 use App\Models\ApplicantInvitation;
+use App\Models\ChatConversation;
+use App\Models\ChatMessage;
 use App\Models\ClientUser;
 use App\Models\Company;
+use App\Models\DocumentRequest;
 use App\Models\Invoice;
 use App\Models\NotificationTemplate;
 use App\Models\Order;
@@ -20,6 +23,7 @@ use App\Support\Money;
 use App\Support\Text;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -121,6 +125,38 @@ class Notifier
                 && ($assigned->contains($s->id) || $s->notificationSetting($event, 'scope', $s->defaultNotificationScope($event)) === 'all'))
             ->values();
         $this->toTeam($event, $order, $by, $what, $recipients);
+    }
+
+    /** Someone named colleagues with "@Full Name" in Team Chat (round 24): a bell notification for each. */
+    public function chatMention(ChatConversation $conversation, ChatMessage $message, StaffUser $by, Collection $people): void
+    {
+        if ($this->muted) {
+            return;
+        }
+        $where = $conversation->isGroup() ? '“'.$conversation->name.'”' : 'a direct message';
+        foreach ($people as $staff) {
+            [$subject, $body, $action] = $this->render('chat_mention', null, [
+                'staff' => $by->name, 'where' => $where, 'message' => Str::limit(preg_replace('/\s+/', ' ', $message->body), 140),
+            ]);
+            $notification = new PlatformNotification('chat_mention', $subject, $body, $action, route('ops.chat.show', $conversation).'#message-'.$message->id);
+            $this->deliver(fn () => $staff->notify($notification), null, 'chat_mention');
+        }
+    }
+
+    /** The candidate sent files through a secure upload link: tell whoever asked, and the people assigned to the case. */
+    public function documentsReceived(DocumentRequest $request, int $count): void
+    {
+        if ($this->muted) {
+            return;
+        }
+        $order = $request->order->loadMissing(['company', 'applicant']);
+        $ids = collect([$request->requested_by, $order->assigned_to])->merge($order->searches()->pluck('assigned_to'))->filter()->unique();
+        $subject = 'Documents received: '.$order->applicant->fullName().' ('.$order->company->name.')';
+        $body = $order->applicant->fullName().' uploaded '.$count.' '.Str::plural('file', $count).' through the secure link. Order ID '.$order->reference.'.';
+        $notification = new PlatformNotification('case_updated', $subject, $body, 'Open the case', route('ops.cases.show', [$order, 'tab' => 'documents']));
+        foreach (StaffUser::whereIn('id', $ids)->where('is_active', true)->get() as $staff) {
+            $this->deliver(fn () => $staff->notify($notification), $order, 'case_updated');
+        }
     }
 
     private function toTeam(string $event, Order $order, StaffUser $by, string $what, Collection $recipients): void

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Http\Controllers\Ops\Cases\CaseController;
+use App\Http\Controllers\Portal\BulkOrderController;
 use App\Http\Controllers\Portal\DashboardController;
 use App\Http\Controllers\Portal\OrderController;
 use App\Models\ApplicantInvitation;
@@ -18,6 +19,7 @@ use App\Services\CaseProcessing;
 use App\Services\OrderPlacement;
 use App\Services\Reports;
 use App\Support\Features;
+use App\Support\SimpleXlsx;
 use Database\Seeders\ConsentDocumentSeeder;
 use Database\Seeders\DefaultFormTemplateSeeder;
 use Database\Seeders\ProductCatalogSeeder;
@@ -188,28 +190,66 @@ class ClientPortalTest extends TestCase
 
     // ------------------------------------------------------------------ bulk upload (CP-03)
 
-    public function test_bulk_upload_checks_rows_and_invites_valid_applicants(): void
+    private function orderFile(array $values, string $name = 'order.xlsx'): UploadedFile
     {
-        $csv = "First Name,Last Name,Email,Phone,Reference\nJamie,Rivera,jamie@example.com,404-555-0101,R-1\nPat,,pat@example.com,,R-2\nSam,Lee,not-an-email,,R-3\nJo,Ray,JAMIE@example.com,,R-4\nAlex,Kim,alex@example.com,,\n";
-        $file = UploadedFile::fake()->createWithContent('applicants.csv', $csv);
+        $bytes = SimpleXlsx::write(BulkOrderController::rows($this->admin->company, $values),
+            $this->admin->company->bundles()->pluck('name')->all());
 
-        $this->get('/portal/orders/bulk')->assertOk();
-        $this->get('/portal/orders/bulk/template')->assertOk()->assertDownload('data-at-ease-bulk-applicants.csv');
-        $this->post('/portal/orders/bulk', ['file' => $file, 'products' => [$this->product(5)->id]])->assertRedirect('/portal/orders/bulk');
-
-        $this->get('/portal/orders/bulk')->assertSee('Last name is missing')->assertSee('The email address is not valid')->assertSee('Same email as row 2')->assertSee('Create 2 orders');
-        $this->assertSame(0, Order::count(), 'Nothing is created before confirmation.');
-
-        $this->post('/portal/orders/bulk/confirm')->assertRedirect('/portal/orders')->assertSessionHas('status', fn ($m) => str_contains($m, '2 orders created') && str_contains($m, '3 rows'));
-        $this->assertSame(2, Order::count());
-        $this->assertSame('R-1', Order::whereHas('applicant', fn ($a) => $a->where('email', 'jamie@example.com'))->value('client_reference'));
-        Notification::assertSentOnDemandTimes(ApplicantFormInvitation::class, 2);
+        return UploadedFile::fake()->createWithContent($name, $bytes);
     }
 
-    public function test_bulk_upload_rejects_files_without_the_required_columns(): void
+    public function test_order_upload_template_is_one_applicant_per_file_and_is_checked_before_ordering(): void
     {
-        $file = UploadedFile::fake()->createWithContent('x.csv', "name,mail\nJamie,j@example.com\n");
-        $this->post('/portal/orders/bulk', ['file' => $file, 'products' => [$this->product(5)->id]])->assertSessionHasErrors('file');
+        $package = $this->admin->company->bundles()->create(['name' => 'Healthcare Hire', 'is_active' => true]);
+        $package->products()->sync([$this->product(3)->id, $this->product(5)->id]);
+
+        // The template is a real Excel file made for this company: its packages and the searches, read back by key.
+        $response = $this->get('/portal/orders/bulk/template')->assertOk();
+        $this->assertStringContainsString('spreadsheetml', $response->headers->get('Content-Type'));
+        $path = tempnam(sys_get_temp_dir(), 'tpl');
+        file_put_contents($path, $response->getContent());
+        $keys = collect(SimpleXlsx::read($path))->pluck('D')->filter()->values();
+        $this->assertTrue($keys->contains('first_name') && $keys->contains('package') && $keys->contains('product:'.$this->product(8)->id));
+        $zip = new \ZipArchive;
+        $zip->open($path);
+        $this->assertStringContainsString('Healthcare Hire', $zip->getFromName('xl/worksheets/sheet2.xml'));
+        $zip->close();
+
+        $this->get('/portal/orders/bulk')->assertOk()->assertSee('Download Excel Template')->assertSee('Upload the Filled-In Template');
+
+        // Problems are listed and nothing can be ordered.
+        $this->post('/portal/orders/bulk', ['file' => $this->orderFile(['first_name' => 'Pat', 'email' => 'not-an-email'])])->assertRedirect('/portal/orders/bulk');
+        $this->get('/portal/orders/bulk')->assertSee('Last Name is missing.')->assertSee('The email address is not valid.')
+            ->assertSee('Choose a package, or choose Yes for at least one search.');
+        $this->post('/portal/orders/bulk/confirm')->assertSessionHasErrors('file');
+        $this->assertSame(0, Order::count());
+
+        // Searches chosen with Yes: one order, the applicant is emailed.
+        $this->post('/portal/orders/bulk', ['file' => $this->orderFile(['first_name' => 'Jamie', 'last_name' => 'Rivera', 'email' => 'Jamie@Example.com',
+            'phone' => '4045550101', 'client_reference' => 'REQ-7', 'product:'.$this->product(8)->id => 'Yes', 'product:'.$this->product(5)->id => 'yes'])]);
+        $this->get('/portal/orders/bulk')->assertSee('Check Before Placing the Order')->assertSee('Jamie Rivera')->assertSee('404-555-0101')->assertSee('OFAC Sanctions List');
+        $this->post('/portal/orders/bulk/confirm')->assertRedirect();
+        $order = Order::latest('id')->firstOrFail();
+        $this->assertSame(['jamie@example.com', 'REQ-7', 'invited'], [$order->applicant->email, $order->client_reference, $order->status]);
+        $this->assertEqualsCanonicalizing([$this->product(8)->id, $this->product(5)->id], $order->searches()->pluck('product_id')->all());
+        Notification::assertSentOnDemand(ApplicantFormInvitation::class);
+
+        // A package wins over searches marked Yes (and says so); a duplicate email is pointed out.
+        $this->post('/portal/orders/bulk', ['file' => $this->orderFile(['first_name' => 'Jamie', 'last_name' => 'Rivera', 'email' => 'jamie@example.com',
+            'package' => 'healthcare hire', 'product:'.$this->product(8)->id => 'Yes'])]);
+        $this->get('/portal/orders/bulk')->assertSee('A package was chosen, so the searches marked Yes were not added.')
+            ->assertSee('There is already an open order for this email address.');
+        $this->post('/portal/orders/bulk/confirm');
+        $this->assertEqualsCanonicalizing([$this->product(3)->id, $this->product(5)->id], Order::latest('id')->first()->searches()->pluck('product_id')->all());
+
+        // Only the template is accepted.
+        $this->post('/portal/orders/bulk', ['file' => UploadedFile::fake()->createWithContent('list.csv', "a,b\n1,2\n")])->assertSessionHasErrors('file');
+        $this->post('/portal/orders/bulk', ['file' => UploadedFile::fake()->createWithContent('bad.xlsx', 'not a zip')])->assertSessionHasErrors('file');
+
+        // Notes required for this client.
+        $this->admin->company->update(['settings' => ['order_notes_required' => true] + $this->admin->company->settings]);
+        $this->post('/portal/orders/bulk', ['file' => $this->orderFile(['first_name' => 'Al', 'last_name' => 'Ng', 'email' => 'al@example.com', 'package' => 'Healthcare Hire'])]);
+        $this->get('/portal/orders/bulk')->assertSee('Notes for Data At Ease are required for your company.');
     }
 
     // ------------------------------------------------------------------ list, export, messages, dashboard (CP-09, CP-10, CP-01)
@@ -462,5 +502,28 @@ class ClientPortalTest extends TestCase
         $this->get("/portal/orders/{$order->uuid}")->assertSee('Imaginary Search · by '.e($this->admin->name), false)->assertDontSee('by Data At Ease');
         $this->app['auth']->forgetGuards();
         $this->actingAs($staff, 'staff')->get("/ops/cases/{$order->uuid}?tab=history")->assertOk()->assertSee('Client user');
+    }
+
+    public function test_orders_can_be_sorted_in_the_portal_and_filtered_and_sorted_in_the_work_queues(): void
+    {
+        $a = $this->requestedOrder();
+        $a->applicant->update(['first_name' => 'Zed', 'last_name' => 'Young']);
+        $b = $this->requestedOrder();
+        $b->applicant->update(['first_name' => 'Amy', 'last_name' => 'Adams']);
+        $b->transitionTo('ongoing', 'Started');
+
+        $names = fn ($r) => $r->viewData('orders')->getCollection()->map(fn ($o) => $o->applicant->last_name)->values()->all();
+        $this->assertSame(['Adams', 'Young'], $names($this->get('/portal/orders')->assertOk()->assertSee('Sort: Newest First')));
+        $this->assertSame(['Young', 'Adams'], $names($this->get('/portal/orders?sort=oldest')));
+        $this->assertSame(['Adams', 'Young'], $names($this->get('/portal/orders?sort=applicant')));
+        $this->assertSame(['Young', 'Adams'], $names($this->get('/portal/orders?sort=status'))); // requested before ongoing
+        $this->get('/portal/orders?sort=nonsense')->assertOk()->assertViewHas('sort', 'newest');
+
+        $staff = $this->signInStaff();
+        $this->assertSame(['Young', 'Adams'], $names($this->get('/ops/cases?queue=all&sort=oldest')->assertOk()->assertSee('Sort: Queue Default')->assertSee('More Filters')));
+        $this->assertSame(['Adams', 'Young'], $names($this->get('/ops/cases?queue=all&sort=applicant')));
+        $this->assertSame(['Adams'], $names($this->get('/ops/cases?queue=all&product='.$this->product(3)->id.'&q=Adams')));
+        $this->assertSame([], $names($this->get('/ops/cases?queue=all&ordered_from='.now()->addDay()->format('m/d/Y'))));
+        $this->assertCount(2, $names($this->get('/ops/cases?queue=all&ordered_from='.now()->format('m/d/Y').'&ordered_until='.now()->format('m/d/Y'))));
     }
 }

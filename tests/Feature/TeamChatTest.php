@@ -6,11 +6,13 @@ use App\Models\ChatConversation;
 use App\Models\ClientUser;
 use App\Models\Product;
 use App\Models\StaffUser;
+use App\Notifications\PlatformNotification;
 use App\Services\OrderPlacement;
 use App\Services\TeamChat;
 use Database\Seeders\ConsentDocumentSeeder;
 use Database\Seeders\DefaultFormTemplateSeeder;
 use Database\Seeders\ProductCatalogSeeder;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class TeamChatTest extends TestCase
@@ -125,5 +127,49 @@ class TeamChatTest extends TestCase
         $megha->givePermissionTo('cases.view');
         $this->as($megha)->get('/ops/chat')->assertForbidden();
         $this->get('/ops')->assertDontSee('Team Chat');
+    }
+
+    public function test_colleagues_can_be_mentioned_and_messages_answered_in_threads(): void
+    {
+        Notification::fake();
+        $owner = $this->signInStaff();
+        $megha = $this->staff('Megha Shah');
+        $raj = $this->staff('Raj Patel');
+        $outsider = $this->staff('Olga Outside');
+        $chat = app(TeamChat::class)->group($owner, 'Verifications Team', [$megha->id, $raj->id]);
+
+        // "@" suggests the people in this conversation (not outsiders).
+        $this->getJson("/ops/chat/mentions?conversation={$chat->uuid}&q=me")->assertOk()->assertJsonFragment(['type' => 'person', 'name' => 'Megha Shah'])
+            ->assertJsonMissing(['name' => 'Olga Outside']);
+        $this->getJson("/ops/chat/mentions?conversation={$chat->uuid}&q=ol")->assertJsonMissing(['name' => 'Olga Outside']);
+
+        // Mentioning a member notifies them in the bell; mentioning someone outside the chat does nothing.
+        $this->post("/ops/chat/{$chat->uuid}/messages", ['body' => '@Megha Shah can you take the county search? @Olga Outside FYI'])->assertRedirect();
+        $first = $chat->messages()->latest('id')->first();
+        Notification::assertSentTo($megha, PlatformNotification::class,
+            fn ($n) => $n->event === 'chat_mention' && str_contains($n->body, '“Verifications Team”') && str_contains($n->url, '#message-'.$first->id));
+        Notification::assertNotSentTo($outsider, PlatformNotification::class);
+        Notification::assertNotSentTo($raj, PlatformNotification::class);
+        $this->get("/ops/chat/{$chat->uuid}")->assertSee('<span class="chat-mention-person">@Megha Shah</span>', false);
+
+        // Replies: a reply to a reply stays in the same thread; the thread shows only its messages.
+        $this->as($megha)->post("/ops/chat/{$chat->uuid}/messages", ['body' => 'On it.', 'reply_to' => $first->id])->assertRedirect();
+        $reply = $chat->messages()->latest('id')->first();
+        $this->assertSame($first->id, $reply->reply_to_id);
+        $this->as($raj)->post("/ops/chat/{$chat->uuid}/messages", ['body' => 'Thanks both.', 'reply_to' => $reply->id]);
+        $this->assertSame($first->id, $chat->messages()->latest('id')->first()->reply_to_id);
+        $this->post("/ops/chat/{$chat->uuid}/messages", ['body' => 'Unrelated news.']);
+
+        $this->get("/ops/chat/{$chat->uuid}")->assertSee('2 Replies')->assertSee('class="chat-quote"', false);
+        $this->get("/ops/chat/{$chat->uuid}?thread={$first->id}")->assertOk()->assertSee('Thread: replies to')->assertSee('On it.')->assertSee('Thanks both.')
+            ->assertDontSee('<p class="chat-text">Unrelated news.</p>', false);
+        $this->getJson("/ops/chat/{$chat->uuid}/poll?after={$first->id}&thread={$first->id}")->assertOk()
+            ->assertJson(fn ($j) => $j->where('last_id', $chat->messages()->where('reply_to_id', $first->id)->max('id'))->etc());
+
+        // A reply can only answer a message in the same conversation.
+        $other = app(TeamChat::class)->direct($raj, $megha);
+        $foreign = app(TeamChat::class)->send($other, $raj, 'Private');
+        $this->post("/ops/chat/{$chat->uuid}/messages", ['body' => 'Sneaky', 'reply_to' => $foreign->id]);
+        $this->assertNull($chat->messages()->latest('id')->first()->reply_to_id);
     }
 }

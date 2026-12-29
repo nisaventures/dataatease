@@ -15,7 +15,9 @@ use App\Services\CaseProcessing;
 use App\Services\Notifier;
 use App\Services\VerificationEmail;
 use App\Support\Audit;
+use App\Support\DateFormat;
 use App\Support\Features;
+use App\Support\OrderSort;
 use App\Support\RecordsFoundPeriod;
 use App\Support\Ssn;
 use Illuminate\Http\JsonResponse;
@@ -47,11 +49,18 @@ class CaseController extends Controller
         $me = $request->user('staff');
         $search = trim((string) $request->query('q'));
         $records = RecordsFoundPeriod::fromQueue($request);
+        // More Filters (round 24): ordered between two dates, and a particular search.
+        $orderedFrom = DateFormat::toIso((string) $request->query('ordered_from'));
+        $orderedUntil = DateFormat::toIso((string) $request->query('ordered_until'));
+        $sort = array_key_exists((string) $request->query('sort'), OrderSort::OPS) ? $request->query('sort') : 'queue';
 
         $query = Order::query()->with(['company', 'applicant', 'searches.product', 'assignee'])
             ->when($request->integer('client'), fn ($q, $id) => $q->where('company_id', $id))
             ->when($request->integer('assignee'), fn ($q, $id) => $q->where('assigned_to', $id))
             ->when($records, fn ($q) => $q->whereHas('searches', fn ($s) => $records->searches($s)))
+            ->when(preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $orderedFrom), fn ($q) => $q->whereDate('created_at', '>=', $orderedFrom))
+            ->when(preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $orderedUntil), fn ($q) => $q->whereDate('created_at', '<=', $orderedUntil))
+            ->when($request->integer('product'), fn ($q, $id) => $q->whereHas('searches', fn ($s) => $s->where('product_id', $id)))
             ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q->where('reference', 'like', "%{$search}%")->orWhere('client_reference', 'like', "%{$search}%")
                 ->orWhereHas('applicant', fn ($a) => $a->where('first_name', 'like', "%{$search}%")->orWhere('last_name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"))));
 
@@ -61,13 +70,18 @@ class CaseController extends Controller
             default => $query,
         };
 
-        $sort = in_array($queue, ['requested', 'ongoing', 'mine'], true) ? 'oldest' : 'newest';
-        $query->orderBy($sort === 'oldest' ? 'requested_at' : 'id', $sort === 'oldest' ? 'asc' : 'desc');
+        if ($sort === 'queue') { // work queues: the longest-waiting case first; other lists: newest first
+            in_array($queue, ['requested', 'ongoing', 'mine'], true) ? $query->orderBy('requested_at')->orderBy('id') : $query->orderByDesc('id');
+        } else {
+            OrderSort::apply($query, $sort);
+        }
 
         $orders = $query->paginate(25)->withQueryString();
 
         return view('ops.cases.index', [
-            'orders' => $orders, 'queue' => $queue, 'search' => $search, 'records' => $records,
+            'orders' => $orders, 'queue' => $queue, 'search' => $search, 'records' => $records, 'sort' => $sort,
+            'filters' => array_filter($request->only(['ordered_from', 'ordered_until', 'product'])),
+            'products' => Product::orderBy('name')->get(['id', 'name']),
             'counts' => $this->queueCounts($me),
             'clients' => Company::orderBy('name')->get(['id', 'name']),
             'staff' => StaffUser::where('is_active', true)->orderBy('name')->get(['id', 'name']),

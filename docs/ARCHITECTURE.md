@@ -103,3 +103,14 @@ Client Portal > Team is view only (round 22): Data At Ease creates and changes c
 - Types offered: Vacation, Sick, Other. Older types (Personal, Bereavement, Unpaid Leave) keep their names on existing requests and count as Other in totals.
 - My Days Off (every staff member): approved days by type and by month for This Month, Year to Date, Last 12 Months or a past year (`?my=`).
 - Date and month fields use the site's own calendar (glass.js, `.calendar-pop`), not the browser picker: one open at a time, closes on a pick, Escape or a click elsewhere, keyboard arrows and Page Up/Down. `data-date-link="other-id"` opens a field at another field's date and marks it (End Date after Start Date).
+
+## Round 24
+
+- **Due Soon, Overdue and targets removed:** no turnaround targets, day-counter colors, Due Soon/Overdue queues, dashboard card or daily digest (`dae:due-digest` deleted). The Days counter still shows business days, without a target.
+- **Personal details:** Other Names Used and Country of Issue are no longer asked; the SSN is always required (unless one is on file). An SSN saved without a country gets `id_country = US`.
+- **Uploads:** applicant uploads are sent by glass.js (`data-upload-form`) with a JSON reply and one automatic retry if the connection drops (Safari reusing a closed connection), plus type and size checks in the browser.
+- **Signed authorization PDF:** one page (`compact` layout: no applicant summary or disclaimer), the authorization text exactly as signed with `{company}` and `{applicant}` filled in, then the signature details. New authorization wording in `App\Support\ConsentWording` (new version via migration; earlier signatures keep their version).
+- **Request Documents:** Email Candidate tab > Request Documents emails a secure link (`/upload/{token}`, token stored as SHA-256, valid 14 days). Files are stored as `requested_document` (Data At Ease only, hidden from clients); the candidate's notes are encrypted on `document_requests.notes`. The requester and the people assigned get a bell notification.
+- **Upload Order:** the Client Portal's Bulk Upload is now one order per Excel file. `BulkOrderController::rows()` builds a template per client (their packages as a drop-down, every search Yes/No; hidden column D holds the keys); `App\Support\SimpleXlsx` writes and reads it (no spreadsheet library).
+- **Sorting and filters:** `App\Support\OrderSort` sorts the portal Orders list and the Work Queues; the Work Queues have More Filters (ordered from/until, search).
+- **Team Chat:** `@Full Name` mentions colleagues in the conversation (bell notification `chat_mention`); replies (`chat_messages.reply_to_id`) form threads (`?thread=`), with "N Replies" links and quotes.

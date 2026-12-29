@@ -110,6 +110,13 @@ return [
             'body' => 'Your request for {type} for {period} ({days}) was {decision}.{note}',
             'action' => 'View my time off',
         ],
+        'chat_mention' => [
+            'label' => 'Mentioned in Team Chat', 'audience' => 'staff', 'scope' => 'Only me', 'defaults' => ['email' => false],
+            'description' => 'A colleague mentioned you with @ in a Team Chat conversation.',
+            'subject' => '{staff} mentioned you in Team Chat',
+            'body' => '{staff} mentioned you in {where}: “{message}”',
+            'action' => 'Open the conversation',
+        ],
         'case_assigned' => [
             'label' => 'Assigned to You', 'audience' => 'staff', 'scope' => 'Only me',
             'description' => 'Someone assigned a case or a search to you.',
