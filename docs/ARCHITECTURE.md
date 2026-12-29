@@ -114,3 +114,7 @@ Client Portal > Team is view only (round 22): Data At Ease creates and changes c
 - **Upload Order:** the Client Portal's Bulk Upload is now one order per Excel file. `BulkOrderController::rows()` builds a template per client (their packages as a drop-down, every search Yes/No; hidden column D holds the keys); `App\Support\SimpleXlsx` writes and reads it (no spreadsheet library).
 - **Sorting and filters:** `App\Support\OrderSort` sorts the portal Orders list and the Work Queues; the Work Queues have More Filters (ordered from/until, search).
 - **Team Chat:** `@Full Name` mentions colleagues in the conversation (bell notification `chat_mention`); replies (`chat_messages.reply_to_id`) form threads (`?thread=`), with "N Replies" links and quotes.
+
+## Report notices (round 25)
+
+Report PDFs end with notices from `App\Support\ReportNotices`, stacked: WARNING (an SSN search is in the report), CAUTION (a criminal search; civil court searches excluded), DISCLAIMER (always). The old "prepared this report at the request of…" paragraph and the Report Summary's "needs review" box are removed. Result badges hang their padding outside the text (`margin-left: -6px`), so badge text lines up with the column and the dates below; every search section uses the same label-column width.

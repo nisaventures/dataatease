@@ -193,7 +193,7 @@ class CandidateEmailTest extends TestCase
         $page = $this->get("/ops/cases/{$order->uuid}/report/edit/page")->assertOk()
             ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
             ->assertSee('data-region="body"', false)
-            ->assertSee('follow the adverse action process if you intend to act on this information');
+            ->assertSee('DISCLAIMER:')->assertDontSee('follow the adverse action process');
         // The framed report may use its own styles but can never run a script.
         $this->assertStringStartsWith("default-src 'none'", (string) $page->headers->get('Content-Security-Policy'));
         $this->assertStringNotContainsString('script-src', (string) $page->headers->get('Content-Security-Policy'));

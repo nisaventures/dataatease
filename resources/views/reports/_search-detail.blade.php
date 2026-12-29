@@ -5,7 +5,7 @@
     $currentLabels = $search->product->resultFields->pluck('label', 'key'); // today's wording; stored labels are the fallback
 @endphp
 <h2>{{ $search->product->name }}</h2>
-<table class="facts {{ $search->product->result_layout === 'questions' ? 'qa' : '' }}">
+<table class="facts qa">
     @if ($inProgress)
         <tr><td class="k">Result</td><td><span class="pill pill-draft">In Progress, Not Final</span></td></tr>
     @else
@@ -17,7 +17,7 @@
 @foreach ($finals as $result)
     <div class="entry">
         @if ($title = $reports->entryTitle($result->entry))<div class="entry-title">{{ $title }}</div>@endif
-        <table class="facts {{ $search->product->result_layout === 'questions' ? 'qa' : '' }}">
+        <table class="facts qa">
             @foreach (($result->labels ?? []) as $key => $label)
                 @continue(! array_key_exists($key, $result->data ?? []) || ($inProgress && in_array($result->data[$key], [null, '', []], true)))
                 @php $value = $result->data[$key]; @endphp

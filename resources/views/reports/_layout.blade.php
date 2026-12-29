@@ -32,12 +32,12 @@
     table { width: 100%; border-collapse: collapse; }
     .facts td { padding: 4px 6px; vertical-align: top; border-bottom: 1px solid #eee; }
     .facts td.k { width: 26%; color: #555; }
-    .facts.qa td.k { width: 46%; }
+    .facts.qa td.k { width: 46%; } /* every search section: values start at the same place */
     .grid { width: 100%; }
     .grid td { width: 50%; vertical-align: top; padding-right: 12px; }
     .summary th { text-align: left; font-size: 8pt; text-transform: uppercase; letter-spacing: .4px; color: #555; border-bottom: 1.5px solid #1d1d24; padding: 6px; }
     .summary td { padding: 7px 6px; border-bottom: 1px solid #e3e3e3; vertical-align: top; }
-    .pill { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 8pt; font-weight: bold; }
+    .pill { display: inline-block; padding: 2px 6px; margin-left: -6px; border-radius: 10px; font-size: 8pt; font-weight: bold; }
     .pill-clear { background: #e5f6ec; color: #1d7a45; }
     .pill-flag { background: #fde8e8; color: #b42318; }
     .pill-neutral { background: #eef0f3; color: #444; }
@@ -57,7 +57,9 @@
     .page-break { page-break-before: always; }
     .notice { text-align: center; }
     .notice img { height: 590pt; width: auto; }
-    .legal { font-size: 7.5pt; color: #555; border-top: 1px solid #ddd; margin-top: 18px; padding-top: 8px; }
+    .legal { font-size: 7.5pt; line-height: 1.5; color: #444; border-top: 1px solid #ddd; margin-top: 18px; padding-top: 8px; page-break-inside: avoid; }
+    .legal p { margin: 0 0 6px; text-align: justify; page-break-inside: avoid; }
+    .legal strong { color: #1d1d24; }
 @if ($editor)
     html { background: #e7e7ec; }
     body { box-sizing: border-box; display: flex; flex-direction: column; width: 8.5in; min-height: 11in; margin: 24px auto; padding: 40px 46px; background: #fff; box-shadow: 0 6px 30px rgba(0, 0, 0, .18); }
@@ -115,9 +117,9 @@
 
 @unless ($compact ?? false)
 <div class="legal">
-    Data At Ease, a consumer reporting agency, prepared this report at the request of {{ $order->company->name }} for employment purposes, with the applicant's written authorization.
-    Information comes from public records and from the sources listed, as available on the dates shown. Users of this report must comply with the Fair Credit Reporting Act,
-    including the pre-adverse and adverse action requirements, and with applicable state and local laws. For questions about this report, contact assistance@dataatease.com.
+    @foreach (\App\Support\ReportNotices::for($searches ?? $order->searches) as [$noticeLabel, $noticeText])
+        <p><strong>{{ $noticeLabel }}:</strong> {{ $noticeText }}</p>
+    @endforeach
 </div>
 @endunless
 @endif
