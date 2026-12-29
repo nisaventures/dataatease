@@ -375,7 +375,7 @@ class ApplicationController extends Controller
             'witness_confirm' => ['accepted'],
         ], [
             'typed_name.required' => 'Ask the applicant to type their full name.',
-            'witness_confirm.accepted' => 'Please confirm the applicant signed personally.',
+            'witness_confirm.accepted' => 'Please tick the box to confirm that you have read the disclosure and authorize the Employment Screening.',
         ]);
 
         $problems = [];

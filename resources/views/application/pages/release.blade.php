@@ -60,7 +60,7 @@
                     </div>
                     @error('drawn_signature')<span class="field-error">{{ $message }}</span>@enderror
                 </div>
-                <label class="check {{ $errors->has('witness_confirm') ? 'has-error' : '' }}"><input type="checkbox" name="witness_confirm" value="1" required> I confirm that {{ $applicantName }} read this authorization and signed it personally, in my presence.</label>
+                <label class="check {{ $errors->has('witness_confirm') ? 'has-error' : '' }}"><input type="checkbox" name="witness_confirm" value="1" required> By signing, I confirm that I have read the disclosure above and authorize the Employment Screening described.</label>
                 @error('witness_confirm')<span class="field-error">{{ $message }}</span>@enderror
                 <p class="xsmall muted mb-0">The signed authorization is saved to the order as a PDF, with the date, time and IP address.</p>
             </div>
