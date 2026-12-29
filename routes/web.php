@@ -209,7 +209,7 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
             Route::post('staff', [Admin\StaffController::class, 'store'])->name('staff.store');
             Route::get('staff/{staff}', [Admin\StaffController::class, 'edit'])->name('staff.edit');
             Route::put('staff/{staff}', [Admin\StaffController::class, 'update'])->name('staff.update');
-            Route::post('staff/{staff}/password-reset', [Admin\StaffController::class, 'sendReset'])->name('staff.password-reset');
+            Route::put('staff/{staff}/password', [Admin\StaffController::class, 'setPassword'])->name('staff.password');
             Route::post('staff/{staff}/two-factor-reset', [Admin\StaffController::class, 'resetTwoFactor'])->name('staff.two-factor-reset');
 
             Route::get('roles', [Admin\RoleController::class, 'index'])->name('roles.index');

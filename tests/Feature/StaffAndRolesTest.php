@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\AuditLog;
 use App\Models\Holiday;
 use App\Models\StaffUser;
-use App\Notifications\AccountInvitation;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -21,18 +21,36 @@ class StaffAndRolesTest extends TestCase
         $this->get('/ops/holidays')->assertForbidden();
     }
 
-    public function test_owner_invites_staff_by_reset_link(): void
+    public function test_owner_adds_staff_with_a_password_and_can_set_a_new_one(): void
     {
         Notification::fake();
         $this->signInStaff();
 
-        $this->get('/ops/staff')->assertOk();
-        $this->post('/ops/staff', ['name' => 'Kim Lee', 'email' => 'kim@dataatease.test', 'role' => 'Operations'])->assertRedirect();
+        $this->get('/ops/staff')->assertOk()->assertSee('Add a Team Member')->assertDontSee('Send Invitation');
+        $this->post('/ops/staff', ['name' => 'Kim Lee', 'email' => 'kim@dataatease.test', 'role' => 'Operations', 'password' => 'short'])->assertSessionHasErrors('password');
+        $this->post('/ops/staff', ['name' => 'Kim Lee', 'email' => 'kim@dataatease.test', 'role' => 'Operations', 'password' => 'Kim-Strong-Pass-2027!'])
+            ->assertRedirect()->assertSessionHas('new_password', fn ($p) => $p['password'] === 'Kim-Strong-Pass-2027!');
 
         $kim = StaffUser::where('email', 'kim@dataatease.test')->firstOrFail();
         $this->assertTrue($kim->hasRole('Operations'));
-        Notification::assertSentTo($kim, AccountInvitation::class);
-        $this->get("/ops/staff/{$kim->id}")->assertOk();
+        $this->assertTrue(Hash::check('Kim-Strong-Pass-2027!', $kim->password));
+        Notification::assertNothingSent();
+        $this->assertDatabaseHas('audit_logs', ['event' => 'user_created_with_password', 'auditable_id' => $kim->id]);
+        $this->assertStringNotContainsString('Kim-Strong-Pass-2027!', (string) json_encode(AuditLog::all()->toArray()));
+
+        // Left empty: a strong password is made and shown once.
+        $this->post('/ops/staff', ['name' => 'Pat Doe', 'email' => 'pat@dataatease.test', 'role' => 'Billing'])
+            ->assertSessionHas('new_password', fn ($p) => strlen($p['password']) >= 16);
+
+        // Set a new password on the staff page (reason required); no reset link any more.
+        $this->get("/ops/staff/{$kim->id}")->assertOk()->assertSee('Set Password')->assertDontSee('Send Password Reset Link');
+        $this->put("/ops/staff/{$kim->id}/password", ['new_password' => 'Another-Pass-2027!'])->assertSessionHasErrors('password_reason');
+        $this->put("/ops/staff/{$kim->id}/password", ['new_password' => 'Another-Pass-2027!', 'password_reason' => 'Forgot it'])
+            ->assertRedirect("/ops/staff/{$kim->id}")->assertSessionHas('new_password');
+        $this->assertTrue(Hash::check('Another-Pass-2027!', $kim->fresh()->password));
+        $this->assertDatabaseHas('audit_logs', ['event' => 'password_set_by_staff', 'auditable_id' => $kim->id, 'reason' => 'Forgot it']);
+        $this->post("/ops/staff/{$kim->id}/password-reset")->assertNotFound(); // the reset-link button is gone
+        Notification::assertNothingSent();
     }
 
     public function test_last_owner_cannot_be_demoted_or_deactivated(): void

@@ -3,14 +3,16 @@
 namespace App\Http\Controllers\Ops\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Ops\Clients\ClientUserController;
 use App\Models\AuditLog;
 use App\Models\StaffUser;
-use App\Services\AccountInvitations;
 use App\Support\Audit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\View\View;
 use Spatie\Permission\Models\Role;
 
@@ -25,6 +27,11 @@ class StaffController extends Controller
         ]);
     }
 
+    /**
+     * Add a staff member with a password the Owner types (or one generated when left empty),
+     * shown once to pass on (round 25). No email is sent. Their authenticator app is set up
+     * at the first sign-in when their role requires two-step login.
+     */
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
@@ -32,22 +39,44 @@ class StaffController extends Controller
             'email' => ['required', 'email', 'max:255', Rule::unique('staff_users', 'email')],
             'phone' => ['nullable', 'string', 'max:40'],
             'role' => ['required', Rule::in($this->roles())],
+            'password' => ['nullable', 'string', PasswordRule::defaults()],
         ]);
+        $password = ($data['password'] ?? '') !== '' ? $data['password'] : ClientUserController::generatePassword();
 
         $staff = StaffUser::create([
             'name' => $data['name'],
             'email' => mb_strtolower($data['email']),
             'phone' => $data['phone'] ?? null,
-            'password' => Str::password(40),
+            'password' => $password,
             'is_active' => true,
         ]);
+        $staff->forceFill(['password_changed_at' => now()])->save();
         $staff->assignRole($data['role']);
+        // The password is shown once to the Owner; it never reaches the audit history or an email.
+        Audit::event('user_created_with_password', $staff, ['role' => $data['role']]);
 
-        Audit::event('user_invited', $staff, ['role' => $data['role']]);
-        $result = app(AccountInvitations::class)->invite($staff, $request->user('staff'));
+        return to_route('ops.staff.edit', $staff)
+            ->with('status', "{$staff->name} was added. No email was sent.")
+            ->with('new_password', ['user' => $staff->name, 'email' => $staff->email, 'password' => $password]);
+    }
 
-        return to_route('ops.staff.index')
-            ->with($result['sent'] ? 'status' : 'warning', $result['sent'] ? $result['message'] : "{$staff->name} was added. ".$result['message']);
+    /** Set a new password for a staff member (typed, or generated when left empty) and show it once. A reason is required. */
+    public function setPassword(Request $request, StaffUser $staff): RedirectResponse
+    {
+        $data = $request->validate([
+            'new_password' => ['nullable', 'string', PasswordRule::defaults()],
+            'password_reason' => ['required', 'string', 'min:5', 'max:500'],
+        ], ['password_reason.required' => 'Give a reason (at least 5 characters).', 'password_reason.min' => 'Give a reason (at least 5 characters).']);
+        $password = ($data['new_password'] ?? '') !== '' ? $data['new_password'] : ClientUserController::generatePassword();
+
+        Audit::withReason($data['password_reason'], function () use ($staff, $password) {
+            $staff->forceFill(['password' => Hash::make($password), 'password_changed_at' => now(), 'remember_token' => Str::random(60)])->save();
+            Audit::event('password_set_by_staff', $staff);
+        });
+
+        return to_route('ops.staff.edit', $staff)
+            ->with('status', "New password set for {$staff->name}.")
+            ->with('new_password', ['user' => $staff->name, 'email' => $staff->email, 'password' => $password]);
     }
 
     public function edit(StaffUser $staff): View
@@ -115,13 +144,6 @@ class StaffController extends Controller
         });
 
         return to_route('ops.staff.edit', $staff)->with('status', "{$staff->name} saved.");
-    }
-
-    public function sendReset(Request $request, StaffUser $staff): RedirectResponse
-    {
-        $result = app(AccountInvitations::class)->resend($staff, $request->user('staff'));
-
-        return back()->with($result['sent'] ? 'status' : 'warning', $result['message']);
     }
 
     public function resetTwoFactor(Request $request, StaffUser $staff): RedirectResponse

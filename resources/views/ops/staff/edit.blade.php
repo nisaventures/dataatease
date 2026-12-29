@@ -7,6 +7,8 @@
         </div>
     </div>
 
+    @include('ops.partials.new-password')
+
     <div class="grid grid-3">
         <form method="POST" action="{{ route('ops.staff.update', $member) }}" class="card span-2">
             @csrf @method('PUT')
@@ -64,9 +66,12 @@
                     <div>Authenticator app: <strong>{{ $member->two_factor_confirmed_at ? 'Set up '.$member->two_factor_confirmed_at->appDate() : 'Not set up yet' }}</strong></div>
                     <div>Last sign-in: <strong>{{ $member->last_login_at?->appDateTime() ?? 'Never' }}</strong></div>
                 </div>
-                <form method="POST" action="{{ route('ops.staff.password-reset', $member) }}">
-                    @csrf
-                    <button type="submit" class="btn btn-sm w-full"><x-icon name="mail" /> Send Password Reset Link</button>
+<form method="POST" action="{{ route('ops.staff.password', $member) }}" class="stack" id="set-password">
+                    @csrf @method('PUT')
+                    <strong class="small">Set a New Password</strong>
+                    <x-field name="new_password" id="staff-new-password" label="New Password" type="password" autocomplete="new-password" hint="Leave it empty to have a strong password made for you. It is shown once." />
+                    <x-field name="password_reason" id="staff-password-reason" label="Reason" type="textarea" rows="2" required />
+                    <button type="submit" class="btn btn-sm w-full"><x-icon name="key" /> Set Password</button>
                 </form>
                 @if ($member->two_factor_confirmed_at && ! $member->is(auth('staff')->user()))
                     <form method="POST" action="{{ route('ops.staff.two-factor-reset', $member) }}">

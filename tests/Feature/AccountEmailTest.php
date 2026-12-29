@@ -4,9 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\ClientUser;
 use App\Models\Company;
-use App\Models\StaffUser;
 use App\Notifications\AccountInvitation;
-use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
@@ -39,7 +37,7 @@ class AccountEmailTest extends TestCase
         config(['mail.default' => 'log']);
         $this->signInStaff();
 
-        $this->post('/ops/staff', ['name' => 'Kim', 'email' => 'kim@dataatease.test', 'role' => 'Operations'])
+        $this->post('/ops/clients/'.Company::factory()->create()->id.'/users', ['name' => 'Kim', 'email' => 'kim@dataatease.test', 'role' => 'Client Manager', 'password_setup' => 'invite'])
             ->assertSessionHas('warning', fn ($m) => str_contains($m, 'was NOT emailed') && str_contains($m, 'MAIL_MAILER=log'));
 
         $this->get('/ops')->assertSee('Email sending is switched off');
@@ -51,11 +49,11 @@ class AccountEmailTest extends TestCase
         $this->signInStaff();
         Notification::shouldReceive('send')->andThrow(new RuntimeException('Connection could not be established with host "mail.example.com"'));
 
-        $this->post('/ops/staff', ['name' => 'Kim', 'email' => 'kim@dataatease.test', 'role' => 'Operations'])
+        $this->post('/ops/clients/'.Company::factory()->create()->id.'/users', ['name' => 'Kim', 'email' => 'kim@dataatease.test', 'role' => 'Client Manager', 'password_setup' => 'invite'])
             ->assertRedirect()
             ->assertSessionHas('warning', fn ($m) => str_contains($m, 'could not be sent') && str_contains($m, 'mail.example.com'));
 
-        $this->assertDatabaseHas('staff_users', ['email' => 'kim@dataatease.test']);
+        $this->assertDatabaseHas('client_users', ['email' => 'kim@dataatease.test']);
         $this->assertDatabaseHas('audit_logs', ['event' => 'email_failed']);
     }
 
@@ -86,25 +84,6 @@ class AccountEmailTest extends TestCase
         ])->assertRedirect('/portal/login');
 
         $this->assertNotNull($user->fresh()->password_changed_at);
-    }
-
-    public function test_resend_sends_a_reset_link_once_the_user_has_a_password(): void
-    {
-        Notification::fake();
-        config(['mail.default' => 'array']);
-        $this->signInStaff();
-        $staff = StaffUser::factory()->create(['password_changed_at' => now()]);
-        $new = StaffUser::factory()->create();
-
-        $this->post("/ops/staff/{$staff->id}/password-reset")->assertSessionHas('status');
-        Notification::assertSentTo($staff, ResetPassword::class, function ($n) use ($staff) {
-            $mail = $n->toMail($staff);
-
-            return $mail->subject === 'Reset your Data At Ease password' && in_array('This link is valid for 30 minutes.', $mail->outroLines, true);
-        });
-
-        $this->post("/ops/staff/{$new->id}/password-reset")->assertSessionHas('status');
-        Notification::assertSentTo($new, AccountInvitation::class);
     }
 
     public function test_email_page_and_test_email(): void
