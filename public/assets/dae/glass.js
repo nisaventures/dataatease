@@ -1189,20 +1189,42 @@ document.addEventListener('change', function (e) {
  *    offers cases to link ("@DAE-A-3").
  */
 (function () {
+  // New-message indicator (round 25): red count on Team Chat (a dot when the sidebar is collapsed),
+  // a dot on the phone menu button, "(2)" in the tab title, and live counts in the conversation list.
   var badge = document.querySelector('[data-chat-badge]');
+  var dot = document.querySelector('[data-chat-dot]');
+  var baseTitle = document.title.replace(/^\(\d+\+?\) /, '');
+  var shown = badge && !badge.hidden ? parseInt(badge.textContent, 10) || 0 : 0;
+  function showUnread(n, byConversation) {
+    if (!badge) { return; }
+    badge.textContent = n > 99 ? '99+' : (n ? String(n) : '');
+    badge.hidden = !n;
+    badge.setAttribute('aria-label', n + (n === 1 ? ' unread message' : ' unread messages'));
+    if (n > shown) { badge.classList.remove('is-new'); void badge.offsetWidth; badge.classList.add('is-new'); }
+    shown = n;
+    if (dot) { dot.hidden = !n; }
+    document.title = (n ? '(' + (n > 99 ? '99+' : n) + ') ' : '') + baseTitle;
+    if (!byConversation) { return; }
+    document.querySelectorAll('[data-chat-item]').forEach(function (item) {
+      var c = byConversation[item.getAttribute('data-chat-item')] || 0;
+      var count = item.querySelector('[data-chat-item-count]');
+      if (item.getAttribute('aria-current') === 'page') { c = 0; } // the open conversation is being read
+      item.classList.toggle('is-unread', c > 0);
+      count.textContent = c ? String(c) : '';
+      count.hidden = !c;
+    });
+  }
+  if (badge) { showUnread(shown, null); }
   if (badge && window.fetch) {
     var refreshBadge = function () {
       if (document.hidden) { return; }
       fetch(badge.getAttribute('data-url'), { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
         .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (d) {
-          if (!d) { return; }
-          badge.textContent = d.unread ? String(d.unread) : '';
-          badge.hidden = !d.unread;
-          badge.setAttribute('aria-label', d.unread + ' unread');
-        }).catch(function () {});
+        .then(function (d) { if (d) { showUnread(d.unread, d.conversations); } })
+        .catch(function () {});
     };
-    setInterval(refreshBadge, 30000);
+    setInterval(refreshBadge, 10000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) { refreshBadge(); } });
   }
 
   var list = document.querySelector('[data-chat-messages]');
@@ -1265,17 +1287,26 @@ document.addEventListener('change', function (e) {
   }
   setInterval(poll, 5000);
 
-  var sending = false;
+  // Messages are sent one after another: one typed while another is still sending is sent next,
+  // and only the text that was sent is cleared from the box.
+  var sending = false, queued = false;
   form.addEventListener('submit', function (e) {
     e.preventDefault();
-    if (sending || !input.value.trim()) { return; }
+    if (!input.value.trim()) { return; }
+    if (sending) { queued = true; return; }
     sending = true;
     var data = new FormData(form);
+    var sent = input.value;
+    input.value = '';
     fetch(form.action, { method: 'POST', body: data, credentials: 'same-origin', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': token } })
       .then(function (r) { if (!r.ok) { throw new Error('send'); } return r.json(); })
-      .then(function (d) { input.value = ''; append(d.html, d.last_id, true); cancelReply(); })
-      .catch(function () { form.submit(); }) // fall back to a normal post
-      .then(function () { sending = false; input.focus(); });
+      .then(function (d) { append(d.html, d.last_id, true); cancelReply(); })
+      .catch(function () { input.value = sent + (input.value ? '\n' + input.value : ''); form.submit(); }) // fall back to a normal post
+      .then(function () {
+        sending = false;
+        input.focus();
+        if (queued) { queued = false; if (input.value.trim()) { form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit', { cancelable: true })); } }
+      });
   });
 
   // Replies (round 24): "Reply" on a message answers it in its thread; the bar above the box says to whom.

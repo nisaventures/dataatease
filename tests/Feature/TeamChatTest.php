@@ -54,10 +54,11 @@ class TeamChatTest extends TestCase
         $this->get('/ops/chat?q=county')->assertOk()->assertDontSee('Can you call the county clerk today?');
 
         // Megha sees it as unread until she opens it.
-        $this->as($megha)->getJson('/ops/chat/unread')->assertJson(['unread' => 1]);
+        $this->as($megha)->getJson('/ops/chat/unread')->assertJson(['unread' => 1, 'conversations' => [$direct->uuid => 1]]);
+        $this->get('/ops')->assertSee('nav-count nav-count-alert', false)->assertSee('aria-label="1 unread message"', false)->assertSee('data-chat-dot', false);
         $this->get('/ops')->assertSee('data-chat-badge', false);
         $this->get("/ops/chat/{$direct->uuid}")->assertOk()->assertSee($owner->name);
-        $this->getJson('/ops/chat/unread')->assertJson(['unread' => 0]);
+        $this->getJson('/ops/chat/unread')->assertJson(['unread' => 0, 'conversations' => []]);
 
         // A group with a name; members can be added; leaving hides it.
         $this->post('/ops/chat', ['type' => 'group', 'name' => 'Verifications Team', 'members' => [$owner->id]])->assertRedirect();

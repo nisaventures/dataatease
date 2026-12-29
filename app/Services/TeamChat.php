@@ -125,6 +125,22 @@ class TeamChat
             ->update(['last_read_message_id' => $upTo]);
     }
 
+    /**
+     * Unread messages from others per conversation (uuid => count), for the live sidebar badge
+     * and conversation list.
+     *
+     * @return array<string, int>
+     */
+    public function unreadByConversation(StaffUser $me): array
+    {
+        return DB::table('chat_messages as m')
+            ->join('chat_participants as p', fn ($j) => $j->on('p.chat_conversation_id', '=', 'm.chat_conversation_id')->where('p.staff_user_id', $me->id)->whereNull('p.left_at'))
+            ->join('chat_conversations as c', 'c.id', '=', 'm.chat_conversation_id')
+            ->whereNull('m.deleted_at')->where('m.staff_user_id', '!=', $me->id)
+            ->whereRaw('m.id > COALESCE(p.last_read_message_id, 0)')
+            ->groupBy('c.uuid')->selectRaw('c.uuid, COUNT(*) as n')->pluck('n', 'uuid')->map(fn ($n) => (int) $n)->all();
+    }
+
     /** Messages from others not yet read, over all of this person's conversations. */
     public function unreadTotal(StaffUser $me): int
     {

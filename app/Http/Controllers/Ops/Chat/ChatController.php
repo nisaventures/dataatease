@@ -170,7 +170,9 @@ class ChatController extends Controller
 
     public function unread(Request $request): JsonResponse
     {
-        return response()->json(['unread' => $this->chat->unreadTotal($request->user('staff'))]);
+        $by = $this->chat->unreadByConversation($request->user('staff'));
+
+        return response()->json(['unread' => array_sum($by), 'conversations' => (object) $by]);
     }
 
     private function conversation(Request $request, string $uuid): ChatConversation

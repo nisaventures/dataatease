@@ -32,7 +32,7 @@
                 <nav class="chat-items">
                     @forelse ($conversations as $conversation)
                         @php $last = $lastMessages[$conversation->id] ?? null; $unread = $conversation->unreadFor($me); @endphp
-                        <a href="{{ route('ops.chat.show', $conversation) }}" class="chat-item {{ $unread ? 'is-unread' : '' }}" @if ($open?->is($conversation)) aria-current="page" @endif>
+                        <a href="{{ route('ops.chat.show', $conversation) }}" data-chat-item="{{ $conversation->uuid }}" class="chat-item {{ $unread ? 'is-unread' : '' }}" @if ($open?->is($conversation)) aria-current="page" @endif>
                             @if ($conversation->isGroup())
                                 <span class="avatar avatar-group" aria-hidden="true"><x-icon name="users" /></span>
                             @else
@@ -44,7 +44,7 @@
                                     @if ($last){{ $last->staff_user_id === $me->id ? 'You: ' : ($conversation->isGroup() ? strtok((string) $last->author?->name, ' ').': ' : '') }}{{ $last->trashed() ? 'Message deleted.' : \Illuminate\Support\Str::limit($last->body, 70) }}@else<span class="muted">No messages yet</span>@endif
                                 </span>
                             </span>
-                            @if ($unread)<span class="nav-count" aria-label="{{ $unread }} unread">{{ $unread }}</span>@endif
+                            <span class="nav-count nav-count-alert" data-chat-item-count @if (! $unread) hidden @endif aria-label="{{ $unread }} unread">{{ $unread ?: '' }}</span>
                         </a>
                     @empty
                         <div class="empty"><x-icon name="chat" /><h3>No Conversations Yet</h3><p>Choose New Chat to message a colleague or start a group.</p></div>

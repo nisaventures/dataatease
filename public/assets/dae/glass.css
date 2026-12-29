@@ -1309,3 +1309,14 @@ a.hbar-name:hover { color: var(--accent); }
 .chat-thread-bar { display: flex; align-items: center; gap: 8px; padding: 8px 18px; border-bottom: 1px solid var(--line); background: var(--accent-soft); font-size: 13px; color: var(--ink); }
 .chat-thread-bar span { flex: 1; }
 .chat-thread-bar .icon { width: 15px; height: 15px; color: var(--accent); }
+
+/* New-message indicator (round 25) */
+.nav-count-alert { background: #D92D20; box-shadow: 0 0 0 2px var(--surface); }
+.nav-count-alert.is-new { animation: dae-pulse 1.2s ease-out 2; }
+@keyframes dae-pulse { 0% { box-shadow: 0 0 0 0 rgba(217, 45, 32, .55); } 100% { box-shadow: 0 0 0 9px rgba(217, 45, 32, 0); } }
+@media (prefers-reduced-motion: reduce) { .nav-count-alert.is-new { animation: none; } }
+.nav-link { position: relative; }
+@media (min-width: 901px) { .app[data-sidebar="collapsed"] .nav-count-alert { position: absolute; top: 6px; right: 10px; min-width: 10px; width: 10px; height: 10px; padding: 0; font-size: 0; } }
+.menu-toggle { position: relative; }
+.menu-dot { position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 50%; background: #D92D20; box-shadow: 0 0 0 2px var(--surface); }
+.menu-dot[hidden] { display: none; }

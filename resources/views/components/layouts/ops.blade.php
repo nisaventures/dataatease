@@ -66,7 +66,7 @@
                             <x-icon :name="$icon" /><span class="nav-label">{{ $label }}</span>
                             @if ($route === 'ops.chat.index')
                                 @php $chatUnread = app(\App\Services\TeamChat::class)->unreadTotal($staff); @endphp
-                                <span class="nav-count" data-chat-badge data-url="{{ route('ops.chat.unread') }}" @if (! $chatUnread) hidden @endif aria-label="{{ $chatUnread }} unread">{{ $chatUnread ?: '' }}</span>
+                                <span class="nav-count nav-count-alert" data-chat-badge data-url="{{ route('ops.chat.unread') }}" @if (! $chatUnread) hidden @endif aria-label="{{ $chatUnread }} unread {{ str('message')->plural($chatUnread) }}">{{ $chatUnread > 99 ? '99+' : ($chatUnread ?: '') }}</span>
                             @endif
                         </a>
                     @else
@@ -88,7 +88,7 @@
 
     <div class="main">
         <header class="topbar glass">
-            <button type="button" class="btn btn-ghost btn-icon only-mobile" data-mobile-nav-toggle aria-label="Open navigation"><x-icon name="menu" /></button>
+            <button type="button" class="btn btn-ghost btn-icon only-mobile menu-toggle" data-mobile-nav-toggle aria-label="Open navigation"><x-icon name="menu" /><span class="menu-dot" data-chat-dot @if (! (isset($chatUnread) ? $chatUnread : 0)) hidden @endif aria-hidden="true"></span></button>
             <div class="topbar-title">{{ $heading ?? $title }}</div>
             <div class="topbar-spacer"></div>
             @if ($staff->can('cases.view'))
