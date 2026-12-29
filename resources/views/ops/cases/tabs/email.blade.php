@@ -1,7 +1,7 @@
 {{-- Email Candidate: choose a template, change the text as needed, send. --}}
 @php
     $applicant = $order->applicant;
-    $sentTimes = \App\Support\Text::occurrences($emailsSent, fn ($l) => 'sent');
+    $sentTimes = \App\Support\Text::occurrences($emailsSent, fn ($l) => $l->event);
     $uses = \App\Models\VerificationTemplate::uses();
 @endphp
 <div class="compose-grid">
@@ -70,7 +70,7 @@
             <div class="card-body">
                 <ul class="attribution">
                     @forelse ($emailsSent as $log)
-                        <li><span><strong>Email sent{{ \App\Support\Text::times($sentTimes[$log->id]) }}</strong><span class="xsmall muted"> · {{ $log->new_values['subject'] ?? $log->new_values['template'] ?? 'Email' }} · To {{ $log->new_values['to'] ?? '' }}</span></span><span class="xsmall muted nowrap">{{ $log->actor_name ?? 'System' }} · {{ $log->created_at->appDateTime() }}</span></li>
+                        <li><span>@if ($log->event === 'document_request_sent')<strong>Upload link sent{{ \App\Support\Text::times($sentTimes[$log->id]) }}</strong><span class="xsmall muted"> · Request Documents · To {{ $log->new_values['to'] ?? '' }}@if (! empty($log->new_values['valid_until'])) · Valid until {{ \Illuminate\Support\Carbon::parse($log->new_values['valid_until'])->appDate() }}@endif</span>@else<strong>Email sent{{ \App\Support\Text::times($sentTimes[$log->id]) }}</strong><span class="xsmall muted"> · {{ $log->new_values['subject'] ?? $log->new_values['template'] ?? 'Email' }} · To {{ $log->new_values['to'] ?? '' }}</span>@endif</span><span class="xsmall muted nowrap">{{ $log->actor_name ?? 'System' }} · {{ $log->created_at->appDateTime() }}</span></li>
                     @empty
                         <li class="muted">No emails sent yet.</li>
                     @endforelse

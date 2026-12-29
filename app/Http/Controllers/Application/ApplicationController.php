@@ -68,9 +68,12 @@ class ApplicationController extends Controller
 
         if ($current->type === 'section') {
             if ($current->section === 'identity') {
-                $data['values'] = $order->applicant->only(array_keys($current->schema()->fields()));
+                // Round 25: the details typed when the order was placed are not shown. The person
+                // filling the form enters their own; once they have saved this page, their answers show.
+                $ownAnswers = $form->isComplete($current);
+                $data['values'] = $ownAnswers ? $order->applicant->only(array_keys($current->schema()->fields())) : [];
                 $data['values']['national_id'] = null; // never echoed back
-                $data['storedId'] = $order->applicant->maskedNationalId();
+                $data['storedId'] = $ownAnswers ? $order->applicant->maskedNationalId() : null;
             } elseif ($current->isRepeatable()) {
                 $data['entries'] = $form->entries($current->section);
                 $editing = $request->query('entry');
@@ -220,7 +223,8 @@ class ApplicationController extends Controller
 
         if ($page->section === 'identity') {
             $applicant = $order->applicant;
-            $clean = $schema->validate($request->all(), ['national_id' => $applicant->national_id]);
+            // "Leave it empty to keep it" only once this page has been saved by the person filling the form.
+            $clean = $schema->validate($request->all(), ['national_id' => $form->isComplete($page) ? $applicant->national_id : null]);
             $applicant->fill($clean)->save();
 
             return;

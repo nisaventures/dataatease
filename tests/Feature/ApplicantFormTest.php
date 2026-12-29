@@ -99,8 +99,11 @@ class ApplicantFormTest extends TestCase
 
         $this->post('/apply/form/welcome')->assertRedirect('/apply/form/personal_details');
         $this->get('/apply/form/personal_details')->assertOk()->assertSee('id="f-first_name"', false)->assertDontSee('<x-field', false);
+        // The order's details are not filled in: the applicant types their own (round 25).
+        $this->get('/apply/form/personal_details')->assertOk()->assertDontSee('value="Jamie"', false)->assertDontSee('value="jamie@example.com"', false);
         $this->post('/apply/form/personal_details', $this->identity(['national_id' => '12-34']))->assertSessionHasErrors('national_id');
         $this->post('/apply/form/personal_details', $this->identity())->assertRedirect('/apply/form/current_address');
+        $this->get('/apply/form/personal_details')->assertSee('value="Jamie"', false)->assertSee('On file:');
         $this->post('/apply/form/current_address', $this->address('Georgia'))->assertRedirect('/apply/form/fcra_disclosure');
         $this->assertSame('GA', $order->entries()->where('section_key', 'address')->first()->data['state'], 'State names are stored as codes.');
 

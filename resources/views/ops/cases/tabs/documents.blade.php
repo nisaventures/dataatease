@@ -44,25 +44,38 @@
             @endif
         </div>
     </section>
-    <section class="card span-2">
-        <div class="card-header"><h3>Files</h3></div>
+    <section class="card span-2" id="files">
+        <div class="card-header row-between"><h3>Files</h3><span class="small muted">“Shared by Data At Ease” and the client's uploads are visible in the Client Portal</span></div>
         <div class="table-scroll">
             <table class="table">
-                <thead><tr><th>File</th><th>Type</th><th>Uploaded</th><th>By</th></tr></thead>
+                <thead><tr><th>File</th><th>Type</th><th>Client Can See</th><th>Uploaded</th><th>By</th></tr></thead>
                 <tbody>
                 @forelse ($order->documents->where('category', '!=', 'report_source') as $doc)
                     <tr>
                         <td class="cell-primary"><a href="{{ route('ops.cases.document', [$order, $doc->uuid]) }}">{{ $doc->original_name }}</a><span class="cell-sub">{{ $doc->readableSize() }}</span></td>
                         <td>{{ $doc->categoryLabel() }}</td>
+                        <td>{{ in_array($doc->category, \App\Models\Document::HIDDEN_FROM_CLIENTS, true) ? 'No' : 'Yes' }}</td>
                         <td class="nowrap">{{ $doc->created_at->appDateTime() }}</td>
-                        <td>{{ $doc->uploaded_by_type === 'applicant' ? 'Applicant' : ($doc->uploadedBy?->name ?? '—') }}</td>
+                        <td>{{ $doc->uploaded_by_type === 'applicant' ? 'Applicant' : ($doc->uploadedBy?->name ?? '—') }}@if ($doc->uploaded_by_type === 'client_user')<span class="cell-sub">Client</span>@endif</td>
                     </tr>
                 @empty
-                    <tr><td colspan="4"><div class="empty"><x-icon name="file" /><p>No files.</p></div></td></tr>
+                    <tr><td colspan="5"><div class="empty"><x-icon name="file" /><p>No files.</p></div></td></tr>
                 @endforelse
                 </tbody>
             </table>
         </div>
+        @can('cases.manage')
+            <form method="POST" action="{{ route('ops.cases.documents.upload', $order) }}" enctype="multipart/form-data" class="card-footer upload-row">
+                @csrf
+                <x-field name="files[]" id="case-files" label="Upload Files" type="file" required multiple accept=".jpg,.jpeg,.png,.pdf,.heic,.webp,image/*,application/pdf" hint="Photos or PDFs, up to 10 MB each, 10 at a time." />
+                <fieldset class="upload-share">
+                    <legend class="label">Who Can See Them?</legend>
+                    <label class="check"><input type="radio" name="share" value="client" @checked(old('share', 'client') === 'client')> The client (shown under Documents in the Client Portal)</label>
+                    <label class="check"><input type="radio" name="share" value="internal" @checked(old('share') === 'internal')> Data At Ease only</label>
+                </fieldset>
+                <div><button type="submit" class="btn btn-primary"><x-icon name="upload" /> Upload</button></div>
+            </form>
+        @endcan
     </section>
     @php $docRequests = $order->documentRequests()->with('requester')->get(); @endphp
     @if ($docRequests->isNotEmpty())

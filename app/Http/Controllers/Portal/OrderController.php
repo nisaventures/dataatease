@@ -265,6 +265,8 @@ class OrderController extends Controller
                 'report_downloaded' => $actorType === 'client' ? $add($log->created_at, ['full' => 'Full report downloaded', 'progress' => 'Progress report downloaded'][$v['type'] ?? ''] ?? 'Search report downloaded', $v['search'] ?? null, $by) : null,
                 'authorization_downloaded' => $actorType === 'client' ? $add($log->created_at, 'Signed authorization downloaded', null, $by) : null,
                 'document_downloaded' => $actorType === 'client' ? $add($log->created_at, 'Document downloaded', null, $by) : null,
+                'document_shared' => $add($log->created_at, 'Document shared by Data At Ease', null, null),
+                'client_document_uploaded' => $add($log->created_at, 'Document uploaded', null, $by),
                 'updated' => $log->auditable_type === 'order' && ($changed = array_intersect(array_keys($v), ['client_reference', 'instructions']))
                     ? $add($log->created_at, 'Order details updated', ucfirst(implode(', ', array_map(fn ($f) => $f === 'client_reference' ? 'your reference' : 'notes for Data At Ease', $changed))), $by) : null,
                 default => null,
@@ -298,6 +300,26 @@ class OrderController extends Controller
     }
 
     /** Files uploaded with the application, streamed only to users of the same company. */
+    /** The client uploads files to the order for Data At Ease (round 25). */
+    public function uploadDocuments(Request $request, string $order): RedirectResponse
+    {
+        $order = $this->findOrder($request, $order);
+        $request->validate([
+            'files' => ['required', 'array', 'min:1', 'max:10'],
+            'files.*' => ['file', 'max:'.config('screening.upload_max_kb'), 'mimes:'.implode(',', config('screening.upload_mimes'))],
+        ], ['files.required' => 'Choose at least one file.', 'files.*.mimes' => 'Upload photos (JPG, PNG, HEIC, WEBP) or PDFs.', 'files.*.max' => 'Each file can be up to 10 MB.']);
+
+        foreach ($request->file('files') as $file) {
+            $doc = Document::store($order, $file, 'client_upload', $request->user('client'));
+            Audit::event('client_document_uploaded', $order, ['document' => $doc->uuid]);
+        }
+        $n = count($request->file('files'));
+        app(Notifier::class)->clientDocumentsUploaded($order, $request->user('client'), $n);
+
+        return redirect()->route('portal.orders.show', $order)->withFragment('documents')
+            ->with('status', $n === 1 ? 'Your file was sent to Data At Ease.' : "Your {$n} files were sent to Data At Ease.");
+    }
+
     public function document(Request $request, string $order, string $document): StreamedResponse
     {
         $order = $this->findOrder($request, $order);

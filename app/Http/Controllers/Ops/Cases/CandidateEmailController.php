@@ -42,7 +42,7 @@ class CandidateEmailController extends Controller
         return [
             'emailTemplates' => $templates, 'emailTemplate' => $template, 'emailDraft' => $draft,
             'emailReplyTo' => VerificationEmail::replyTo($staff),
-            'emailsSent' => AuditLog::where('order_id', $order->id)->where('event', 'candidate_email_sent')->latest('id')->get(),
+            'emailsSent' => AuditLog::where('order_id', $order->id)->whereIn('event', ['candidate_email_sent', 'document_request_sent'])->latest('id')->get(),
             'requestDraft' => DocumentRequestController::draft($order),
         ];
     }

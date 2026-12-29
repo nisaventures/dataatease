@@ -143,6 +143,24 @@ class Notifier
         }
     }
 
+    /** The client uploaded files to an order: tell the people assigned to it (or those who see every case). */
+    public function clientDocumentsUploaded(Order $order, $by, int $count): void
+    {
+        if ($this->muted) {
+            return;
+        }
+        $order->loadMissing(['company', 'applicant']);
+        $ids = collect([$order->assigned_to])->merge($order->searches()->pluck('assigned_to'))->filter()->unique();
+        $staff = $ids->isNotEmpty() ? StaffUser::whereIn('id', $ids)->where('is_active', true)->get()
+            : StaffUser::where('is_active', true)->get()->filter(fn ($s) => $s->can('cases.manage'));
+        $subject = 'Client documents: '.$order->applicant->fullName().' ('.$order->company->name.')';
+        $body = $by->name.' at '.$order->company->name.' uploaded '.$count.' '.Str::plural('file', $count).'. Order ID '.$order->reference.'.';
+        $notification = new PlatformNotification('case_updated', $subject, $body, 'Open the case', route('ops.cases.show', [$order, 'tab' => 'documents']));
+        foreach ($staff as $member) {
+            $this->deliver(fn () => $member->notify($notification), $order, 'case_updated');
+        }
+    }
+
     /** The candidate sent files through a secure upload link: tell whoever asked, and the people assigned to the case. */
     public function documentsReceived(DocumentRequest $request, int $count): void
     {

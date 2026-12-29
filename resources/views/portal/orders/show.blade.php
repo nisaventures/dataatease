@@ -209,15 +209,22 @@
                 </div>
             </section>
             @endif
-            <section class="card">
+            <section class="card" id="documents">
                 <div class="card-header"><h3>Documents</h3></div>
                 <div class="card-body small">
                     @forelse ($order->documents->whereNotIn('category', \App\Models\Document::HIDDEN_FROM_CLIENTS) as $doc)
-                        <p class="mt-0"><a href="{{ route('portal.orders.document', [$order, $doc->uuid]) }}"><x-icon name="download" class="icon" /> {{ $doc->original_name }}</a><br><span class="muted">{{ $doc->categoryLabel() }} · {{ $doc->readableSize() }}</span></p>
+                        <p class="mt-0"><a href="{{ route('portal.orders.document', [$order, $doc->uuid]) }}"><x-icon name="download" class="icon" /> {{ $doc->original_name }}</a><br><span class="muted">{{ $doc->categoryLabel() }} · {{ $doc->readableSize() }} · {{ $doc->created_at->appDate() }}</span></p>
                     @empty
                         <p class="muted mb-0">None.</p>
                     @endforelse
                 </div>
+                @can('orders.create')
+                    <form method="POST" action="{{ route('portal.orders.documents.upload', $order) }}" enctype="multipart/form-data" class="card-footer stack">
+                        @csrf
+                        <x-field name="files[]" id="order-files" label="Send Files to Data At Ease" type="file" required multiple accept=".jpg,.jpeg,.png,.pdf,.heic,.webp,image/*,application/pdf" hint="Photos or PDFs, up to 10 MB each, 10 at a time." />
+                        <div><button type="submit" class="btn btn-sm"><x-icon name="upload" /> Upload</button></div>
+                    </form>
+                @endcan
             </section>
             <section class="card" id="history">
                 <div class="card-header"><h3>History</h3></div>

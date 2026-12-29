@@ -1320,3 +1320,9 @@ a.hbar-name:hover { color: var(--accent); }
 .menu-toggle { position: relative; }
 .menu-dot { position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 50%; background: #D92D20; box-shadow: 0 0 0 2px var(--surface); }
 .menu-dot[hidden] { display: none; }
+
+/* Case and order file uploads (round 25) */
+.upload-row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; gap: 16px; align-items: end; }
+.upload-share { display: flex; flex-direction: column; gap: 6px; margin: 0 0 18px; }
+.upload-row > div:last-child { margin-bottom: 18px; }
+@media (max-width: 900px) { .upload-row { grid-template-columns: 1fr; } }

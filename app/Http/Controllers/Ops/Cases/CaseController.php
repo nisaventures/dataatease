@@ -283,6 +283,32 @@ class CaseController extends Controller
         return response()->json(['value' => $applicant->formattedNationalId()]);
     }
 
+    /**
+     * Staff upload a file to the case (round 25): shared with the client (they see it under
+     * Documents in the Client Portal) or kept internal. Up to 10 files at a time.
+     */
+    public function uploadDocuments(Request $request, string $order): RedirectResponse
+    {
+        $case = self::find($order);
+        $data = $request->validate([
+            'files' => ['required', 'array', 'min:1', 'max:10'],
+            'files.*' => ['file', 'max:'.config('screening.upload_max_kb'), 'mimes:'.implode(',', config('screening.upload_mimes'))],
+            'share' => ['required', Rule::in(['client', 'internal'])],
+        ], ['files.required' => 'Choose at least one file.', 'files.*.mimes' => 'Upload photos (JPG, PNG, HEIC, WEBP) or PDFs.', 'files.*.max' => 'Each file can be up to 10 MB.']);
+
+        $category = $data['share'] === 'client' ? 'shared_by_staff' : 'staff_internal';
+        $names = [];
+        foreach ($request->file('files') as $file) {
+            $doc = Document::store($case, $file, $category, $request->user('staff'));
+            Audit::event($data['share'] === 'client' ? 'document_shared' : 'document_uploaded', $case, ['document' => $doc->uuid, 'category' => $category]);
+            $names[] = $file->getClientOriginalName();
+        }
+        $n = count($names);
+
+        return redirect()->route('ops.cases.show', [$case, 'tab' => 'documents'])->withFragment('files')
+            ->with('status', $n.' '.str('file')->plural($n).($data['share'] === 'client' ? ' shared with the client.' : ' added (Data At Ease only).'));
+    }
+
     public function document(Request $request, string $order, string $document): StreamedResponse
     {
         $order = self::find($order);

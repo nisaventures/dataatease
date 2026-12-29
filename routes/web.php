@@ -73,6 +73,7 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
                 Route::get('/', [Cases\CaseController::class, 'show'])->name('show');
                 Route::post('reveal-id', [Cases\CaseController::class, 'revealId'])->middleware('throttle:20,1')->name('reveal-id');
                 Route::get('documents/{document}', [Cases\CaseController::class, 'document'])->whereUuid('document')->name('document');
+                Route::post('documents', [Cases\CaseController::class, 'uploadDocuments'])->middleware(['permission:cases.manage,staff', 'throttle:30,1'])->name('documents.upload');
                 Route::get('release', [Cases\CaseController::class, 'release'])->name('release');
                 Route::get('report', [Cases\ReportController::class, 'full'])->name('report');
                 Route::get('progress-report', [Cases\ReportController::class, 'progress'])->name('progress-report');
@@ -373,6 +374,7 @@ Route::prefix('portal')->name('portal.')->group(function () use ($authRoutes) {
             });
             Route::get('orders/{order}/release', [Portal\OrderEditController::class, 'release'])->whereUuid('order')->middleware('permission:orders.create,client')->name('orders.release');
             Route::get('orders/{order}/documents/{document}', [Portal\OrderController::class, 'document'])->whereUuid(['order', 'document'])->name('orders.document');
+            Route::post('orders/{order}/documents', [Portal\OrderController::class, 'uploadDocuments'])->whereUuid('order')->middleware(['permission:orders.create,client', 'throttle:30,1'])->name('orders.documents.upload');
         });
         Route::get('two-factor/recovery-codes', [TwoFactorController::class, 'recoveryCodes'])->name('two-factor.recovery-codes');
         Route::post('logout', [LoginController::class, 'destroy'])->name('logout');

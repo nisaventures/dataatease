@@ -330,4 +330,37 @@ class CandidateEmailTest extends TestCase
         $this->post("/upload/{$token}", ['files' => [UploadedFile::fake()->image('late.jpg')]])->assertSee('This Link Is Not Available');
         $this->assertSame(2, $order->documents()->where('category', 'requested_document')->count());
     }
+
+    public function test_staff_and_clients_share_files_on_an_order_and_upload_links_show_under_sent_emails(): void
+    {
+        Storage::fake('local');
+        $order = $this->placeCase([18]);
+
+        // Staff: shared with the client, or internal.
+        $this->post("/ops/cases/{$order->uuid}/documents", ['share' => 'client', 'files' => [UploadedFile::fake()->create('court-record.pdf', 30, 'application/pdf')]])
+            ->assertRedirect()->assertSessionHas('status', '1 file shared with the client.');
+        $this->post("/ops/cases/{$order->uuid}/documents", ['share' => 'internal', 'files' => [UploadedFile::fake()->create('call-notes.pdf', 30, 'application/pdf')]])
+            ->assertSessionHas('status', '1 file added (Data At Ease only).');
+        $this->post("/ops/cases/{$order->uuid}/documents", ['share' => 'client', 'files' => [UploadedFile::fake()->create('x.exe', 1)]])->assertSessionHasErrors('files.0');
+
+        // The client sees the shared file only, uploads their own, and Data At Ease sees it.
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($this->client, 'client');
+        $page = $this->get("/portal/orders/{$order->uuid}")->assertOk()->assertSee('court-record.pdf')->assertDontSee('call-notes.pdf')
+            ->assertSee('Send Files to Data At Ease')->assertSee('Document shared by Data At Ease');
+        $internal = $order->documents()->where('original_name', 'call-notes.pdf')->first();
+        $this->get("/portal/orders/{$order->uuid}/documents/{$internal->uuid}")->assertNotFound();
+        $this->post("/portal/orders/{$order->uuid}/documents", ['files' => [UploadedFile::fake()->image('offer-letter.jpg')]])
+            ->assertRedirect()->assertSessionHas('status', 'Your file was sent to Data At Ease.');
+        $this->get("/portal/orders/{$order->uuid}")->assertSee('offer-letter.jpg')->assertSee('Uploaded by the client');
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs(StaffUser::role('Owner', 'staff')->first(), 'staff');
+        $this->get("/ops/cases/{$order->uuid}?tab=documents")->assertOk()->assertSee('offer-letter.jpg')->assertSee('Uploaded by the client')
+            ->assertSee('call-notes.pdf')->assertSee('Internal (Data At Ease only)');
+
+        // Request Documents is listed under Sent Emails.
+        $this->post("/ops/cases/{$order->uuid}/document-requests", ['request_to' => 'jamie@example.com', 'request_subject' => 'Documents needed', 'request_body' => 'Please send your diploma.']);
+        $this->get("/ops/cases/{$order->uuid}?tab=email")->assertSee('Upload link sent')->assertSee('Request Documents · To jamie@example.com');
+    }
 }
