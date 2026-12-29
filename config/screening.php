@@ -122,15 +122,20 @@ return [
         ],
         'education' => [
             'institution' => ['label' => 'School, College or University', 'type' => 'school', 'hint' => 'Start typing and choose your school, or enter it manually.', 'required' => true, 'max' => 255],
-            'degree' => ['label' => 'Degree or Qualification', 'type' => 'text', 'required' => true, 'max' => 255, 'half' => true],
+            // Round 25: a list of degrees (as on the earlier Data At Ease site) and the graduation date as Month and Year lists.
+            'degree' => ['label' => 'Degree or Qualification', 'type' => 'choice', 'required' => true, 'half' => true, 'options' => [
+                'GED', 'High School Diploma', 'Certificate', 'College', "Associate's Degree", 'Associate of Arts (A.A.)', 'Associate of Science (A.S.)',
+                'Associate of Applied Science (A.A.S.)', "Bachelor's Degree", 'Bachelor of Arts (B.A.)', 'Bachelor of Science (B.S.)', "Master's Degree",
+                'Master of Arts (M.A.)', 'Master of Science (M.S.)', 'Doctoral Degree', 'Professional Doctorate', 'Research Doctorate', 'Juris Doctor (J.D.)', 'Other',
+            ]],
             'major' => ['label' => 'Major / Field of Study', 'type' => 'text', 'max' => 255, 'half' => true],
+            'graduated' => ['label' => 'Did you graduate?', 'type' => 'yes_no', 'required' => true],
+            'graduation' => ['label' => 'Graduation Date', 'type' => 'month_select', 'required' => true, 'past' => true, 'show_when' => ['graduated', '=', 'yes']],
             'start' => ['label' => 'Attended From', 'type' => 'month', 'past' => true, 'half' => true],
             'end' => ['label' => 'Attended Until', 'type' => 'month', 'after' => 'start', 'half' => true],
             'city' => ['label' => 'City', 'type' => 'text', 'required' => true, 'max' => 120, 'half' => true],
             'state' => ['label' => 'State / Region', 'type' => 'state', 'max' => 120, 'half' => true],
             'country_code' => ['label' => 'Country', 'type' => 'country', 'required' => true, 'default' => 'US', 'half' => true],
-            'graduated' => ['label' => 'Did you graduate?', 'type' => 'yes_no', 'required' => true],
-            'graduation' => ['label' => 'Graduation Date', 'type' => 'month', 'required' => true, 'past' => true, 'show_when' => ['graduated', '=', 'yes'], 'half' => true],
         ],
         'reference' => [
             'name' => ['label' => 'Full Name', 'type' => 'text', 'required' => true, 'max' => 255, 'half' => true],

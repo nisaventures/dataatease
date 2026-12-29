@@ -84,6 +84,8 @@ class SectionSchema
             'national_id.regex' => 'Enter a 9-digit Social Security number, for example, 123-45-6789.',
             'national_id.required' => 'Enter the Social Security number (SSN).',
             '*.regex' => 'Enter the month as '.DateFormat::placeholder('month').'.',
+            ...collect($fields)->filter(fn ($f) => $f['type'] === 'month_select')->mapWithKeys(fn ($f, $k) => [$k.'.regex' => 'Choose both the month and the year.'])->all(),
+            ...collect($fields)->filter(fn ($f) => $f['type'] === 'choice')->mapWithKeys(fn ($f, $k) => [$k.'.in' => 'Choose one of the options in the list.'])->all(),
             '*.date' => 'Enter the date as '.DateFormat::placeholder('date').'.',
         ], $attributes)->validate();
 
@@ -121,6 +123,8 @@ class SectionSchema
             'email' => ['email', ...$max],
             'tel' => ['regex:/^[0-9 +().\-x]{5,40}$/i', ...$max],
             'date' => ['date', ...(($field['past'] ?? false) ? ['before_or_equal:today'] : []), 'after:1900-01-01'],
+            'choice' => [Rule::in($field['options'] ?? [])],
+            'month_select' => ['regex:/^(19|20)\d{2}-(0[1-9]|1[0-2])$/', ...(($field['past'] ?? false) ? [fn ($a, $v, $fail) => $v > now()->format('Y-m') ? $fail('The date cannot be in the future.') : null] : [])],
             'month' => ['regex:/^(19|20)\d{2}-(0[1-9]|1[0-2])$/', ...(($field['past'] ?? false) ? [fn ($a, $v, $fail) => $v > now()->format('Y-m') ? $fail('The date cannot be in the future.') : null] : [])],
             'country' => [Rule::exists('countries', 'code')],
             'state' => (($input['country_code'] ?? 'US') === 'US') ? [Rule::in(array_keys(config('screening.us_states')))] : ['string', ...$max],
@@ -146,6 +150,14 @@ class SectionSchema
 
     private function normalise(array $input): array
     {
+        // Month and Year lists (month_select) arrive as {key}_month and {key}_year and are stored as YYYY-MM.
+        foreach ($this->fields() as $key => $field) {
+            if ($field['type'] === 'month_select' && (isset($input[$key.'_month']) || isset($input[$key.'_year']))) {
+                $m = trim((string) ($input[$key.'_month'] ?? ''));
+                $y = trim((string) ($input[$key.'_year'] ?? ''));
+                $input[$key] = ($m === '' && $y === '') ? '' : ($m !== '' && $y !== '' ? $y.'-'.str_pad($m, 2, '0', STR_PAD_LEFT) : 'incomplete');
+            }
+        }
         $input = Arr::only($input, array_keys($this->fields()));
         $input = array_map(fn ($v) => is_string($v) ? trim($v) : $v, $input);
 
@@ -182,7 +194,7 @@ class SectionSchema
             'yes_no' => ucfirst($value),
             'country' => Country::find($value)?->name ?? $value,
             'state' => config("screening.us_states.{$value}", $value),
-            'month' => DateFormat::displayMonth($value),
+            'month', 'month_select' => DateFormat::displayMonth($value),
             'date' => DateFormat::display($value),
             'tel' => Phone::format($value),
             default => (string) $value,

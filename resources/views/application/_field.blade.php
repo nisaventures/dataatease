@@ -39,6 +39,37 @@
             <label class="check"><input type="checkbox" name="{{ $key }}" value="1" @checked($value === '1')> {{ $field['label'] }}</label>
         </div>
         @break
+    @case('choice')
+        @php $options = $field['options'] ?? []; if ($value && ! in_array($value, $options, true)) { $options[] = $value; } // an earlier typed answer stays selectable @endphp
+        <x-field :name="$key" :label="$field['label']" type="select" :id="$id" :required="$required" :hint="$field['hint'] ?? null">
+            <option value="">Choose…</option>
+            @foreach ($options as $option)<option value="{{ $option }}" @selected($value === $option)>{{ $option }}</option>@endforeach
+        </x-field>
+        @break
+    @case('month_select')
+        @php
+            [$selYear, $selMonth] = preg_match('/^(\d{4})-(\d{2})$/', (string) $value, $mm) ? [$mm[1], $mm[2]] : ['', ''];
+            $selMonth = old($key.'_month', $selMonth);
+            $selYear = old($key.'_year', $selYear);
+            $mustAnswer = (bool) ($field['required'] ?? false); // shown only when it applies (e.g. after "Yes, I graduated"), then required
+        @endphp
+        <fieldset class="field month-select {{ $error ? 'has-error' : '' }}">
+            <legend class="label">{{ $field['label'] }}@if ($mustAnswer)<span class="req" aria-hidden="true">*</span>@endif</legend>
+            <div class="month-select-row">
+                <label class="sr-only" for="{{ $id }}-month">{{ $field['label'] }}: Month</label>
+                <select id="{{ $id }}-month" name="{{ $key }}_month" class="select" @if ($mustAnswer) required @endif>
+                    <option value="">Month</option>
+                    @foreach (range(1, 12) as $m)<option value="{{ sprintf('%02d', $m) }}" @selected((string) $selMonth === sprintf('%02d', $m))>{{ \Illuminate\Support\Carbon::create(2000, $m, 1)->format('F') }}</option>@endforeach
+                </select>
+                <label class="sr-only" for="{{ $id }}-year">{{ $field['label'] }}: Year</label>
+                <select id="{{ $id }}-year" name="{{ $key }}_year" class="select" @if ($mustAnswer) required @endif>
+                    <option value="">Year</option>
+                    @foreach (range((int) now()->year + (($field['past'] ?? false) ? 0 : 6), 1950) as $y)<option value="{{ $y }}" @selected((string) $selYear === (string) $y)>{{ $y }}</option>@endforeach
+                </select>
+            </div>
+            @if ($error)<span class="field-error" role="alert">{{ $error }}</span>@endif
+        </fieldset>
+        @break
     @case('textarea')
         <x-field :name="$key" :label="$field['label']" type="textarea" rows="3" :value="$value" :id="$id" :required="$required" :hint="$field['hint'] ?? null" />
         @break
