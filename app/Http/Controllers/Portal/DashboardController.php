@@ -4,14 +4,18 @@ namespace App\Http\Controllers\Portal;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Models\ClientUser;
 use App\Models\Company;
+use App\Models\Document;
 use App\Models\Invoice;
 use App\Models\Order;
 use App\Models\OrderSearch;
 use App\Models\OrderStatusHistory;
+use App\Models\SystemSetting;
 use App\Support\DashboardLayout;
-use App\Support\Features;
 use Carbon\CarbonInterface;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
@@ -23,18 +27,18 @@ class DashboardController extends Controller
     {
         $user = $request->user('client')->load('company');
 
-        return view('portal.dashboard', ['user' => $user, 'widgets' => DashboardLayout::for('portal', $user)] + self::data($user->company, $request->only(['orders', 'searches'])));
+        return view('portal.dashboard', ['user' => $user, 'widgets' => DashboardLayout::for('portal', $user)] + self::data($user->company, $request->only(['orders', 'searches']), $user));
     }
 
     /** Shared with the read-only "View as client" preview. */
-    public static function data(Company $company, array $filters = []): array
+    public static function data(Company $company, array $filters = [], ?ClientUser $viewer = null): array
     {
         return [
             'company' => $company,
             'teamSize' => $company->users()->where('is_active', true)->count(),
             'counts' => Order::forCompany($company)->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
             'recent' => Order::forCompany($company)->with('applicant')->latest('id')->limit(6)->get(),
-            'attention' => self::attention($company),
+            'attention' => self::attention($company, $viewer),
             'activity' => self::activity($company),
             'periods' => $periods = ['orders' => self::period($filters['orders'] ?? null), 'searches' => self::period($filters['searches'] ?? null)],
             'ordersOverTime' => self::ordersOverTime($company, $periods['orders']),
@@ -132,28 +136,78 @@ class DashboardController extends Controller
      *
      * @return Collection<int, array{order: Order, reason: string, tone: string}>
      */
-    public static function attention(Company $company): Collection
+    /** Reasons, in the order they are listed (most urgent first). */
+    private const TONE_RANK = ['danger' => 0, 'warning' => 1, 'success' => 2, 'accent' => 3, 'info' => 4];
+
+    /**
+     * What needs the client's attention (round 25). Each item has a key; a person can dismiss an
+     * item, and it otherwise disappears by itself once resolved (form submitted, file opened,
+     * report downloaded…). A new event for the same order is a new key, so it shows again.
+     *
+     * @return Collection<int, array{key: string, order: Order, reason: string, tone: string, anchor: ?string}>
+     */
+    public static function attention(Company $company, ?ClientUser $user = null): Collection
     {
         $items = collect();
+        $add = fn (string $key, Order $order, string $reason, string $tone, ?string $anchor = null) => $items->push(compact('key', 'order', 'reason', 'tone', 'anchor'));
+
+        // Applications still with the applicant (or with the client, when completing it on their behalf).
         $invited = Order::forCompany($company)->where('status', 'invited')->with(['applicant', 'invitations'])->latest('id')->limit(50)->get();
         foreach ($invited as $order) {
             $link = $order->invitations->first();
             if (! $link && $order->fill_mode === 'client') {
-                $items->push(['order' => $order, 'reason' => 'Form to complete on the applicant\'s behalf', 'tone' => 'info']);
+                $releaseOnly = $user && OrderController::awaitingSignedRelease($order, $user);
+                $add('behalf:'.$order->id.($releaseOnly ? ':release' : ''), $order, $releaseOnly ? 'Upload the signed Disclosure and Authorization' : 'Form to complete on the applicant\'s behalf', 'info', $releaseOnly ? 'signed-release' : null);
             } elseif ($link && $link->expires_at->isPast()) {
-                $items->push(['order' => $order, 'reason' => 'Invitation link has expired; please resend it', 'tone' => 'danger']);
-            } elseif ($link && ! $link->opened_at && $link->created_at->lt(now()->subDays(3))) {
-                $items->push(['order' => $order, 'reason' => 'Applicant has not opened the link yet', 'tone' => 'warning']);
+                $add('expired:'.$link->id, $order, 'Invitation link has expired; please resend it', 'danger');
+            } elseif ($link && $link->opened_at && $link->opened_at->lt(now()->subDays(3))) {
+                $add('stalled:'.$link->id, $order, 'Applicant opened the form more than 3 days ago but has not finished it', 'danger');
+            } elseif ($link && $link->created_at->lt(now()->subDay())) {
+                $add('waiting:'.$link->id, $order, $link->opened_at ? 'Applicant started the form but has not finished it' : 'Applicant has not opened the form link yet', 'warning');
             }
         }
 
-        $unread = ! Features::clientMessages() ? collect() : Order::forCompany($company)
-            ->whereHas('messages', fn ($m) => $m->where('author_type', 'staff_user')->whereNull('read_by_client_at'))
-            ->with('applicant')->limit(20)->get();
-        foreach ($unread as $order) {
-            $items->push(['order' => $order, 'reason' => 'New message from Data At Ease', 'tone' => 'accent']);
+        // Files Data At Ease shared that nobody at the company has opened yet (last 60 days).
+        $opened = AuditLog::where('company_id', $company->id)->where('event', 'document_downloaded')->where('actor_type', 'client')
+            ->where('created_at', '>=', now()->subDays(60))->get(['new_values'])->pluck('new_values.document')->filter()->flip();
+        $files = Document::where('owner_type', 'order')->whereIn('owner_id', Order::forCompany($company)->select('id'))
+            ->where('uploaded_by_type', 'staff_user')->where('created_at', '>=', now()->subDays(60))->visibleToClients()->latest('id')->limit(30)->get();
+        $orders = Order::whereIn('id', $files->pluck('owner_id'))->with('applicant')->get()->keyBy('id');
+        foreach ($files as $doc) {
+            if (! isset($opened[$doc->uuid]) && ($order = $orders->get($doc->owner_id))) {
+                $add('file:'.$doc->uuid, $order, 'New file from Data At Ease: '.$doc->original_name, 'accent', 'documents');
+            }
         }
 
-        return $items->take(10);
+        // Reports completed in the last 60 days that nobody at the company has downloaded yet.
+        $completed = Order::forCompany($company)->where('status', 'completed')->where('completed_at', '>=', now()->subDays(60))->with('applicant')->latest('completed_at')->limit(30)->get();
+        $downloaded = AuditLog::whereIn('order_id', $completed->pluck('id'))->where('event', 'report_downloaded')->where('actor_type', 'client')->pluck('order_id')->flip();
+        foreach ($completed as $order) {
+            if (! isset($downloaded[$order->id])) {
+                $add('report:'.$order->id.':'.$order->completed_at?->getTimestamp(), $order, 'Report completed and ready to download', 'success');
+            }
+        }
+
+        $dismissed = $user ? array_flip(self::dismissed($user)) : [];
+
+        return $items->reject(fn ($i) => isset($dismissed[$i['key']]))
+            ->sortBy(fn ($i) => self::TONE_RANK[$i['tone']] ?? 9, SORT_NUMERIC)->values();
+    }
+
+    /** @return list<string> keys this person dismissed */
+    public static function dismissed(ClientUser $user): array
+    {
+        return (array) SystemSetting::get('attention_dismissed.'.$user->id, []);
+    }
+
+    /** Hide one item from Needs Your Attention for this person. */
+    public function dismiss(Request $request): RedirectResponse|JsonResponse
+    {
+        $user = $request->user('client');
+        $key = (string) $request->validate(['key' => ['required', 'string', 'max:120', 'regex:/^[a-z]+:[A-Za-z0-9:-]+$/']])['key'];
+        $keys = array_values(array_unique(array_merge([$key], self::dismissed($user))));
+        SystemSetting::put('attention_dismissed.'.$user->id, array_slice($keys, 0, 300));
+
+        return $request->expectsJson() ? response()->json(['dismissed' => true]) : redirect()->to(route('portal.dashboard').'#attention-widget');
     }
 }

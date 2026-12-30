@@ -10,6 +10,7 @@ use App\Models\ApplicantInvitation;
 use App\Models\AuditLog;
 use App\Models\ClientUser;
 use App\Models\Company;
+use App\Models\Document;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\StaffUser;
@@ -489,10 +490,9 @@ class ClientPortalTest extends TestCase
         $staff = StaffUser::factory()->create(['name' => 'Secret Staffname']);
         $order->messages()->create(['author_type' => 'staff_user', 'author_id' => $staff->id, 'body' => 'Noted, we will check it.']);
 
-        $this->get('/portal')->assertSee('New message from Data At Ease');
+        $this->get('/portal')->assertDontSee('New message from Data At Ease'); // round 25: not part of Needs Your Attention
         $this->get("/portal/orders/{$order->uuid}")->assertSee('Noted, we will check it.')->assertSee('Data At Ease')->assertDontSee('Secret Staffname');
         $this->assertNotNull($order->messages()->where('author_type', 'staff_user')->first()->read_by_client_at);
-        $this->get('/portal')->assertDontSee('New message from Data At Ease');
     }
 
     public function test_dashboard_lists_expired_invitations(): void
@@ -502,6 +502,46 @@ class ClientPortalTest extends TestCase
         $this->travel(15)->days();
 
         $this->get('/portal')->assertOk()->assertSee('Late Starter')->assertSee('Invitation link has expired');
+    }
+
+    public function test_needs_your_attention_covers_slow_applicants_new_files_and_ready_reports_and_can_be_dismissed(): void
+    {
+        Storage::fake('local');
+        $place = fn (string $first) => app(OrderPlacement::class)->place($this->admin->company, $this->admin, ['first_name' => $first, 'last_name' => 'Case', 'email' => strtolower($first).'@example.com'], [$this->product(5)->id], null, 'applicant');
+        $quiet = $place('Quiet');
+        ApplicantInvitation::issue($quiet);
+        $started = $place('Started');
+        ApplicantInvitation::issue($started)[0]->update(['opened_at' => now()]);
+        $stalled = $place('Stalled');
+        ApplicantInvitation::issue($stalled)[0]->update(['opened_at' => now()]);
+
+        // Within 24 hours nothing is listed yet.
+        $this->get('/portal')->assertDontSee('Applicant has not opened the form link yet');
+        $this->travel(2)->days();
+        $stalled->invitations()->first()->update(['opened_at' => now()->subDays(2)]);
+        $this->get('/portal')->assertSee('Applicant has not opened the form link yet')->assertSee('Applicant started the form but has not finished it');
+        $this->travel(2)->days();
+        $this->get('/portal')->assertSee('Applicant opened the form more than 3 days ago but has not finished it');
+
+        // A file shared by Data At Ease stays listed until someone opens it.
+        $done = $this->requestedOrder();
+        $staff = StaffUser::factory()->create();
+        $doc = Document::store($done, UploadedFile::fake()->create('court-record.pdf', 20, 'application/pdf'), 'shared_by_staff', $staff);
+        $this->get('/portal')->assertSee('New file from Data At Ease: court-record.pdf');
+        $this->get("/portal/orders/{$done->uuid}/documents/{$doc->uuid}")->assertOk();
+        $this->get('/portal')->assertDontSee('New file from Data At Ease: court-record.pdf');
+
+        // A completed report stays listed until it is downloaded (or dismissed).
+        $done->forceFill(['status' => 'completed', 'completed_at' => now()])->save();
+        $this->get('/portal')->assertSee('Report completed and ready to download');
+        $item = collect(DashboardController::attention($this->admin->company, $this->admin))->firstWhere('tone', 'success');
+        $this->postJson('/portal/dashboard/attention/dismiss', ['key' => $item['key']])->assertOk();
+        $this->get('/portal')->assertDontSee('Report completed and ready to download');
+        $this->post('/portal/dashboard/attention/dismiss', ['key' => 'bad key!'])->assertSessionHasErrors('key');
+        // Dismissing is per person.
+        $colleague = ClientUser::factory()->for($this->admin->company)->create();
+        $colleague->assignRole('Client Administrator');
+        $this->assertNotNull(collect(DashboardController::attention($this->admin->company, $colleague))->firstWhere('tone', 'success'));
     }
 
     public function test_client_pages_never_show_turnaround(): void

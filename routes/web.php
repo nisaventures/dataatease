@@ -324,6 +324,7 @@ Route::prefix('portal')->name('portal.')->group(function () use ($authRoutes) {
 
     Route::middleware(['auth:client', 'account.usable:portal'])->group(function () {
         Route::get('/', [Portal\DashboardController::class, 'index'])->name('dashboard');
+        Route::post('dashboard/attention/dismiss', [Portal\DashboardController::class, 'dismiss'])->middleware('throttle:60,1')->name('dashboard.attention.dismiss');
         Route::put('dashboard/layout', [DashboardLayoutController::class, 'update'])->defaults('area', 'portal')->middleware('throttle:120,1')->name('dashboard.layout');
         Route::post('dashboard/layout/reset', [DashboardLayoutController::class, 'reset'])->defaults('area', 'portal')->name('dashboard.layout.reset');
 

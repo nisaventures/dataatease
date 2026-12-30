@@ -1770,3 +1770,21 @@ document.addEventListener('change', function (e) {
     pending = setTimeout(run, 50);
   }).observe(document.body, { childList: true, subtree: true });
 }());
+
+/* Needs Your Attention (round 25): dismiss an item without reloading the page. */
+document.addEventListener('submit', function (e) {
+  var form = e.target.closest('[data-attention-dismiss]');
+  if (!form) { return; }
+  e.preventDefault();
+  var row = form.closest('.attention-row');
+  fetch(form.action, { method: 'POST', body: new FormData(form), credentials: 'same-origin', headers: { Accept: 'application/json' } })
+    .then(function (r) {
+      if (!r.ok) { throw new Error('dismiss'); }
+      var list = row.parentNode;
+      row.remove();
+      if (!list.querySelector('.attention-row')) {
+        list.innerHTML = '<div class="empty"><p>Nothing needs your attention.</p></div>';
+      }
+    })
+    .catch(function () { form.submit(); });
+});

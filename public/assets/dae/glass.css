@@ -1502,3 +1502,11 @@ a.hbar-name:hover { color: var(--accent); }
   .portal-shell .topnav { gap: 8px; }
   .portal-shell .topnav > .brand { flex: 0 1 auto; min-width: 0; overflow: hidden; }
 }
+
+/* Needs Your Attention: each item can be dismissed (round 25). */
+.tone-border-success { border-left-color: var(--success); }
+.attention-row { position: relative; }
+.attention-row .attention-item { padding-right: 44px; }
+.attention-dismiss { position: absolute; top: 8px; right: 6px; margin: 0; }
+.attention-dismiss .btn { width: 30px; height: 30px; color: var(--muted); }
+.attention-dismiss .btn:hover { color: var(--ink); }
