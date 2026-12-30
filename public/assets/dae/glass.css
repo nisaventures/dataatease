@@ -1511,3 +1511,12 @@ a.hbar-name:hover { color: var(--accent); }
 .attention-dismiss .btn { width: 30px; height: 30px; color: var(--muted); }
 .attention-dismiss .btn:hover { color: var(--ink); }
 .download-step { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--line); } .download-step + .download-step { padding-top: 2px; }
+
+/* Client invoice: lines grouped by Order ID (round 25). */
+.table tr.invoice-group td { font-weight: 600; background: var(--accent-soft); color: var(--ink); }
+.table td.invoice-indent { padding-left: 32px; }
+
+/* Search page: one Billing card (round 25). */
+.billing-fee { border-top: 1px solid var(--line); padding-top: 14px; }
+.billing-sub { font-size: 14px; margin: 0 0 10px; }
+.billing-total { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid var(--line); padding-top: 12px; font-size: 15px; }

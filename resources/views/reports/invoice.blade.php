@@ -20,6 +20,8 @@
     table.lines { width: 100%; border-collapse: collapse; margin-top: 6px; }
     .lines th { text-align: left; font-size: 7.5pt; text-transform: uppercase; letter-spacing: .4px; color: #555; border-bottom: 1.5px solid #1d1d24; padding: 6px; }
     .lines td { padding: 6px; border-bottom: 1px solid #e3e3e3; vertical-align: top; }
+    .lines tr.group td { font-weight: bold; background: #faf3f7; border-bottom: 1px solid #e8cfdc; padding-top: 7px; }
+    .lines td.indent { padding-left: 16px; }
     .r { text-align: right; white-space: nowrap; }
     table.totals { border-collapse: collapse; }
     .totals td { padding: 4px 6px; }
@@ -37,8 +39,9 @@
 
 <table class="top"><tr>
     <td>@include('reports._brand')
-        <div class="small muted" style="margin-top:6px; white-space: pre-line;">{{ $profile['business_name'] }}
-{{ $profile['address'] }}
+        {{-- The logo already reads Data At Ease, so the business name is printed only when it is a different (legal) name. --}}
+        <div class="small muted" style="margin-top:6px; white-space: pre-line;">@if (! in_array(mb_strtolower(trim((string) $profile['business_name'])), ['', 'data at ease'], true)){{ $profile['business_name'] }}
+@endif{{ $profile['address'] }}
 {{ collect([$profile['email'], $profile['phone']])->filter()->implode(' · ') }}</div></td>
     <td class="doc-title">{{ $invoice->isCredit() ? 'CREDIT MEMO' : 'INVOICE' }}<div class="small muted" style="font-weight:normal">{{ $invoice->number ?? 'Draft – not issued' }}</div></td>
 </tr></table>
@@ -62,11 +65,15 @@
     </td>
 </tr></table>
 
+{{-- Round 25: grouped by Order ID and applicant; each search shows its base price and third-party fee, and the row total. --}}
 <table class="lines">
-    <thead><tr><th>Description</th><th class="r">Qty</th><th class="r">Unit Price</th><th class="r">Amount</th></tr></thead>
+    <thead><tr><th>Order ID · Applicant · Search</th><th class="r">Qty</th><th class="r">Base Price</th><th class="r">Third-Party Fee</th><th class="r">Total</th></tr></thead>
     <tbody>
-    @foreach ($invoice->lines as $line)
-        <tr><td>{{ $line->description }}</td><td class="r">{{ rtrim(rtrim($line->quantity, '0'), '.') }}</td><td class="r">{{ Money::format($line->unit_price) }}</td><td class="r">{{ Money::format($line->amount) }}</td></tr>
+    @foreach ($invoice->groupedLines() as $group)
+        <tr class="group"><td colspan="5">{{ $group['title'] ?? 'Other' }}</td></tr>
+        @foreach ($group['rows'] as $row)
+            <tr><td class="indent">{{ $row['name'] }}</td><td class="r">{{ $row['qty'] }}</td><td class="r">{{ Money::format($row['base']) }}</td><td class="r">{{ (float) $row['third'] ? Money::format($row['third']) : '—' }}</td><td class="r">{{ Money::format($row['total']) }}</td></tr>
+        @endforeach
     @endforeach
     </tbody>
 </table>

@@ -14,6 +14,7 @@ use App\Services\Billing;
 use App\Services\CaseProcessing;
 use App\Services\OrderPlacement;
 use App\Support\DashboardLayout;
+use App\Support\Money;
 use Database\Seeders\ConsentDocumentSeeder;
 use Database\Seeders\DefaultFormTemplateSeeder;
 use Database\Seeders\ProductCatalogSeeder;
@@ -277,5 +278,34 @@ class BillingTest extends TestCase
         // A payment settles it like any other invoice.
         app(Billing::class)->recordPayment($invoice, ['amount' => '350.00', 'paid_on' => now()->toDateString(), 'method' => 'ach'], $this->staff);
         $this->assertSame(['paid', '0.00'], [$invoice->fresh()->status, $invoice->fresh()->balance()]);
+    }
+
+    public function test_invoice_lines_are_grouped_by_order_with_base_price_and_third_party_fee(): void
+    {
+        $first = $this->completedCase();
+        $first->searches()->where('product_id', $this->product(18)->id)->first()->update(['third_party_fee' => '7.50', 'third_party_note' => 'Court fee']);
+        $second = $this->completedCase([5]);
+        $billing = app(Billing::class);
+        $invoice = $billing->issue($billing->createDraft($this->client->company, today()->toImmutable(), today()->toImmutable(), $this->staff), $this->staff);
+
+        $groups = $invoice->groupedLines();
+        $this->assertSame([$first->reference.' · '.$first->applicant->fullName(), $second->reference.' · '.$second->applicant->fullName()], array_column($groups, 'title'));
+        $county = collect($groups[0]['rows'])->firstWhere('name', $this->product(18)->name);
+        $this->assertSame(['1', '25.00', '7.50', '32.50'], [$county['qty'], $county['base'], $county['third'], $county['total']]);
+        $this->assertCount(2, $groups[0]['rows'], 'The fee sits on its search row, not on a row of its own.');
+        $this->assertSame('42.50', Money::decimal(collect($groups)->flatMap(fn ($g) => $g['rows'])->where('name', '!=', 'x')->filter(fn ($r) => in_array($r['name'], [$this->product(18)->name, $this->product(5)->name], true))->take(2)->sum(fn ($r) => Money::cents($r['total']))));
+
+        $this->actingAs($this->client, 'client')->get("/portal/invoices/{$invoice->id}")->assertOk()
+            ->assertSee('Base Price')->assertSee('Third-Party Fee')->assertSee($first->reference.' · '.$first->applicant->fullName())->assertSee('$32.50');
+    }
+
+    public function test_search_page_has_one_billing_card_with_the_third_party_fee(): void
+    {
+        $order = $this->completedCase();
+        $search = $order->searches()->first();
+        $html = $this->get("/ops/cases/{$order->uuid}/searches/{$search->id}")->assertOk()->assertSee('Base Price')->getContent();
+        $this->assertSame(1, substr_count($html, '<h3>Billing</h3>'));
+        $this->assertStringNotContainsString('<h3>Third-Party Fee</h3>', $html);
+        $this->assertStringContainsString('<h4 class="billing-sub">Third-Party Fee</h4>', $html);
     }
 }

@@ -77,6 +77,55 @@ class Invoice extends Model
     }
 
     /** Amount still owed (credit memos applied against this invoice reduce it). */
+    /**
+     * Lines as the client reads them (round 25): grouped by order (Order ID and applicant), one row per
+     * search with its base price and its third-party fee side by side, and the row total
+     * (quantity × base price + third-party fee). Lines without an order (adjustments, credits,
+     * uploaded invoices) come last, under "Other".
+     *
+     * @return list<array{title: ?string, rows: list<array{name: string, qty: string, base: string, third: string, total: string}>}>
+     */
+    public function groupedLines(): array
+    {
+        $lines = $this->lines()->with(['order.applicant', 'search.product'])->orderBy('sort')->orderBy('id')->get();
+        $groups = [];
+        foreach ($lines as $line) {
+            $order = $line->order;
+            $g = $order ? 'o'.$order->id : 'other';
+            $groups[$g] ??= ['title' => $order ? $order->reference.' · '.$order->applicant?->fullName() : null, 'rows' => []];
+            $qty = rtrim(rtrim((string) $line->quantity, '0'), '.');
+            if (in_array($line->kind, ['search', 'fee'], true) && $line->order_search_id) {
+                $key = 's'.$line->order_search_id;
+                $groups[$g]['rows'][$key] ??= ['name' => $line->search?->product?->name ?? $line->description, 'qty' => '1', 'base' => 0, 'third' => 0, 'total' => 0];
+                $row = &$groups[$g]['rows'][$key];
+                if ($line->kind === 'search') {
+                    $row['qty'] = $qty;
+                    $row['base'] = Money::cents($line->unit_price);
+                } else {
+                    $row['third'] += Money::cents($line->amount);
+                }
+                $row['total'] += Money::cents($line->amount);
+                unset($row);
+
+                continue;
+            }
+            // Under its Order ID heading the line no longer repeats " – Applicant (Order ID)".
+            $name = $order ? preg_replace('/ – [^–]*\('.preg_quote((string) $order->reference, '/').'\)$/u', '', (string) $line->description) : (string) $line->description;
+            $groups[$g]['rows']['l'.$line->id] = ['name' => $name, 'qty' => $qty,
+                'base' => Money::cents($line->unit_price), 'third' => 0, 'total' => Money::cents($line->amount)];
+        }
+        // "Other" last.
+        if (isset($groups['other'])) {
+            $other = $groups['other'];
+            unset($groups['other']);
+            $groups['other'] = $other;
+        }
+
+        return array_values(array_map(fn ($g) => ['title' => $g['title'], 'rows' => array_values(array_map(fn ($r) => [
+            'name' => $r['name'], 'qty' => $r['qty'], 'base' => Money::decimal($r['base']), 'third' => Money::decimal($r['third']), 'total' => Money::decimal($r['total']),
+        ], $g['rows']))], $groups));
+    }
+
     /** An invoice prepared outside the system and uploaded as a PDF (round 25): the PDF is the original. */
     public function uploadedPdf(): MorphOne
     {

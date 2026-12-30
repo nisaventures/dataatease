@@ -13,16 +13,19 @@
         <div class="table-wrap span-2">
             <div class="table-scroll">
                 <table class="table">
-                    <thead><tr><th>Description</th><th class="text-right">Qty</th><th class="text-right">Unit Price</th><th class="text-right">Amount</th></tr></thead>
+                    <thead><tr><th>Order ID · Applicant · Search</th><th class="text-right">Qty</th><th class="text-right">Base Price</th><th class="text-right">Third-Party Fee</th><th class="text-right">Total</th></tr></thead>
                     <tbody>
-                    @foreach ($invoice->lines as $line)
-                        <tr><td>{{ $line->description }}</td><td class="text-right num">{{ rtrim(rtrim($line->quantity, '0'), '.') }}</td><td class="text-right num">{{ Money::format($line->unit_price) }}</td><td class="text-right num">{{ Money::format($line->amount) }}</td></tr>
+                    @foreach ($invoice->groupedLines() as $group)
+                        <tr class="invoice-group"><td colspan="5">{{ $group['title'] ?? 'Other' }}</td></tr>
+                        @foreach ($group['rows'] as $row)
+                            <tr><td class="invoice-indent">{{ $row['name'] }}</td><td class="text-right num">{{ $row['qty'] }}</td><td class="text-right num">{{ Money::format($row['base']) }}</td><td class="text-right num">{{ (float) $row['third'] ? Money::format($row['third']) : '—' }}</td><td class="text-right num">{{ Money::format($row['total']) }}</td></tr>
+                        @endforeach
                     @endforeach
                     </tbody>
                     <tfoot class="totals">
-                        @if ((float) $invoice->tax_rate)<tr><td colspan="3" class="text-right">Tax</td><td class="text-right num">{{ Money::format($invoice->tax) }}</td></tr>@endif
-                        <tr class="grand"><td colspan="3" class="text-right">Total</td><td class="text-right num">{{ Money::format($invoice->total) }}</td></tr>
-                        @unless ($invoice->isCredit())<tr><td colspan="3" class="text-right">Balance Due</td><td class="text-right num"><strong>{{ Money::format($invoice->balance()) }}</strong></td></tr>@endunless
+                        @if ((float) $invoice->tax_rate)<tr><td colspan="4" class="text-right">Tax</td><td class="text-right num">{{ Money::format($invoice->tax) }}</td></tr>@endif
+                        <tr class="grand"><td colspan="4" class="text-right">Total</td><td class="text-right num">{{ Money::format($invoice->total) }}</td></tr>
+                        @unless ($invoice->isCredit())<tr><td colspan="4" class="text-right">Balance Due</td><td class="text-right num"><strong>{{ Money::format($invoice->balance()) }}</strong></td></tr>@endunless
                     </tfoot>
                 </table>
             </div>
