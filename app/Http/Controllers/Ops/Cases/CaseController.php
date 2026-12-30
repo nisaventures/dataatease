@@ -34,8 +34,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class CaseController extends Controller
 {
     public const QUEUES = [
-        'requested' => 'Requested', 'ongoing' => 'Ongoing', 'mine' => 'My Work',
-        'invited' => 'Waiting on Applicant', 'completed' => 'Completed', 'all' => 'All',
+        'all' => 'All', 'invited' => 'Waiting on Applicant', 'mine' => 'My Work',
+        'requested' => 'Requested', 'ongoing' => 'Ongoing', 'completed' => 'Completed',
     ];
 
     public static function find(string $uuid): Order
