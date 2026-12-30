@@ -1520,3 +1520,7 @@ a.hbar-name:hover { color: var(--accent); }
 .billing-fee { border-top: 1px solid var(--line); padding-top: 14px; }
 .billing-sub { font-size: 14px; margin: 0 0 10px; }
 .billing-total { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid var(--line); padding-top: 12px; font-size: 15px; }
+
+/* Secure upload page: heading closer to the top, with room before the introduction (round 25). */
+.upload-head h1 { margin: -6px 0 12px; line-height: 1.15; }
+.upload-head p { margin: 0; line-height: 1.6; }

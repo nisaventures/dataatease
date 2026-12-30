@@ -1,6 +1,6 @@
 <x-layouts.applicant title="Upload Documents" :company="$order->company->name">
     <div class="stack">
-        <div>
+        <div class="upload-head">
             <h1>Upload Documents</h1>
             <p class="muted">Data At Ease is conducting your Employment Screening for {{ \App\Support\Text::sentenceEnd($order->company->name) }} Please upload the documents you were asked for. Your files go directly to Data At Ease over a secure connection.</p>
         </div>
@@ -21,7 +21,7 @@
                 <x-field name="files[]" id="upload-files" label="Files" type="file" required multiple accept=".jpg,.jpeg,.png,.pdf,.heic,.webp,image/*,application/pdf" hint="Photos or PDFs, up to 10 MB each, {{ \App\Http\Controllers\CandidateUploadController::MAX_FILES }} at a time. You can choose several files at once." />
                 @error('files')<p class="small text-danger mb-0">{{ $message }}</p>@enderror
                 @error('files.*')<p class="small text-danger mb-0">{{ $message }}</p>@enderror
-                <x-field name="note" id="upload-note" label="Anything to Add? (Optional)" type="textarea" rows="3" maxlength="2000" hint="For example, which document is which, or why one is missing." />
+                <x-field name="note" id="upload-note" label="Anything to Add? (Optional)" type="textarea" rows="3" maxlength="2000"/>
             </div>
             <div class="card-footer text-right"><p class="small text-danger upload-error" data-upload-error role="alert" hidden></p><button type="submit" class="btn btn-primary" data-upload-button><x-icon name="upload" /> Send Documents</button></div>
         </form>
