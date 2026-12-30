@@ -22,7 +22,6 @@
                     <dt>Applicant</dt><dd>{{ trim($preview['applicant']['first_name'].' '.$preview['applicant']['last_name']) ?: '—' }}</dd>
                     <dt>Email</dt><dd>{{ $preview['applicant']['email'] ?: '—' }}</dd>
                     <dt>Phone</dt><dd>{{ $preview['applicant']['phone'] ?: '—' }}</dd>
-                    <dt>Your Reference</dt><dd>{{ $preview['client_reference'] ?: '—' }}</dd>
                     <dt>Notes for Data At Ease</dt><dd class="pre-wrap">{{ $preview['instructions'] ?: '—' }}</dd>
                     <dt>{{ $preview['bundle'] ? 'Package' : 'Searches' }}</dt>
                     <dd>@if ($preview['bundle'])<strong>{{ $preview['bundle'] }}</strong>@endif

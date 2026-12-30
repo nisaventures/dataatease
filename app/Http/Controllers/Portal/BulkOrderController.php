@@ -69,7 +69,6 @@ class BulkOrderController extends Controller
             $field('email', 'Email', true, 'The applicant\'s email address.'),
             $field('phone', 'Phone', false, 'For example, 404-555-0101. Required if you complete the application in this file.'),
             ['cells' => ['Order'], 'style' => 'section'],
-            $field('client_reference', 'Your Reference', false, 'Optional. Your own reference, such as a requisition number.'),
             $field('instructions', 'Notes for Data At Ease', $notesRequired, $notesRequired ? 'Required for your company. Anything Data At Ease should know about this order.' : 'Optional. Anything Data At Ease should know about this order.'),
             ['cells' => ['Who Completes the Application? *', $values['fill_mode'] ?? OrderWorkbook::BY_APPLICANT, 'Choose “'.OrderWorkbook::BY_CLIENT.'” to fill in the whole application below; the applicant then only signs the Disclosure and Authorization.', 'fill_mode'], 'style' => 'required', 'list' => [OrderWorkbook::BY_APPLICANT, OrderWorkbook::BY_CLIENT]],
             $field('package', 'Package', false, 'Choose one of your packages from the list, or leave it empty and choose searches below.', 'packages'),

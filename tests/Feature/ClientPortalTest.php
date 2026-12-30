@@ -229,11 +229,11 @@ class ClientPortalTest extends TestCase
 
         // Searches chosen with Yes: one order, the applicant is emailed.
         $this->post('/portal/orders/bulk', ['file' => $this->orderFile(['first_name' => 'Jamie', 'last_name' => 'Rivera', 'email' => 'Jamie@Example.com',
-            'phone' => '4045550101', 'client_reference' => 'REQ-7', 'product:'.$this->product(8)->id => 'Yes', 'product:'.$this->product(5)->id => 'yes'])]);
+            'phone' => '4045550101', 'product:'.$this->product(8)->id => 'Yes', 'product:'.$this->product(5)->id => 'yes'])]);
         $this->get('/portal/orders/bulk')->assertSee('Check Before Placing the Order')->assertSee('Jamie Rivera')->assertSee('404-555-0101')->assertSee('OFAC Sanctions List');
         $this->post('/portal/orders/bulk/confirm')->assertRedirect();
         $order = Order::latest('id')->firstOrFail();
-        $this->assertSame(['jamie@example.com', 'REQ-7', 'invited'], [$order->applicant->email, $order->client_reference, $order->status]);
+        $this->assertSame(['jamie@example.com', null, 'invited'], [$order->applicant->email, $order->client_reference, $order->status]);
         $this->assertEqualsCanonicalizing([$this->product(8)->id, $this->product(5)->id], $order->searches()->pluck('product_id')->all());
         Notification::assertSentOnDemand(ApplicantFormInvitation::class);
 

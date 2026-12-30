@@ -17,7 +17,6 @@
                     <x-field name="last_name" label="Last Name" required autocomplete="off" />
                     <x-field name="email" label="Applicant's Email" type="email" required autocomplete="off" hint="The secure form link is sent here." />
                     <x-field name="phone" label="Phone (Optional)" type="tel" autocomplete="off" />
-                    <x-field name="client_reference" label="Your Reference (Optional)" hint="For example, a requisition or employee number." />
                 </div>
             </div>
         </section>
