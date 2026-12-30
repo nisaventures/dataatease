@@ -29,10 +29,24 @@ final class OrderWorkbook
     public const TABLES = ['employment' => ['Employers', 15], 'education' => ['Schools', 10], 'reference' => ['References', 10], 'licence' => ['Licenses', 10]];
 
     /** Sections asked once on the main sheet (beyond personal details and current address). */
-    public const SINGLE = ['address_history', 'driver_licence'];
+    public const SINGLE = ['driver_licence'];
+
+    /** Asked only online, never in the file (round 25: the file has the current address only). */
+    public const NOT_IN_FILE = ['address_history'];
+
+    /**
+     * Fields the file requires beyond the online form's own rules (round 25). A country that is
+     * required must be filled in (it no longer falls back to the United States).
+     */
+    public const REQUIRED_IN_FILE = [
+        'address' => ['country_code', 'state'],
+        'employment' => ['supervisor', 'country_code', 'state'],
+        'education' => ['start', 'state', 'country_code'],
+        'licence' => ['country_code', 'state'],
+    ];
 
     /** Personal-details fields asked with the applicant's name (name, email and phone come first). */
-    public const IDENTITY = ['middle_name', 'date_of_birth', 'national_id'];
+    public const IDENTITY = ['date_of_birth', 'national_id'];
 
     public static function sections(): array
     {
@@ -40,10 +54,30 @@ final class OrderWorkbook
             ->reject(fn ($k) => in_array($k, ['identity', 'address', 'documents'], true))->values()->all();
     }
 
-    /** Personal-details rows for the Applicant part of the main sheet. */
-    public static function identityRows(array $values = []): array
+    /** Personal-details rows for the Applicant part of the main sheet (Middle Name sits between First and Last Name). */
+    public static function identityRows(array $values = [], ?array $keys = null): array
     {
-        return array_map(fn ($key) => self::fieldRow('identity', $key, config("screening.section_fields.identity.{$key}"), 'identity.'.$key, '', $values), self::IDENTITY);
+        return array_map(fn ($key) => self::fieldRow('identity', $key, config("screening.section_fields.identity.{$key}"), 'identity.'.$key, '', $values), $keys ?? self::IDENTITY);
+    }
+
+    /** True when the file requires this field. */
+    private static function requiredInFile(string $section, string $key, array $field): bool
+    {
+        return in_array($key, self::REQUIRED_IN_FILE[$section] ?? [], true)
+            || ((bool) ($field['required'] ?? false) && ! isset($field['show_when']) && ! isset($field['default']));
+    }
+
+    /** Problems for file-required fields left empty (checked on the raw values, before any default). */
+    private static function missingInFile(string $section, array $raw, string $label): array
+    {
+        $errors = [];
+        foreach (self::REQUIRED_IN_FILE[$section] ?? [] as $key) {
+            if (trim((string) ($raw[$key] ?? '')) === '') {
+                $errors[] = $label.': '.config("screening.section_fields.{$section}.{$key}.label").': This field is required.';
+            }
+        }
+
+        return $errors;
     }
 
     /** Main-sheet rows after the searches: current address, previous address, driver's license, and where the tables are. */
@@ -95,13 +129,13 @@ final class OrderWorkbook
 
     private static function fieldRow(string $section, string $key, array $field, string $id, string $prefix, array $values): array
     {
-        // Fields that fall back to a default (Country: United States) can be left empty, so they carry no star.
-        $required = (bool) ($field['required'] ?? false) && ! isset($field['show_when']) && ! isset($field['default']);
+        // Fields that fall back to a default (Country: United States) carry no star, unless the file requires them.
+        $required = self::requiredInFile($section, $key, $field);
         $help = match ($field['type']) {
             'date' => 'Format: '.DateFormat::placeholder('date').'.',
             'month', 'month_select' => 'Format: '.DateFormat::placeholder('month').'.',
             'national_id' => '9 digits, for example 123-45-6789.',
-            'country' => 'Country name or 2-letter code. Empty means United States.',
+            'country' => in_array($key, self::REQUIRED_IN_FILE[$section] ?? [], true) ? 'Country name or 2-letter code, for example United States or US.' : 'Country name or 2-letter code. Empty means United States.',
             'state' => 'For the US, the 2-letter code, for example GA.',
             'tel' => 'For example, 404-555-0101.',
             'yes_no', 'checkbox' => 'Choose Yes or No.',
@@ -180,20 +214,29 @@ final class OrderWorkbook
             'email' => $applicant['email'] ?? null, 'phone' => $applicant['phone'] ?? null,
         ], fn ($v) => $v !== null);
         $data['identity'] = $check('identity', $identity, 'Personal Details') ?? [];
+        $raw = fn (string $prefix) => collect($by)->filter(fn ($v, $k) => str_starts_with((string) $k, $prefix))->keyBy(fn ($v, $k) => substr((string) $k, strlen($prefix)))->all();
+        $missing = self::missingInFile('address', $raw('address.'), 'Current Address');
+        $errors = array_merge($errors, $missing);
         $data['address'] = $check('address', self::input('address', $by, 'address.'), 'Current Address') ?? [];
 
         foreach (self::requirements($productIds) as $section => $rule) {
-            if (in_array($section, ['identity', 'address', 'documents'], true)) {
+            if (in_array($section, ['identity', 'address', 'documents'], true) || in_array($section, self::NOT_IN_FILE, true)) {
                 continue;
             }
-            $label = $section === 'address_history' ? 'Previous Address' : config("screening.sections.{$section}.label");
+            $label = config("screening.sections.{$section}.label");
             $entry = ucfirst(config("screening.sections.{$section}.entry", $label));
             $before = count($errors);
             $entries = [];
             if (isset(self::TABLES[$section])) {
                 foreach ($tables[$section] ?? [] as $n => $row) {
                     $input = self::input($section, $row, '');
-                    if (! $isEmpty($input) && ($clean = $check($section, $input, self::TABLES[$section][0].', row '.($row['_row'] ?? $n + 1)))) {
+                    if ($isEmpty($input)) {
+                        continue;
+                    }
+                    $where = self::TABLES[$section][0].', row '.($row['_row'] ?? $n + 1);
+                    $missing = self::missingInFile($section, $row, $where);
+                    $errors = array_merge($errors, $missing);
+                    if (($clean = $check($section, $input, $where)) && ! $missing) {
                         $entries[] = $clean;
                     }
                 }

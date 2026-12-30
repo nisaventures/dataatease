@@ -231,10 +231,13 @@ class ClientPortalTest extends TestCase
         $sheets = SimpleXlsx::readAll($path);
         $this->assertSame(['Order', 'Employers', 'Schools', 'References', 'Licenses', 'Lists'], array_keys($sheets));
         $labels = collect($sheets['Order'])->pluck('A')->filter()->values()->all();
-        $this->assertSame(['First Name *', 'Last Name *', 'Email *', 'Phone *', 'Middle Name', 'Date of Birth *', 'Social Security Number (SSN) *'], array_slice($labels, array_search('Applicant', $labels, true) + 1, 7));
+        $this->assertSame(['First Name *', 'Middle Name', 'Last Name *', 'Email *', 'Phone *', 'Date of Birth *', 'Social Security Number (SSN) *'], array_slice($labels, array_search('Applicant', $labels, true) + 1, 7));
+        $this->assertContains('Country *', $labels);
+        $this->assertContains('State / Region *', $labels);
         $this->assertNotContains('Your Reference', $labels);
         $this->assertNotContains('Who Completes the Application? *', $labels);
-        $this->assertContains('Previous Address', $labels);
+        $this->assertNotContains('Previous Address', $labels);
+        $this->assertSame('Supervisor Name and Title *', $sheets['Employers'][4]['D'] ?? null);
         $this->assertSame('@employment', $sheets['Employers'][1]['A']);
         $this->assertTrue(collect($sheets['Order'])->contains(fn ($r) => str_starts_with($r['A'] ?? '', 'Notes for Data At Ease')));
 
@@ -291,14 +294,19 @@ class ClientPortalTest extends TestCase
         $employment = Product::where('name', 'Employment Verification')->firstOrFail();
         $education = Product::where('name', 'Education Verification')->firstOrFail();
         $base = $this->applicantValues(['first_name' => 'Dana', 'last_name' => 'Lee', 'email' => 'dana@example.com', 'product:'.$employment->id => 'Yes', 'product:'.$education->id => 'Yes']);
-        $employer = fn (string $name, array $extra = []) => $extra + ['employer' => $name, 'position' => 'Nurse', 'line1' => '5 Oak Ave', 'postal_code' => '30303',
-            'city' => 'Atlanta', 'state' => 'GA', 'is_current' => 'No', 'start' => '01/2015', 'end' => '12/2019', 'may_contact' => 'Yes'];
-        $school = ['institution' => 'Stanford University', 'degree' => "Master's Degree", 'graduated' => 'Yes', 'graduation' => '06/2015', 'city' => 'Stanford', 'state' => 'CA'];
+        $employer = fn (string $name, array $extra = []) => $extra + ['employer' => $name, 'position' => 'Nurse', 'supervisor' => 'Pat Lee, Manager', 'line1' => '5 Oak Ave', 'postal_code' => '30303',
+            'country_code' => 'US', 'city' => 'Atlanta', 'state' => 'GA', 'is_current' => 'No', 'start' => '01/2015', 'end' => '12/2019', 'may_contact' => 'Yes'];
+        $school = ['institution' => 'Stanford University', 'degree' => "Master's Degree", 'graduated' => 'Yes', 'graduation' => '06/2015', 'start' => '09/2013', 'city' => 'Stanford', 'state' => 'CA', 'country_code' => 'United States'];
 
         // Empty rows in between are skipped; problems name the sheet and row.
         $tables = ['employment' => [$employer('Acme', ['is_current' => 'Yes', 'end' => '']), [], $employer('')], 'education' => [$school]];
         $this->post('/portal/orders/bulk', ['file' => $this->orderFile($base, 'order.xlsx', $tables), 'release' => $this->signedRelease()]);
         $this->get('/portal/orders/bulk')->assertSee('Employers, row 3: Employer:', false);
+
+        // The file requires the supervisor, country and state for employers; the school's attended-from date, state and country.
+        $this->post('/portal/orders/bulk', ['file' => $this->orderFile($base, 'order.xlsx', ['employment' => [$employer('Acme', ['supervisor' => '', 'country_code' => ''])], 'education' => [array_merge($school, ['start' => ''])]]), 'release' => $this->signedRelease()]);
+        $this->get('/portal/orders/bulk')->assertSee('Employers, row 1: Supervisor Name and Title: This field is required.')
+            ->assertSee('Employers, row 1: Country: This field is required.')->assertSee('Schools, row 1: Attended From: This field is required.');
 
         // Twelve employers (more than the rows prepared are fine too) and one school.
         $tables['employment'] = array_map(fn ($n) => $employer('Employer '.$n), range(1, 12));

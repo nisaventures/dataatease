@@ -83,6 +83,7 @@ class BulkOrderController extends Controller
             ['cells' => ['Field', 'Your Entry', 'Instructions'], 'style' => 'header'],
             ['cells' => ['Applicant'], 'style' => 'section'],
             $field('first_name', 'First Name', true, 'As shown on the applicant\'s ID.'),
+            ...OrderWorkbook::identityRows($values, ['middle_name']),
             $field('last_name', 'Last Name', true, 'As shown on the applicant\'s ID.'),
             $field('email', 'Email', true, 'The applicant\'s email address.'),
             $field('phone', 'Phone', true, 'For example, 404-555-0101.'),
