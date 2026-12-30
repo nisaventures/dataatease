@@ -1,7 +1,7 @@
 <x-layouts.ops title="Work Queues">
     <h1 class="sr-only">Work Queues</h1>
 
-    <nav class="tabs" aria-label="Queues">
+    <nav class="tabs tabs-center" aria-label="Queues">
         @foreach (\App\Http\Controllers\Ops\Cases\CaseController::QUEUES as $key => $label)
             <a href="{{ route('ops.cases.index', array_filter(['queue' => $key, 'q' => $search, 'client' => request('client'), 'assignee' => request('assignee'), 'sort' => $sort !== 'queue' ? $sort : null] + $filters)) }}" class="tab" @if ($queue === $key) aria-current="page" @endif>
                 {{ $label }}@if (isset($counts[$key]) && $counts[$key])<span class="badge badge-accent no-dot">{{ $counts[$key] }}</span>@endif

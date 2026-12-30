@@ -1732,3 +1732,41 @@ document.addEventListener('change', function (e) {
     save();
   });
 }());
+
+/*
+ * Tag columns (round 25): in every table, a column whose cells hold only a tag (status badge,
+ * days badge) or nothing is centered, heading included, so the heading lines up with the tags.
+ * Runs again when a list refreshes (live search, polling).
+ */
+(function () {
+  function isTag(cell) {
+    var kids = Array.prototype.filter.call(cell.childNodes, function (n) { return n.nodeType === 1 || (n.nodeType === 3 && n.textContent.trim() !== ''); });
+    if (kids.length === 0) { return null; }
+    if (kids.length === 1 && kids[0].nodeType === 3 && /^[—–-]$/.test(kids[0].textContent.trim())) { return null; }
+    return kids.length === 1 && kids[0].nodeType === 1 && kids[0].matches('.badge, .days-badge');
+  }
+  function align(table) {
+    var head = table.tHead && table.tHead.rows[0];
+    var body = table.tBodies[0];
+    if (!head || !body) { return; }
+    for (var c = 0; c < head.cells.length; c++) {
+      var tags = 0, other = 0;
+      Array.prototype.forEach.call(body.rows, function (row) {
+        if (row.cells.length !== head.cells.length) { return; } // empty-state rows span the table
+        var t = isTag(row.cells[c]);
+        if (t === true) { tags++; } else if (t === false) { other++; }
+      });
+      var center = tags > 0 && other === 0;
+      head.cells[c].classList.toggle('col-center', center);
+      Array.prototype.forEach.call(body.rows, function (row) { if (row.cells[c] && row.cells.length === head.cells.length) { row.cells[c].classList.toggle('col-center', center); } });
+    }
+  }
+  function run() { document.querySelectorAll('table.table').forEach(align); }
+  run();
+  var pending = null;
+  new MutationObserver(function (list) {
+    if (!list.some(function (m) { return m.target.closest && m.target.closest('table, .table-wrap, [id$="-results"]'); })) { return; }
+    clearTimeout(pending);
+    pending = setTimeout(run, 50);
+  }).observe(document.body, { childList: true, subtree: true });
+}());
