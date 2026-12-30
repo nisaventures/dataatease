@@ -16,6 +16,7 @@ use App\Models\StaffUser;
 use App\Notifications\ApplicantFormInvitation;
 use App\Services\OrderPlacement;
 use App\Services\Reports;
+use App\Support\DrawnSignature;
 use Database\Seeders\ConsentDocumentSeeder;
 use Database\Seeders\DefaultFormTemplateSeeder;
 use Database\Seeders\ProductCatalogSeeder;
@@ -327,5 +328,46 @@ class ApplicantFormTest extends TestCase
             [Product::where('legacy_id', 5)->value('id')], null, 'applicant');
         $this->assertStringContainsString('(new text)', $new->releasePages()->first()['consent']['body']);
         $this->assertSame(2, FormTemplateVersion::count(), 'One new form version, not one per order.');
+    }
+
+    public function test_signed_authorization_pdf_always_states_the_handwritten_signature(): void
+    {
+        Storage::fake('local');
+        [$order] = $this->placeOrder($this->products(5), 'client');
+        $version = DB::table('consent_document_versions')->value('id');
+        $consent = $order->consents()->create(['page_key' => 'authorization', 'consent_document_version_id' => $version, 'text_sha256' => str_repeat('a', 64),
+            'typed_name' => 'Jamie Rivera', 'signed_at' => now(), 'ip_address' => '203.0.113.5']);
+        $render = fn () => view('reports.authorization', ['order' => $order->fresh(), 'consents' => $order->consents()->with('version.document')->get(),
+            'release' => $order->documents()->where('category', 'signed_release')->first(), 'title' => 'Signed Disclosure and Authorization', 'compact' => true,
+            'reports' => app(Reports::class), 'generatedAt' => now()])->render();
+
+        // Typed only: said plainly instead of leaving the line out.
+        $this->assertStringContainsString('Typed electronic signature only', $render());
+
+        // An uploaded signed copy is pointed to.
+        Document::storeContents($order, '%PDF-1.4', 'signed-copy.pdf', 'application/pdf', 'signed_release', $this->client);
+        $this->assertStringContainsString('Handwritten, on the signed authorization uploaded', $render());
+
+        // The applicant's signature drawn on screen for this order is used.
+        [$png] = DrawnSignature::decode($this->drawnSignature());
+        DrawnSignature::store($order, $png, $this->client);
+        $this->assertStringContainsString('<img src="data:image/png;base64,', $render());
+    }
+
+    public function test_on_behalf_signature_page_also_takes_the_applicants_handwritten_signature(): void
+    {
+        Storage::fake('local');
+        [$order] = $this->placeOrder($this->products(5), 'client');
+        // An older form version whose signature page was not applicant-only (filled on behalf with a typed name only).
+        $pages = collect($order->formVersion->pages)->map(fn ($p) => $p['key'] === 'authorization' ? ['applicant_only' => false] + $p : $p)->all();
+        DB::table('form_template_versions')->where('id', $order->form_template_version_id)->update(['pages' => json_encode($pages)]);
+        foreach (['welcome', 'personal_details', 'current_address', 'fcra_disclosure'] as $k) {
+            $order->progress()->create(['page_key' => $k, 'completed_by_role' => 'client', 'completed_at' => now()]);
+        }
+        $url = "/portal/orders/{$order->uuid}/form/authorization";
+        $this->actingAs($this->client, 'client')->get($url)->assertOk()->assertSee('Applicant Signs Here')->assertSee('data-sign-pad', false);
+        $this->post($url, ['acknowledge' => 1, 'typed_name' => 'Jamie Rivera'])->assertSessionHasErrors(['drawn_signature']);
+        $this->post($url, ['acknowledge' => 1, 'typed_name' => 'Jamie Rivera', 'drawn_signature' => $this->drawnSignature()])->assertSessionHasNoErrors();
+        $this->assertNotNull($order->consents()->where('page_key', 'authorization')->value('signature_document_id'));
     }
 }

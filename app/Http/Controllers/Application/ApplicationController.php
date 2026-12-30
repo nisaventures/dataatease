@@ -169,12 +169,10 @@ class ApplicationController extends Controller
             if ($typed !== $expected && $typed !== $full) {
                 $problems['typed_name'] = 'Type your full name exactly as entered on the personal details page: '.$order->applicant->first_name.' '.$order->applicant->last_name.'.';
             }
-            if ($form->context->isApplicant()) {
-                // The applicant also signs by hand in the signature box.
-                [$drawn, $problem] = DrawnSignature::decode($request->input('drawn_signature'));
-                if ($problem) {
-                    $problems['drawn_signature'] = $problem;
-                }
+            // The applicant also signs by hand in the signature box (round 25: also when someone completes the form for them).
+            [$drawn, $problem] = DrawnSignature::decode($request->input('drawn_signature'));
+            if ($problem) {
+                $problems['drawn_signature'] = $form->context->isApplicant() ? $problem : str_replace('Please sign', 'Ask the applicant to sign', $problem);
             }
             if ($problems) {
                 throw ValidationException::withMessages($problems);

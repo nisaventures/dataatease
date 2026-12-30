@@ -15,8 +15,19 @@
         </div>
         <table class="facts auth-facts">
             <tr><td class="k">Electronic Signature</td><td>“{{ $consent->typed_name }}”</td></tr>
-            @php $sigData = \App\Support\DrawnSignature::dataUrl($consent->signature_document_id); @endphp
-            @if ($sigData)<tr><td class="k">Signature</td><td><img src="{{ $sigData }}" alt="Signature" class="auth-signature"></td></tr>@endif
+            @php
+                // The handwritten signature: the one drawn with this consent, otherwise the applicant's signature drawn
+                // on screen for this order (signed release); older orders may only have an uploaded signed copy.
+                $sigData = \App\Support\DrawnSignature::dataUrl($consent->signature_document_id)
+                    ?? \App\Support\DrawnSignature::dataUrl($order->documents()->where('category', 'signature')->latest('id')->value('id'));
+            @endphp
+            @if ($sigData)
+                <tr><td class="k">Signature</td><td><img src="{{ $sigData }}" alt="Signature" class="auth-signature"></td></tr>
+            @elseif ($release)
+                <tr><td class="k">Signature</td><td>Handwritten, on the signed authorization uploaded {{ $release->created_at->appDateTime() }} ({{ $release->original_name }})</td></tr>
+            @else
+                <tr><td class="k">Signature</td><td>Typed electronic signature only (no handwritten signature was collected)</td></tr>
+            @endif
             <tr><td class="k">Date and Time</td><td>{{ $consent->signed_at->appDateTime() }} {{ $consent->signed_at->format('T') }}</td></tr>
             <tr><td class="k">IP Address</td><td>{{ $consent->ip_address ?: '—' }}</td></tr>
             <tr><td class="k">Text Fingerprint</td><td class="small">SHA-256 {{ $consent->text_sha256 }}</td></tr>
