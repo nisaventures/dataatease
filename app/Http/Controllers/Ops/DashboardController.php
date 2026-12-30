@@ -7,9 +7,12 @@ use App\Http\Controllers\Portal\DashboardController as PortalDashboard;
 use App\Models\AuditLog;
 use App\Models\Company;
 use App\Models\Order;
+use App\Models\OrderMessage;
 use App\Models\OrderSearch;
 use App\Models\SearchActivity;
 use App\Models\StaffUser;
+use App\Models\TimeOffRequest;
+use App\Support\DashboardLayout;
 use App\Support\RecordsFoundPeriod;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
@@ -51,6 +54,15 @@ class DashboardController extends Controller
             'clients' => Company::orderBy('name')->get(['id', 'name']),
             'trend' => PortalDashboard::ordersOverTime($client, $periods['trend']),
             'activity' => self::groupedActivity(),
+            // Round 25 widgets and the person's layout.
+            'widgets' => DashboardLayout::for('ops', $request->user('staff')),
+            'mySearches' => OrderSearch::where('assigned_to', $request->user('staff')->id)->whereIn('status', ['requested', 'ongoing'])
+                ->whereHas('order')->with(['order.applicant', 'product'])->latest('id')->limit(8)->get(),
+            'clientMessages' => OrderMessage::where('author_type', 'client_user')->whereNull('read_by_staff_at')
+                ->whereHas('order')->with(['order.applicant', 'order.company'])->latest('id')->limit(8)->get(),
+            'recentlyCompleted' => Order::where('status', 'completed')->with(['applicant', 'company'])->latest('completed_at')->limit(8)->get(),
+            'timeOff' => TimeOffRequest::where('status', 'approved')->whereDate('end_date', '>=', today())->whereDate('start_date', '<=', today()->addDays(7))
+                ->with('staff')->orderBy('start_date')->limit(10)->get(),
         ]);
     }
 

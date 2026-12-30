@@ -7,6 +7,7 @@ use App\Http\Controllers\Portal\DashboardController;
 use App\Models\ClientUser;
 use App\Models\Company;
 use App\Support\Audit;
+use App\Support\DashboardLayout;
 use Illuminate\Support\Facades\View as ViewFactory;
 use Illuminate\View\View;
 
@@ -25,6 +26,6 @@ class ClientPreviewController extends Controller
         Audit::event('client_portal_previewed', $company);
         ViewFactory::share('portalPreview', ['company' => $company, 'user' => $user]);
 
-        return view('portal.dashboard', ['user' => $user] + DashboardController::data($company));
+        return view('portal.dashboard', ['user' => $user, 'widgets' => DashboardLayout::defaults('portal')] + DashboardController::data($company));
     }
 }

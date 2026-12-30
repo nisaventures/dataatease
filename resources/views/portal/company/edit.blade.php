@@ -48,4 +48,15 @@
         </section>
         <div class="text-right"><button type="submit" class="btn btn-primary"><x-icon name="check" /> Save</button></div>
     </form>
+
+    @if ($members)
+        @php $active = $members->where('is_active', true)->count(); @endphp
+        <section class="mt-3" id="team" aria-labelledby="team-title">
+            <div class="section-head">
+                <h2 id="team-title">Team</h2>
+                <p class="small muted mb-0">People at {{ $company->name }} who can use the Client Portal · {{ $active }} of {{ $company->max_users }} active {{ str('user')->plural($company->max_users) }}</p>
+            </div>
+            @include('portal.team._list')
+        </section>
+    @endif
 </x-layouts.portal>

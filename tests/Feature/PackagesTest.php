@@ -138,7 +138,7 @@ class PackagesTest extends TestCase
         $manager = ClientUser::factory()->create(['company_id' => $this->admin->company_id, 'is_active' => true]);
         $manager->assignRole('Client Manager');
 
-        $this->get('/portal/team')->assertOk()->assertDontSee('Deactivate')->assertDontSee('Delete')
+        $this->get('/portal/company')->assertOk()->assertDontSee('Deactivate')->assertDontSee('Delete')
             ->assertSee('Complete access, including this team list, the company profile and packages.', false);
         $this->get('/portal/packages')->assertOk()->assertSee('custom-built collection')->assertDontSee('luster');
     }

@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\CandidateUploadController;
+use App\Http\Controllers\DashboardLayoutController;
 use App\Http\Controllers\LookupController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Ops;
@@ -49,6 +50,8 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
 
     Route::middleware(['auth:staff', 'account.usable:ops'])->group(function () {
         Route::get('/', [Ops\DashboardController::class, 'index'])->name('dashboard');
+        Route::put('dashboard/layout', [DashboardLayoutController::class, 'update'])->defaults('area', 'ops')->middleware('throttle:120,1')->name('dashboard.layout');
+        Route::post('dashboard/layout/reset', [DashboardLayoutController::class, 'reset'])->defaults('area', 'ops')->name('dashboard.layout.reset');
         Route::get('two-factor/recovery-codes', [TwoFactorController::class, 'recoveryCodes'])->name('two-factor.recovery-codes');
         Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
         Route::put('preferences/theme', [PreferenceController::class, 'theme'])->name('preferences.theme');
@@ -321,6 +324,8 @@ Route::prefix('portal')->name('portal.')->group(function () use ($authRoutes) {
 
     Route::middleware(['auth:client', 'account.usable:portal'])->group(function () {
         Route::get('/', [Portal\DashboardController::class, 'index'])->name('dashboard');
+        Route::put('dashboard/layout', [DashboardLayoutController::class, 'update'])->defaults('area', 'portal')->middleware('throttle:120,1')->name('dashboard.layout');
+        Route::post('dashboard/layout/reset', [DashboardLayoutController::class, 'reset'])->defaults('area', 'portal')->name('dashboard.layout.reset');
 
         // Invoices (Part 8)
         Route::middleware('permission:packages.manage,client')->group(function () {

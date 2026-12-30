@@ -20,9 +20,12 @@ class CompanyController extends Controller
 
     public function edit(Request $request): View
     {
+        $company = $request->user('client')->company;
+
         return view('portal.company.edit', [
-            'company' => $request->user('client')->company,
+            'company' => $company,
             'countries' => Country::forSelect()->get(),
+            'members' => $request->user('client')->can('users.manage') ? $company->users()->with('roles')->orderByDesc('is_active')->orderBy('name')->get() : null,
         ]);
     }
 

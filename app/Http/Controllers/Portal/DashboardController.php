@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Portal;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Company;
+use App\Models\Invoice;
 use App\Models\Order;
 use App\Models\OrderSearch;
 use App\Models\OrderStatusHistory;
+use App\Support\DashboardLayout;
 use App\Support\Features;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
@@ -21,7 +23,7 @@ class DashboardController extends Controller
     {
         $user = $request->user('client')->load('company');
 
-        return view('portal.dashboard', ['user' => $user] + self::data($user->company, $request->only(['orders', 'searches'])));
+        return view('portal.dashboard', ['user' => $user, 'widgets' => DashboardLayout::for('portal', $user)] + self::data($user->company, $request->only(['orders', 'searches'])));
     }
 
     /** Shared with the read-only "View as client" preview. */
@@ -37,6 +39,9 @@ class DashboardController extends Controller
             'periods' => $periods = ['orders' => self::period($filters['orders'] ?? null), 'searches' => self::period($filters['searches'] ?? null)],
             'ordersOverTime' => self::ordersOverTime($company, $periods['orders']),
             'searchesByType' => self::searchesByType($company, $periods['searches']),
+            'reportsReady' => Order::forCompany($company)->where('status', 'completed')->with('applicant')->latest('completed_at')->limit(6)->get(),
+            'openInvoices' => Invoice::where('company_id', $company->id)->whereIn('status', ['issued', 'partially_paid'])->orderBy('due_date')->get()
+                ->filter(fn ($i) => (float) $i->balance() > 0)->values(),
         ];
     }
 

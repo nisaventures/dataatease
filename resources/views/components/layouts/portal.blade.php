@@ -11,7 +11,8 @@
         ['Orders', 'folder', 'portal.orders.index', null],
         $preview || $client->can('packages.manage') ? ['Packages', 'layers', 'portal.packages.index', null] : null,
         $preview || $client->can('invoices.view') ? ['Invoices', 'receipt', 'portal.invoices.index', null] : null,
-        ($preview || $client->can('users.manage')) && ! $signedInAs ? ['Team', 'users', 'portal.team.index', null] : null,
+        // Round 25: Team is read only, so it lives at the bottom of the Company Profile (and on its own page for people without that profile).
+        ! $preview && $client->can('users.manage') && ! $client->can('company.edit') && ! $signedInAs ? ['Team', 'users', 'portal.team.index', null] : null,
     ]);
 @endphp
 <!doctype html>
@@ -61,7 +62,7 @@
     <div class="dropdown">
         <button type="button" class="avatar-btn" data-dropdown-toggle aria-haspopup="menu" aria-expanded="false">
             <span class="avatar">{{ $client->initials() }}</span>
-            <span class="only-desktop">{{ $client->name }}</span>
+            <span class="only-desktop avatar-name" title="{{ $client->name }}">{{ $client->name }}</span>
         </button>
         <div class="menu glass glass-strong" role="menu">
             <div class="menu-header">

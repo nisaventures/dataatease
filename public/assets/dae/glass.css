@@ -1396,3 +1396,79 @@ a.hbar-name:hover { color: var(--accent); }
 .dashboard-titles { display: contents; }
 .dashboard-titles .card-header > h3 { display: inline-flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; color: var(--ink); letter-spacing: -.005em; }
 .dashboard-titles .card-header > h3::before { content: ""; flex: none; width: 4px; height: 18px; border-radius: 2px; background: linear-gradient(180deg, #FF5757, #D4418E 55%, #9B27B0); }
+
+/* ============================================================ Dashboard widgets (round 25)
+   12-column grid; each widget spans span-c3…span-c12 columns. Drag the grip to move, the
+   right/bottom edges or the corner to resize, the arrow to collapse. Saved per person. */
+.dash-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 20px; align-items: stretch; grid-auto-flow: row dense; }
+.dash-grid > .span-c3 { grid-column: span 3; } .dash-grid > .span-c4 { grid-column: span 4; } .dash-grid > .span-c5 { grid-column: span 5; }
+.dash-grid > .span-c6 { grid-column: span 6; } .dash-grid > .span-c7 { grid-column: span 7; } .dash-grid > .span-c8 { grid-column: span 8; }
+.dash-grid > .span-c9 { grid-column: span 9; } .dash-grid > .span-c10 { grid-column: span 10; } .dash-grid > .span-c11 { grid-column: span 11; }
+.dash-grid > .span-c12 { grid-column: 1 / -1; }
+.widget { position: relative; display: flex; flex-direction: column; min-width: 0; }
+.widget > .widget-body { flex: 1 1 auto; min-height: 0; }
+.widget.has-height > .widget-body { overflow: auto; }
+.widget .widget-head { gap: 8px; }
+.widget .widget-head > h3 { flex: 1 1 auto; min-width: 0; margin: 0; }
+.widget-head-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
+.widget-head-tools .widget-tools { flex-wrap: wrap; }
+.widget-grip, .widget-collapse { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: grab; }
+.widget-collapse { cursor: pointer; }
+.widget-grip:hover, .widget-collapse:hover { background: var(--accent-soft); color: var(--accent); }
+.widget-grip:focus-visible, .widget-collapse:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.widget-grip .icon, .widget-collapse .icon { width: 16px; height: 16px; }
+.widget-collapse .icon { transition: transform var(--dur-fast) var(--ease); }
+.widget.is-collapsed .widget-collapse .icon { transform: rotate(-90deg); }
+.widget.is-collapsed { height: auto !important; }
+.widget.is-collapsed > .card-header { padding-bottom: 18px; }
+.widget.is-collapsed .widget-resize-y, .widget.is-collapsed .widget-resize-xy { display: none; }
+.widget-plain { background: transparent; border: 0; box-shadow: none; backdrop-filter: none; }
+.widget-plain > .card-header { padding: 0 0 10px; }
+.widget-plain > .widget-body { padding: 0; }
+.widget-resize { position: absolute; z-index: 2; }
+.widget-resize-x { top: 14px; bottom: 14px; right: -8px; width: 14px; cursor: ew-resize; }
+.widget-resize-y { left: 14px; right: 14px; bottom: -8px; height: 14px; cursor: ns-resize; }
+.widget-resize-xy { right: -6px; bottom: -6px; width: 18px; height: 18px; cursor: nwse-resize; }
+.widget-resize-xy::after { content: ""; position: absolute; right: 8px; bottom: 8px; width: 9px; height: 9px; border-right: 2px solid var(--line-strong, var(--line)); border-bottom: 2px solid var(--line-strong, var(--line)); border-radius: 0 0 3px 0; opacity: 0; transition: opacity var(--dur-fast) var(--ease); }
+.widget:hover .widget-resize-xy::after { opacity: 1; }
+.widget-resize-x:hover::before, .widget-resize-y:hover::before, .widget.is-resizing .widget-resize::before { content: ""; position: absolute; background: var(--accent); border-radius: 2px; opacity: .55; }
+.widget-resize-x:hover::before { top: 0; bottom: 0; left: 6px; width: 2px; }
+.widget-resize-y:hover::before { left: 0; right: 0; top: 6px; height: 2px; }
+.widget.is-resizing { outline: 2px dashed var(--accent-border); outline-offset: 2px; user-select: none; }
+.widget.is-dragging { opacity: .45; }
+.widget.drop-before { box-shadow: -4px 0 0 0 var(--accent); }
+.widget.drop-after { box-shadow: 4px 0 0 0 var(--accent); }
+.widget-row { padding: 8px 0; border-bottom: 1px solid var(--line); gap: 10px; }
+.widget-row:last-child { border-bottom: 0; }
+.quick-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.quick-action { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); text-decoration: none; }
+.quick-action:hover { border-color: var(--accent-border); background: var(--accent-soft); }
+.quick-action > .icon { flex: none; width: 20px; height: 20px; color: var(--accent); }
+.quick-action > span { display: flex; flex-direction: column; min-width: 0; }
+.customize-list { display: grid; gap: 4px; }
+.customize-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.customize-row:last-child { border-bottom: 0; }
+.customize-row .select { width: 170px; flex: none; }
+.empty h4 { margin: 6px 0 2px; font-size: 15px; }
+@media (max-width: 1100px) {
+  .dash-grid > .span-c3, .dash-grid > .span-c4, .dash-grid > .span-c5 { grid-column: span 6; }
+  .dash-grid > .span-c7, .dash-grid > .span-c8, .dash-grid > .span-c9, .dash-grid > .span-c10, .dash-grid > .span-c11 { grid-column: 1 / -1; }
+}
+@media (max-width: 900px) {
+  .dash-grid > [class*="span-c"] { grid-column: 1 / -1; }
+  .widget-resize { display: none; }
+  .widget { height: auto !important; }
+  .customize-row { flex-wrap: wrap; }
+  .customize-row .select { width: 100%; }
+}
+
+/* Header: the signed-in name stays on one line (round 25). */
+.avatar-btn .avatar-name { white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+/* Company Profile: the read-only Team list at the bottom (round 25). */
+.section-head { margin: 0 0 14px; }
+.section-head h2 { font-size: 20px; margin: 0 0 4px; }
+/* Widget header: grip, arrow and title on the left; the widget's own controls on the right (wrapping below when narrow). */
+.widget .widget-head { flex-wrap: wrap; justify-content: flex-start; column-gap: 4px; row-gap: 10px; }
+.widget .widget-head > h3 { flex: 0 1 auto; margin-right: 8px; }
+.widget .widget-head-tools { margin-left: auto; }
+.widget .widget-grip { margin-left: -8px; }

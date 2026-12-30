@@ -1585,3 +1585,150 @@ document.addEventListener('change', function (e) {
     });
   });
 }());
+
+/*
+ * Dashboard widgets (round 25): drag the grip to move a widget (or use the arrow keys on it),
+ * drag the right edge, bottom edge or corner to resize (widths snap to a 12-column grid),
+ * double-click the bottom edge for automatic height, and collapse with the arrow.
+ * Every change is saved for this person (PUT …/dashboard/layout).
+ */
+(function () {
+  var grid = document.querySelector('[data-dashboard]');
+  if (!grid) { return; }
+  var url = grid.getAttribute('data-dashboard');
+  var tokenMeta = document.querySelector('meta[name="csrf-token"]');
+  var token = tokenMeta ? tokenMeta.getAttribute('content') : '';
+  var widgets = function () { return Array.prototype.slice.call(grid.querySelectorAll(':scope > [data-widget]')); };
+  var small = function () { return window.matchMedia('(max-width: 900px)').matches; };
+
+  function setCols(w, n) {
+    n = Math.max(3, Math.min(12, n));
+    w.className = w.className.replace(/\bspan-c\d+\b/, 'span-c' + n);
+    w.setAttribute('data-cols', String(n));
+  }
+  function setHeight(w, h) {
+    if (h) {
+      w.style.height = h + 'px';
+      w.setAttribute('data-height', String(h));
+      w.classList.add('has-height');
+    } else {
+      w.style.height = '';
+      w.removeAttribute('data-height');
+      w.classList.remove('has-height');
+    }
+  }
+  widgets().forEach(function (w) { var h = parseInt(w.getAttribute('data-height') || '', 10); if (h) { setHeight(w, h); } });
+
+  var timer = null;
+  function save() {
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      var data = { widgets: widgets().map(function (w) {
+        return { key: w.getAttribute('data-widget'), cols: parseInt(w.getAttribute('data-cols'), 10), height: w.getAttribute('data-height') ? parseInt(w.getAttribute('data-height'), 10) : null, collapsed: w.classList.contains('is-collapsed') };
+      }) };
+      fetch(url, { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': token }, body: JSON.stringify(data) });
+    }, 400);
+  }
+
+  // Collapse and expand.
+  grid.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-widget-collapse]');
+    if (!b) { return; }
+    var w = b.closest('[data-widget]');
+    var body = w.querySelector('.widget-body');
+    var collapsed = !w.classList.contains('is-collapsed');
+    w.classList.toggle('is-collapsed', collapsed);
+    body.hidden = collapsed;
+    var title = w.querySelector('h3') ? w.querySelector('h3').textContent.trim() : '';
+    b.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    b.setAttribute('aria-label', (collapsed ? 'Expand ' : 'Collapse ') + title);
+    save();
+  });
+
+  // Resize by dragging an edge or the corner.
+  grid.addEventListener('pointerdown', function (e) {
+    var handle = e.target.closest('[data-widget-resize]');
+    if (!handle || small()) { return; }
+    e.preventDefault();
+    var w = handle.closest('[data-widget]');
+    var mode = handle.getAttribute('data-widget-resize');
+    var gap = parseFloat(getComputedStyle(grid).columnGap) || 20;
+    var col = (grid.getBoundingClientRect().width - gap * 11) / 12;
+    var rect = w.getBoundingClientRect();
+    w.classList.add('is-resizing');
+    handle.setPointerCapture(e.pointerId);
+    function move(ev) {
+      if (mode !== 'y') { setCols(w, Math.round((ev.clientX - rect.left + gap) / (col + gap))); }
+      if (mode !== 'x') { setHeight(w, Math.max(140, Math.min(1600, Math.round(ev.clientY - rect.top)))); }
+    }
+    function up() {
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', up);
+      handle.removeEventListener('pointercancel', up);
+      w.classList.remove('is-resizing');
+      save();
+    }
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', up);
+    handle.addEventListener('pointercancel', up);
+  });
+  grid.addEventListener('dblclick', function (e) {
+    var handle = e.target.closest('[data-widget-resize="y"], [data-widget-resize="xy"]');
+    if (!handle) { return; }
+    setHeight(handle.closest('[data-widget]'), null);
+    save();
+  });
+
+  // Move: drag the grip onto another widget, or use the arrow keys on the grip.
+  var dragging = null;
+  function clearMarks() { widgets().forEach(function (w) { w.classList.remove('drop-before', 'drop-after'); }); }
+  grid.addEventListener('dragstart', function (e) {
+    var grip = e.target.closest('[data-widget-grip]');
+    if (!grip) { return; }
+    dragging = grip.closest('[data-widget]');
+    dragging.classList.add('is-dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    try { e.dataTransfer.setData('text/plain', dragging.id); e.dataTransfer.setDragImage(dragging, 20, 20); } catch (err) { /* older browsers */ }
+  });
+  grid.addEventListener('dragover', function (e) {
+    if (!dragging) { return; }
+    var target = e.target.closest('[data-widget]');
+    if (!target || target === dragging) { return; }
+    e.preventDefault();
+    var r = target.getBoundingClientRect();
+    var before = (e.clientX - r.left) < r.width / 2;
+    clearMarks();
+    target.classList.add(before ? 'drop-before' : 'drop-after');
+  });
+  grid.addEventListener('drop', function (e) {
+    if (!dragging) { return; }
+    var target = e.target.closest('[data-widget]');
+    e.preventDefault();
+    if (target && target !== dragging) {
+      grid.insertBefore(dragging, target.classList.contains('drop-before') ? target : target.nextSibling);
+      save();
+    }
+  });
+  grid.addEventListener('dragend', function () {
+    if (dragging) { dragging.classList.remove('is-dragging'); }
+    dragging = null;
+    clearMarks();
+  });
+  grid.addEventListener('keydown', function (e) {
+    var grip = e.target.closest('[data-widget-grip]');
+    if (!grip) { return; }
+    var w = grip.closest('[data-widget]');
+    var list = widgets();
+    var i = list.indexOf(w);
+    if ((e.key === 'ArrowUp' || e.key === 'ArrowLeft') && i > 0) {
+      grid.insertBefore(w, list[i - 1]);
+    } else if ((e.key === 'ArrowDown' || e.key === 'ArrowRight') && i < list.length - 1) {
+      grid.insertBefore(w, list[i + 1].nextSibling);
+    } else {
+      return;
+    }
+    e.preventDefault();
+    grip.focus();
+    save();
+  });
+}());

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Portal;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -13,9 +14,12 @@ use Illuminate\View\View;
  */
 class TeamController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
         $company = $request->user('client')->company;
+        if ($request->user('client')->can('company.edit')) {
+            return redirect()->to(route('portal.company.edit').'#team'); // round 25: shown at the bottom of the Company Profile
+        }
 
         return view('portal.team.index', [
             'company' => $company,

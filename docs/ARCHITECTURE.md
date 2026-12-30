@@ -130,3 +130,7 @@ A published applicant-form version holds a copy of each consent text. `FormTempl
 ## Team Chat reactions and attachments (round 25)
 
 Reactions (`chat_reactions`, kinds in `ChatReaction::KINDS`: 👍 ❓ ✅ ❌) toggle per person; the conversation poll also returns the reaction bars of the last 100 messages. Attachments are `documents` owned by the message (category `chat_attachment`), up to 5 per message, 10 MB each; served only to conversation members (`ops.chat.attachment`). Images pass through `App\Support\ImageCompressor` (GD): scaled to at most 2560 px, photos JPEG quality 85, PNG kept lossless at maximum compression, and the original kept when that is smaller. Pasting a screenshot into the message box attaches it.
+
+## Dashboard widgets (round 25)
+
+Both dashboards render `partials/dashboard-grid` with the widgets from `App\Support\DashboardLayout` (`WIDGETS` lists each area's widgets, default width in 12-column units, default visibility and permission). Widget bodies live in `resources/views/{ops,portal}/widgets/{key}.blade.php`, optional header controls in `{key}-tools.blade.php`. Each person's layout (order, width, height, collapsed, hidden) is a system setting `dashboard_layout.{area}.{user id}`, saved by `DashboardLayoutController` (`PUT …/dashboard/layout`, `POST …/dashboard/layout/reset`; the area comes from the route default). Moving, resizing and collapsing are in `glass.js` (data-widget hooks).

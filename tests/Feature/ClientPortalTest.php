@@ -73,7 +73,8 @@ class ClientPortalTest extends TestCase
         $other = ClientUser::factory()->for($this->admin->company)->create(['name' => 'Morgan Lee']);
         $other->assignRole('Client Manager');
 
-        $this->get('/portal/team')->assertOk()->assertSee($this->admin->email)->assertSee('Morgan Lee')->assertSee('2 of 2 active users')
+        $this->get('/portal/team')->assertRedirect('/portal/company#team');
+        $this->get('/portal/company')->assertOk()->assertSee('id="team"', false)->assertSee($this->admin->email)->assertSee('Morgan Lee')->assertSee('2 of 2 active users')
             ->assertSee('Data At Ease sets up your team')
             ->assertDontSee('Send Invitation')->assertDontSee('Deactivate')->assertDontSee('Edit Role')->assertDontSee('Delete');
 
@@ -89,7 +90,7 @@ class ClientPortalTest extends TestCase
     public function test_team_is_isolated_and_limited_to_administrators(): void
     {
         $outsider = ClientUser::factory()->create(['name' => 'Other Company Person']);
-        $this->get('/portal/team')->assertOk()->assertDontSee('Other Company Person');
+        $this->get('/portal/company')->assertOk()->assertDontSee('Other Company Person');
 
         $manager = ClientUser::factory()->for($this->admin->company)->create();
         $manager->assignRole('Client Manager');
