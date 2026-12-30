@@ -1510,3 +1510,4 @@ a.hbar-name:hover { color: var(--accent); }
 .attention-dismiss { position: absolute; top: 8px; right: 6px; margin: 0; }
 .attention-dismiss .btn { width: 30px; height: 30px; color: var(--muted); }
 .attention-dismiss .btn:hover { color: var(--ink); }
+.download-step { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--line); } .download-step + .download-step { padding-top: 2px; }

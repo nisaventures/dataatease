@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Models\Applicant;
 use App\Models\ApplicantEntry;
+use App\Models\Company;
 use App\Models\Document;
 use App\Models\Order;
 use App\Models\OrderSearch;
@@ -180,6 +182,26 @@ class Reports
             'title' => 'Signed Disclosure and Authorization',
             'compact' => true,
         ])->download($this->fileName($order, 'Signed authorization'));
+    }
+
+    /**
+     * A blank Disclosure and Authorization for a company (round 25, Batch Order): the current
+     * wording of the company's form, with lines for the applicant to print, sign and date.
+     */
+    public function blankReleasePdf(Company $company): string
+    {
+        $order = new Order(['company_id' => $company->id]);
+        $order->setRelation('company', $company);
+        $order->setRelation('formVersion', app(OrderPlacement::class)->formVersionFor($company));
+        $order->setRelation('applicant', new Applicant(['first_name' => '______________________', 'last_name' => '']));
+
+        return $this->pdf('reports.blank-release', [
+            'order' => $order,
+            'pages' => $order->releasePages(),
+            'title' => 'Disclosure and Authorization',
+            'compact' => true,
+            'blank' => true,
+        ])->output();
     }
 
     /** The authorization signed on screen by the applicant, as PDF bytes. */

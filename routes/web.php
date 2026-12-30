@@ -361,6 +361,7 @@ Route::prefix('portal')->name('portal.')->group(function () use ($authRoutes) {
             Route::middleware('permission:orders.create,client')->group(function () {
                 Route::get('orders/bulk', [Portal\BulkOrderController::class, 'create'])->name('orders.bulk');
                 Route::get('orders/bulk/template', [Portal\BulkOrderController::class, 'template'])->name('orders.bulk.template');
+                Route::get('orders/bulk/authorization', [Portal\BulkOrderController::class, 'release'])->name('orders.bulk.release');
                 Route::post('orders/bulk', [Portal\BulkOrderController::class, 'preview'])->middleware('throttle:20,1')->name('orders.bulk.preview');
                 Route::post('orders/bulk/confirm', [Portal\BulkOrderController::class, 'confirm'])->name('orders.bulk.confirm');
                 Route::post('orders/bulk/cancel', [Portal\BulkOrderController::class, 'cancel'])->name('orders.bulk.cancel');

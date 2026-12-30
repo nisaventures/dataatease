@@ -11,7 +11,8 @@ use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The application part of the Excel order template (round 25). When the client chooses to
+ * The application part of the Excel order template (round 25). The client completes the whole
+ * application in the file; the order then only needs the signed Disclosure and Authorization. When the client chooses to
  * complete the application in the file, it holds everything the applicant would otherwise
  * enter online: personal details, current address and each section the ordered searches
  * need (several numbered copies of repeatable sections, such as Employer 1, 2 and 3).
@@ -21,59 +22,81 @@ use Illuminate\Validation\ValidationException;
  */
 final class OrderWorkbook
 {
-    /** How many numbered copies of each repeatable section the template offers. */
-    public const COPIES = ['address_history' => 3, 'employment' => 3, 'education' => 2, 'reference' => 3, 'licence' => 2];
+    /**
+     * Sections entered as a table, one entry per row, each on its own sheet:
+     * section => [sheet name, rows ready to fill].
+     */
+    public const TABLES = ['employment' => ['Employers', 15], 'education' => ['Schools', 10], 'reference' => ['References', 10], 'licence' => ['Licenses', 10]];
 
-    /** The "who completes the application" choices. */
-    public const BY_APPLICANT = 'The applicant, through a secure email link';
+    /** Sections asked once on the main sheet (beyond personal details and current address). */
+    public const SINGLE = ['address_history', 'driver_licence'];
 
-    public const BY_CLIENT = 'We complete it in this file';
+    /** Personal-details fields asked with the applicant's name (name, email and phone come first). */
+    public const IDENTITY = ['middle_name', 'date_of_birth', 'national_id'];
 
-    /** Sections asked in the template beyond personal details and current address, in form order. */
     public static function sections(): array
     {
         return collect(config('screening.sections'))->keys()
             ->reject(fn ($k) => in_array($k, ['identity', 'address', 'documents'], true))->values()->all();
     }
 
-    /** Template rows for the application. */
+    /** Personal-details rows for the Applicant part of the main sheet. */
+    public static function identityRows(array $values = []): array
+    {
+        return array_map(fn ($key) => self::fieldRow('identity', $key, config("screening.section_fields.identity.{$key}"), 'identity.'.$key, '', $values), self::IDENTITY);
+    }
+
+    /** Main-sheet rows after the searches: current address, previous address, driver's license, and where the tables are. */
     public static function rows(array $values = []): array
     {
         $needs = self::productsBySection();
-        $rows = [
-            ['cells' => ['Application (Only If You Complete It in This File)'], 'style' => 'section'],
-            ['cells' => ['Fill in this part only if you chose “'.self::BY_CLIENT.'” above. Complete Personal Details, Current Address and the sections for the searches you ordered (each section names them). After you place the order, the applicant signs the Disclosure and Authorization, and you upload it on the order page.'], 'style' => 'note'],
-            ['cells' => ['Personal Details'], 'style' => 'header'],
-        ];
-        foreach (['middle_name', 'national_id', 'date_of_birth'] as $key) {
-            $rows[] = self::fieldRow('identity', $key, config("screening.section_fields.identity.{$key}"), 'identity.'.$key, '', $values);
-        }
-        $rows[] = ['cells' => ['Current Address'], 'style' => 'header'];
+        $rows = [['cells' => ['Current Address'], 'style' => 'section']];
         foreach (config('screening.section_fields.address') as $key => $field) {
             $rows[] = self::fieldRow('address', $key, $field, 'address.'.$key, '', $values);
         }
-
-        foreach (self::sections() as $section) {
-            $label = config("screening.sections.{$section}.label");
+        foreach (self::SINGLE as $section) {
             $for = $needs[$section] ?? [];
-            $rows[] = ['cells' => [$label], 'style' => 'header'];
+            $rows[] = ['cells' => [$section === 'address_history' ? 'Previous Address' : config("screening.sections.{$section}.label")], 'style' => 'section'];
             $rows[] = ['cells' => [$for ? 'Needed for: '.implode(', ', $for).'. Leave it empty if you did not order these.' : 'Not needed for any of the current searches. Leave it empty.'], 'style' => 'note'];
-            $copies = self::COPIES[$section] ?? 1;
-            $entry = ucfirst(config("screening.sections.{$section}.entry", $label));
-            for ($n = 1; $n <= $copies; $n++) {
-                $prefix = $copies > 1 ? $entry.' '.$n.': ' : '';
-                foreach (config("screening.section_fields.{$section}") as $key => $field) {
-                    $rows[] = self::fieldRow($section, $key, $field, $copies > 1 ? "{$section}.{$n}.{$key}" : "{$section}.{$key}", $prefix, $values);
-                }
+            foreach (config("screening.section_fields.{$section}") as $key => $field) {
+                $rows[] = self::fieldRow($section, $key, $field, "{$section}.{$key}", '', $values);
             }
         }
+        $rows[] = ['cells' => ['Employers, Schools, References and Licenses'], 'style' => 'section'];
+        $rows[] = ['cells' => ['Use the tabs at the bottom of this file: '.implode(', ', array_column(self::TABLES, 0)).'. One per row; add as many rows as you need.'], 'style' => 'note'];
 
         return $rows;
     }
 
+    /** The extra sheets: one row per employer, school, reference or license. */
+    public static function tables(array $values = []): array
+    {
+        $needs = self::productsBySection();
+        $tables = [];
+        foreach (self::TABLES as $section => [$name, $ready]) {
+            $entry = config("screening.sections.{$section}.entry");
+            $for = $needs[$section] ?? [];
+            $columns = [];
+            foreach (config("screening.section_fields.{$section}") as $key => $field) {
+                $row = self::fieldRow($section, $key, $field, $key, '', []);
+                $columns[] = ['key' => $key, 'label' => $field['label'], 'required' => str_ends_with($row['cells'][0], ' *'), 'help' => $row['cells'][2], 'list' => $row['list'],
+                    'width' => in_array($field['type'], ['textarea', 'address_line1', 'school'], true) || in_array($key, ['employer', 'institution', 'degree'], true) ? 30 : 20];
+            }
+            $tables[] = [
+                'name' => $name, 'section' => $section, 'columns' => $columns, 'rows' => $ready, 'values' => $values[$section] ?? [],
+                'title' => config("screening.sections.{$section}.label"),
+                'note' => 'One '.$entry.' per row, starting with row 1. Need more than '.$ready.'? Keep typing in the rows below. '
+                    .($for ? 'Needed for: '.implode(', ', $for).'.' : 'Not needed for any of the current searches.').' Leave this sheet empty if you did not order these searches.',
+            ];
+        }
+
+        return $tables;
+    }
+
     private static function fieldRow(string $section, string $key, array $field, string $id, string $prefix, array $values): array
     {
-        $required = (bool) ($field['required'] ?? false) && ! isset($field['show_when']);
+        // Fields that fall back to a default (Country: United States) can be left empty, so they carry no star.
+        $required = (bool) ($field['required'] ?? false) && ! isset($field['show_when']) && ! isset($field['default']);
         $help = match ($field['type']) {
             'date' => 'Format: '.DateFormat::placeholder('date').'.',
             'month', 'month_select' => 'Format: '.DateFormat::placeholder('month').'.',
@@ -129,11 +152,12 @@ final class OrderWorkbook
     /**
      * Check the application in the file. Returns the cleaned values to save and the problems found.
      *
-     * @param  array<string, string>  $by  values by hidden key
+     * @param  array<string, string>  $by  main-sheet values by hidden key
      * @param  array<string, string|null>  $applicant  first_name, last_name, email and phone from the top of the file
+     * @param  array<string, list<array<string, string>>>  $tables  rows from the table sheets, by section
      * @return array{0: array{identity: array, address: array, entries: array<string, list<array>>}, 1: list<string>}
      */
-    public static function read(array $by, array $applicant, array $productIds): array
+    public static function read(array $by, array $applicant, array $productIds, array $tables = []): array
     {
         $errors = [];
         $data = ['identity' => [], 'address' => [], 'entries' => []];
@@ -149,6 +173,7 @@ final class OrderWorkbook
                 return null;
             }
         };
+        $isEmpty = fn (array $input) => ! array_filter($input, fn ($v) => $v !== '' && $v !== null && $v !== '0' && $v !== 'no' && $v !== 'US');
 
         $identity = self::input('identity', $by, 'identity.') + array_filter([
             'first_name' => $applicant['first_name'] ?? null, 'last_name' => $applicant['last_name'] ?? null,
@@ -161,24 +186,27 @@ final class OrderWorkbook
             if (in_array($section, ['identity', 'address', 'documents'], true)) {
                 continue;
             }
-            $label = config("screening.sections.{$section}.label");
-            $copies = self::COPIES[$section] ?? 1;
+            $label = $section === 'address_history' ? 'Previous Address' : config("screening.sections.{$section}.label");
             $entry = ucfirst(config("screening.sections.{$section}.entry", $label));
+            $before = count($errors);
             $entries = [];
-            for ($n = 1; $n <= $copies; $n++) {
-                $prefix = $copies > 1 ? "{$section}.{$n}." : "{$section}.";
-                $input = self::input($section, $by, $prefix);
-                if (! array_filter($input, fn ($v) => $v !== '' && $v !== null && $v !== '0' && $v !== 'no' && ! in_array($v, ['US'], true))) {
-                    continue; // this copy was left empty
+            if (isset(self::TABLES[$section])) {
+                foreach ($tables[$section] ?? [] as $n => $row) {
+                    $input = self::input($section, $row, '');
+                    if (! $isEmpty($input) && ($clean = $check($section, $input, self::TABLES[$section][0].', row '.($row['_row'] ?? $n + 1)))) {
+                        $entries[] = $clean;
+                    }
                 }
-                $clean = $check($section, $input, $copies > 1 ? $entry.' '.$n : $label);
-                if ($clean !== null) {
+            } else {
+                $input = self::input($section, $by, $section.'.');
+                if (! $isEmpty($input) && ($clean = $check($section, $input, $label))) {
                     $entries[] = $clean;
                 }
             }
             $need = max(1, $rule['min']);
-            if (count($entries) < $need && ! collect($errors)->contains(fn ($e) => str_starts_with($e, $entry) || str_starts_with($e, $label))) {
-                $errors[] = $label.': add at least '.$need.' '.str(config("screening.sections.{$section}.entry", 'entry'))->plural($need).' (needed for the searches ordered).';
+            if (count($entries) < $need && count($errors) === $before) {
+                $where = isset(self::TABLES[$section]) ? ' on the '.self::TABLES[$section][0].' sheet' : '';
+                $errors[] = $label.': add at least '.$need.' '.str(config("screening.sections.{$section}.entry", 'entry'))->plural($need).$where.' (needed for the searches ordered).';
             }
             if ($rule['max'] && count($entries) > $rule['max']) {
                 $errors[] = $label.': add no more than '.$rule['max'].'.';
@@ -187,6 +215,39 @@ final class OrderWorkbook
         }
 
         return [$data, $errors];
+    }
+
+    /**
+     * Rows of the table sheets, by section: [section => [[key => value], …]] (empty rows skipped).
+     *
+     * @param  array<string, array<int, array<string, string>>>  $sheets  SimpleXlsx::readAll()
+     */
+    public static function tableRows(array $sheets): array
+    {
+        $out = [];
+        foreach ($sheets as $rows) {
+            $marker = $rows[1]['A'] ?? '';
+            if (! str_starts_with($marker, '@') || ! isset(self::TABLES[substr($marker, 1)])) {
+                continue;
+            }
+            $keys = array_filter(array_diff_key($rows[1], ['A' => true]));
+            $section = substr($marker, 1);
+            $out[$section] = [];
+            foreach ($rows as $r => $cells) {
+                if ($r < 6) {
+                    continue;
+                }
+                $entry = [];
+                foreach ($keys as $col => $key) {
+                    $entry[$key] = trim((string) ($cells[$col] ?? ''));
+                }
+                if (array_filter($entry, fn ($v) => $v !== '')) {
+                    $out[$section][] = $entry + ['_row' => $r - 5];
+                }
+            }
+        }
+
+        return $out;
     }
 
     /** One section's values from the file, converted to what the online form sends. */

@@ -54,6 +54,8 @@
     .auth-body p { margin: 0 0 9px; text-align: justify; }
     .auth-facts td.k { width: 24%; }
     .auth-signature { max-height: 56px; max-width: 260px; }
+    .sign-lines td { height: 30px; vertical-align: bottom; }
+    .sign-lines td:last-child { border-bottom: 1px solid #888; }
     .page-break { page-break-before: always; }
     .notice { text-align: center; }
     .notice img { height: 590pt; width: auto; }
@@ -79,7 +81,7 @@
     <img class="logo" src="{{ $editor ? 'data:image/png;base64,'.base64_encode((string) @file_get_contents($logo)) : $logo }}" alt="">
     <div class="brand">DATA<span>@</span>EASE</div>
     <div class="sub" data-region="sub">@if ($regions){!! $regions['sub'] !!}@else Employment Screening Services @endif</div>
-    <div class="doc" data-region="doc">@if ($regions){!! $regions['doc'] !!}@else<strong>{{ $title }}</strong>Order ID {{ $order->reference }}<br>{{ $applicant->fullName() }}@endif</div>
+    <div class="doc" data-region="doc">@if ($regions){!! $regions['doc'] !!}@elseif ($blank ?? false)<strong>{{ $title }}</strong>{{ $order->company->name }}<br>To be signed by the applicant @else<strong>{{ $title }}</strong>Order ID {{ $order->reference }}<br>{{ $applicant->fullName() }}@endif</div>
 </header>
 <footer>
     <div class="conf" data-region="footer">@if ($regions){!! $regions['footer'] !!}@else CONFIDENTIAL. This consumer report contains personal information protected by the Fair Credit Reporting Act and state law. It may be used only for the permissible purpose for which it was requested and must not be shared with anyone else. @endif</div>

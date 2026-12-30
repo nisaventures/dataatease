@@ -27,6 +27,7 @@ use Database\Seeders\ConsentDocumentSeeder;
 use Database\Seeders\DefaultFormTemplateSeeder;
 use Database\Seeders\ProductCatalogSeeder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -195,123 +196,126 @@ class ClientPortalTest extends TestCase
 
     // ------------------------------------------------------------------ bulk upload (CP-03)
 
-    private function orderFile(array $values, string $name = 'order.xlsx'): UploadedFile
+    private function orderFile(array $values, string $name = 'order.xlsx', array $tables = []): UploadedFile
     {
         $bytes = SimpleXlsx::write(BulkOrderController::rows($this->admin->company, $values),
-            $this->admin->company->bundles()->pluck('name')->all());
+            $this->admin->company->bundles()->pluck('name')->all(), 'Order', OrderWorkbook::tables($tables));
 
         return UploadedFile::fake()->createWithContent($name, $bytes);
     }
 
-    public function test_order_upload_template_is_one_applicant_per_file_and_is_checked_before_ordering(): void
+    private function signedRelease(): UploadedFile
     {
+        return UploadedFile::fake()->create('signed-authorization.pdf', 60, 'application/pdf');
+    }
+
+    /** A complete application for an OFAC search (no extra sections needed). */
+    private function applicantValues(array $extra = []): array
+    {
+        return $extra + ['first_name' => 'Jamie', 'last_name' => 'Rivera', 'email' => 'Jamie@Example.com', 'phone' => '4045550101',
+            'identity.national_id' => '123456789', 'identity.date_of_birth' => '04/12/1990',
+            'address.line1' => '1 Main St', 'address.postal_code' => '30303', 'address.country_code' => 'United States', 'address.city' => 'Atlanta', 'address.state' => 'Georgia'];
+    }
+
+    public function test_batch_order_template_is_one_applicant_per_file_and_is_checked_before_ordering(): void
+    {
+        Storage::fake('local');
         $package = $this->admin->company->bundles()->create(['name' => 'Healthcare Hire', 'is_active' => true]);
         $package->products()->sync([$this->product(3)->id, $this->product(5)->id]);
 
-        // The template is a real Excel file made for this company: its packages and the searches, read back by key.
+        // The template is a real Excel file made for this company, with a sheet per repeatable section.
         $response = $this->get('/portal/orders/bulk/template')->assertOk();
         $this->assertStringContainsString('spreadsheetml', $response->headers->get('Content-Type'));
         $path = tempnam(sys_get_temp_dir(), 'tpl');
         file_put_contents($path, $response->getContent());
-        $keys = collect(SimpleXlsx::read($path))->pluck('D')->filter()->values();
-        $this->assertTrue($keys->contains('first_name') && $keys->contains('package') && $keys->contains('product:'.$this->product(8)->id));
-        $zip = new \ZipArchive;
-        $zip->open($path);
-        $this->assertStringContainsString('Healthcare Hire', $zip->getFromName('xl/worksheets/sheet2.xml'));
-        $zip->close();
+        $sheets = SimpleXlsx::readAll($path);
+        $this->assertSame(['Order', 'Employers', 'Schools', 'References', 'Licenses', 'Lists'], array_keys($sheets));
+        $labels = collect($sheets['Order'])->pluck('A')->filter()->values()->all();
+        $this->assertSame(['First Name *', 'Last Name *', 'Email *', 'Phone *', 'Middle Name', 'Date of Birth *', 'Social Security Number (SSN) *'], array_slice($labels, array_search('Applicant', $labels, true) + 1, 7));
+        $this->assertNotContains('Your Reference', $labels);
+        $this->assertNotContains('Who Completes the Application? *', $labels);
+        $this->assertContains('Previous Address', $labels);
+        $this->assertSame('@employment', $sheets['Employers'][1]['A']);
+        $this->assertTrue(collect($sheets['Order'])->contains(fn ($r) => str_starts_with($r['A'] ?? '', 'Notes for Data At Ease')));
 
-        $this->get('/portal/orders/bulk')->assertOk()->assertSee('<h1>Batch Order</h1>', false)->assertSee('Download Excel Template')->assertSee('Upload the Filled-In Template');
+        // The blank authorization is a PDF with the company's wording.
+        $pdf = $this->get('/portal/orders/bulk/authorization')->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertStringStartsWith('%PDF', $pdf->getContent());
+
+        $this->get('/portal/orders/bulk')->assertOk()->assertSee('<h1>Batch Order</h1>', false)->assertSee('Download Excel Template')->assertSee('Download Authorization')->assertSee('Upload Both Files');
         $this->get('/portal/orders/new')->assertSee('Batch Order');
         $this->get('/portal/orders')->assertDontSee('Upload Order')->assertDontSee('Batch Order');
 
-        // Problems are listed and nothing can be ordered.
-        $this->post('/portal/orders/bulk', ['file' => $this->orderFile(['first_name' => 'Pat', 'email' => 'not-an-email'])])->assertRedirect('/portal/orders/bulk');
+        // Both files are needed; problems are listed and nothing can be ordered.
+        $this->post('/portal/orders/bulk', ['file' => $this->orderFile($this->applicantValues())])->assertSessionHasErrors('release');
+        $this->post('/portal/orders/bulk', ['file' => $this->orderFile(['first_name' => 'Pat', 'email' => 'not-an-email']), 'release' => $this->signedRelease()])->assertRedirect('/portal/orders/bulk');
         $this->get('/portal/orders/bulk')->assertSee('Last Name is missing.')->assertSee('The email address is not valid.')
             ->assertSee('Choose a package, or choose Yes for at least one search.');
-        $this->post('/portal/orders/bulk/confirm')->assertSessionHasErrors('file');
+        $this->post('/portal/orders/bulk/confirm', ['confirm' => 1])->assertSessionHasErrors('file');
         $this->assertSame(0, Order::count());
 
-        // Searches chosen with Yes: one order, the applicant is emailed.
-        $this->post('/portal/orders/bulk', ['file' => $this->orderFile(['first_name' => 'Jamie', 'last_name' => 'Rivera', 'email' => 'Jamie@Example.com',
-            'phone' => '4045550101', 'product:'.$this->product(8)->id => 'Yes', 'product:'.$this->product(5)->id => 'yes'])]);
-        $this->get('/portal/orders/bulk')->assertSee('Check Before Placing the Order')->assertSee('Jamie Rivera')->assertSee('404-555-0101')->assertSee('OFAC Sanctions List');
-        $this->post('/portal/orders/bulk/confirm')->assertRedirect();
+        // A complete file and the signed authorization: one order, straight to Requested, no email to the applicant.
+        $this->post('/portal/orders/bulk', ['file' => $this->orderFile($this->applicantValues(['product:'.$this->product(5)->id => 'Yes'])), 'release' => $this->signedRelease()]);
+        $this->get('/portal/orders/bulk')->assertSee('Check Before Placing the Order')->assertSee('Jamie Rivera')->assertSee('404-555-0101')
+            ->assertSee('signed-authorization.pdf')->assertSee('The applicant provided this information and signed the authorization.');
+        $this->post('/portal/orders/bulk/confirm')->assertSessionHasErrors('confirm');
+        $this->post('/portal/orders/bulk/confirm', ['confirm' => 1])->assertRedirect();
         $order = Order::latest('id')->firstOrFail();
-        $this->assertSame(['jamie@example.com', null, 'invited'], [$order->applicant->email, $order->client_reference, $order->status]);
-        $this->assertEqualsCanonicalizing([$this->product(8)->id, $this->product(5)->id], $order->searches()->pluck('product_id')->all());
-        Notification::assertSentOnDemand(ApplicantFormInvitation::class);
+        $this->assertSame(['jamie@example.com', 'requested', '123-45-6789'], [$order->applicant->email, $order->status, $order->applicant->national_id]);
+        $this->assertTrue($order->documents()->where('category', 'signed_release')->where('original_name', 'signed-authorization.pdf')->exists());
+        $this->assertSame([], Storage::disk('local')->files('batch-order-uploads'), 'The temporary copy is removed.');
+        Notification::assertNotSentTo(new AnonymousNotifiable, ApplicantFormInvitation::class);
+        $this->assertSame('Placed through Batch Order', $order->statusHistory()->where('to', 'invited')->value('reason'));
+        $this->assertSame('Submitted through Batch Order with the signed authorization', $order->statusHistory()->where('to', 'requested')->value('reason'));
 
         // A package wins over searches marked Yes (and says so); a duplicate email is pointed out.
-        $this->post('/portal/orders/bulk', ['file' => $this->orderFile(['first_name' => 'Jamie', 'last_name' => 'Rivera', 'email' => 'jamie@example.com',
-            'package' => 'healthcare hire', 'product:'.$this->product(8)->id => 'Yes'])]);
+        $this->post('/portal/orders/bulk', ['file' => $this->orderFile($this->applicantValues(['package' => 'healthcare hire', 'product:'.$this->product(8)->id => 'Yes'])), 'release' => $this->signedRelease()]);
         $this->get('/portal/orders/bulk')->assertSee('A package was chosen, so the searches marked Yes were not added.')
             ->assertSee('There is already an open order for this email address.');
-        $this->post('/portal/orders/bulk/confirm');
-        $this->assertEqualsCanonicalizing([$this->product(3)->id, $this->product(5)->id], Order::latest('id')->first()->searches()->pluck('product_id')->all());
+        $this->post('/portal/orders/bulk/cancel');
+        $this->assertSame([], Storage::disk('local')->files('batch-order-uploads'), 'Start Again removes the uploaded authorization.');
 
         // Only the template is accepted.
-        $this->post('/portal/orders/bulk', ['file' => UploadedFile::fake()->createWithContent('list.csv', "a,b\n1,2\n")])->assertSessionHasErrors('file');
-        $this->post('/portal/orders/bulk', ['file' => UploadedFile::fake()->createWithContent('bad.xlsx', 'not a zip')])->assertSessionHasErrors('file');
+        $this->post('/portal/orders/bulk', ['file' => UploadedFile::fake()->createWithContent('list.csv', "a,b\n1,2\n"), 'release' => $this->signedRelease()])->assertSessionHasErrors('file');
+        $this->post('/portal/orders/bulk', ['file' => UploadedFile::fake()->createWithContent('bad.xlsx', 'not a zip'), 'release' => $this->signedRelease()])->assertSessionHasErrors('file');
 
         // Notes required for this client.
         $this->admin->company->update(['settings' => ['order_notes_required' => true] + $this->admin->company->settings]);
-        $this->post('/portal/orders/bulk', ['file' => $this->orderFile(['first_name' => 'Al', 'last_name' => 'Ng', 'email' => 'al@example.com', 'package' => 'Healthcare Hire'])]);
+        $this->post('/portal/orders/bulk', ['file' => $this->orderFile($this->applicantValues(['package' => 'Healthcare Hire'])), 'release' => $this->signedRelease()]);
         $this->get('/portal/orders/bulk')->assertSee('Notes for Data At Ease are required for your company.');
     }
 
-    public function test_the_whole_application_can_come_from_the_excel_file_leaving_only_the_signed_authorization(): void
+    public function test_employers_and_schools_come_from_their_own_sheets_one_per_row(): void
     {
         Storage::fake('local');
         $employment = Product::where('name', 'Employment Verification')->firstOrFail();
         $education = Product::where('name', 'Education Verification')->firstOrFail();
-        $base = ['first_name' => 'Dana', 'last_name' => 'Lee', 'email' => 'dana@example.com', 'phone' => '4045550101',
-            'fill_mode' => OrderWorkbook::BY_CLIENT, 'product:'.$employment->id => 'Yes', 'product:'.$education->id => 'Yes',
-            'identity.national_id' => '123456789', 'identity.date_of_birth' => '04/12/1990',
-            'address.line1' => '1 Main St', 'address.postal_code' => '30303', 'address.country_code' => 'United States', 'address.city' => 'Atlanta', 'address.state' => 'Georgia',
-            'employment.1.employer' => 'Acme', 'employment.1.position' => 'Nurse', 'employment.1.line1' => '5 Oak Ave', 'employment.1.postal_code' => '30303',
-            'employment.1.city' => 'Atlanta', 'employment.1.state' => 'GA', 'employment.1.is_current' => 'Yes', 'employment.1.start' => '01/2020', 'employment.1.may_contact' => 'Yes',
-            'education.1.institution' => 'Stanford University', 'education.1.degree' => "Master's Degree", 'education.1.graduated' => 'Yes', 'education.1.graduation' => '06/2015',
-            'education.1.city' => 'Stanford', 'education.1.state' => 'CA'];
+        $base = $this->applicantValues(['first_name' => 'Dana', 'last_name' => 'Lee', 'email' => 'dana@example.com', 'product:'.$employment->id => 'Yes', 'product:'.$education->id => 'Yes']);
+        $employer = fn (string $name, array $extra = []) => $extra + ['employer' => $name, 'position' => 'Nurse', 'line1' => '5 Oak Ave', 'postal_code' => '30303',
+            'city' => 'Atlanta', 'state' => 'GA', 'is_current' => 'No', 'start' => '01/2015', 'end' => '12/2019', 'may_contact' => 'Yes'];
+        $school = ['institution' => 'Stanford University', 'degree' => "Master's Degree", 'graduated' => 'Yes', 'graduation' => '06/2015', 'city' => 'Stanford', 'state' => 'CA'];
 
-        // The template carries the application, with each section's searches named.
-        $rows = collect(BulkOrderController::rows($this->admin->company));
-        $this->assertTrue($rows->contains(fn ($r) => ($r['cells'][3] ?? null) === 'employment.3.employer'));
-        $this->assertTrue($rows->contains(fn ($r) => str_contains($r['cells'][0] ?? '', 'Needed for: Employment Verification')));
+        // Empty rows in between are skipped; problems name the sheet and row.
+        $tables = ['employment' => [$employer('Acme', ['is_current' => 'Yes', 'end' => '']), [], $employer('')], 'education' => [$school]];
+        $this->post('/portal/orders/bulk', ['file' => $this->orderFile($base, 'order.xlsx', $tables), 'release' => $this->signedRelease()]);
+        $this->get('/portal/orders/bulk')->assertSee('Employers, row 3: Employer:', false);
 
-        // Problems are listed with the entry and field.
-        $this->post('/portal/orders/bulk', ['file' => $this->orderFile(array_merge($base, ['employment.1.employer' => '', 'identity.date_of_birth' => '']))]);
-        $this->get('/portal/orders/bulk')->assertSee('Employer 1: Employer:', false)->assertSee('Personal Details: Date of Birth:', false);
-
-        $this->post('/portal/orders/bulk', ['file' => $this->orderFile($base)]);
-        $this->get('/portal/orders/bulk')->assertSee('Completed in your file: Personal Details, Current Address, Employment History (1 employer), Education (1 school).')
-            ->assertSee('The applicant provided this information.');
-        $this->post('/portal/orders/bulk/confirm')->assertSessionHasErrors('confirm');
-        $this->post('/portal/orders/bulk/confirm', ['confirm' => '1'])->assertRedirect();
-        Notification::assertNothingSent();
+        // Twelve employers (more than the rows prepared are fine too) and one school.
+        $tables['employment'] = array_map(fn ($n) => $employer('Employer '.$n), range(1, 12));
+        $this->post('/portal/orders/bulk', ['file' => $this->orderFile($base, 'order.xlsx', $tables), 'release' => $this->signedRelease()]);
+        $this->get('/portal/orders/bulk')->assertSee('Personal Details, Current Address, Employment History (12 employers), Education (1 school).');
+        $this->post('/portal/orders/bulk/confirm', ['confirm' => 1])->assertRedirect();
 
         $order = Order::latest('id')->firstOrFail();
-        $this->assertSame(['invited', '123-45-6789', '1990-04-12'], [$order->status, $order->applicant->national_id, (string) $order->applicant->date_of_birth]);
-        $this->assertSame('GA', $order->entries()->where('section_key', 'address')->first()->data['state']);
+        $this->assertSame('requested', $order->status);
+        $this->assertSame(12, $order->entries()->where('section_key', 'employment')->count());
         $this->assertSame('2015-06', $order->entries()->where('section_key', 'education')->first()->data['graduation']);
-        $this->assertSame(1, $order->entries()->where('section_key', 'employment')->count());
+        $this->assertSame('GA', $order->entries()->where('section_key', 'address')->first()->data['state']);
 
-        // Only the signed authorization is left; uploading it moves the order to Requested.
-        $this->get("/portal/orders/{$order->uuid}")->assertSee('One Step Left: Signed Disclosure and Authorization')->assertSee('Upload and Submit');
-        $this->post("/portal/orders/{$order->uuid}/signed-release", ['file' => UploadedFile::fake()->create('signed.pdf', 50, 'application/pdf')])->assertSessionHasErrors('confirm');
-        $this->post("/portal/orders/{$order->uuid}/signed-release", ['file' => UploadedFile::fake()->create('signed.pdf', 50, 'application/pdf'), 'confirm' => '1'])
-            ->assertSessionHas('status', 'Signed authorization uploaded. The order is now Requested, and Data At Ease will review it.');
-        $this->assertSame('requested', $order->fresh()->status);
-        $this->assertTrue($order->documents()->where('category', 'signed_release')->exists());
-        // The activity history says how the order arrived and how it was submitted.
-        $this->assertSame('Placed through Batch Order', $order->statusHistory()->where('to', 'invited')->value('reason'));
-        $placed = AuditLog::where('event', 'order_placed')->where('auditable_id', $order->id)->firstOrFail();
-        $this->assertSame(['Batch Order', 'order.xlsx', 'Placed through Batch Order'], [$placed->new_values['channel'], $placed->new_values['file'], $placed->reason]);
-        $this->assertStringContainsString('signed authorization uploaded on the order page', $order->statusHistory()->where('to', 'requested')->value('reason'));
-        $this->assertContains('Order placed · Batch Order', OrderController::timeline($order->fresh())->map(fn ($e) => $e['title'].($e['detail'] ? ' · '.$e['detail'] : ''))->all());
-        $this->get("/portal/orders/{$order->uuid}")->assertDontSee('One Step Left');
+        // Without the employers the order is refused and points to the sheet.
+        $this->post('/portal/orders/bulk', ['file' => $this->orderFile($base, 'order.xlsx', ['education' => [$school]]), 'release' => $this->signedRelease()]);
+        $this->get('/portal/orders/bulk')->assertSee('Employment History: add at least 1 employer on the Employers sheet (needed for the searches ordered).');
     }
-
-    // ------------------------------------------------------------------ list, export, messages, dashboard (CP-09, CP-10, CP-01)
 
     public function test_orders_can_be_filtered_and_exported_without_sensitive_data(): void
     {

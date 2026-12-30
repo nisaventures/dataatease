@@ -4,13 +4,16 @@ namespace App\Http\Controllers\Portal;
 
 use App\Http\Controllers\Controller;
 use App\Models\Company;
+use App\Models\Document;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Services\Application\ApplicationContext;
 use App\Services\Application\ApplicationForm;
+use App\Services\Application\FormSubmitter;
 use App\Services\OrderPlacement;
 use App\Services\OrderWorkbook;
+use App\Services\Reports;
 use App\Support\Audit;
 use App\Support\Phone;
 use App\Support\SimpleXlsx;
@@ -18,14 +21,17 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use RuntimeException;
 
 /**
- * Order Upload (round 24, replaces Bulk Upload): the client downloads an Excel template made
- * for their company (their packages and the searches), fills in ONE applicant, and uploads it.
- * The portal shows what it read and any problems; nothing is created until they confirm.
- * One file = one order, so a mistake can never affect more than one applicant.
+ * Batch Order (round 24; reworked in round 25): the client downloads an Excel template made for
+ * their company and the blank Disclosure and Authorization, completes the whole application for
+ * ONE applicant in the file, has the applicant sign the authorization, and uploads both. The
+ * portal shows what it read and any problems; nothing is created until they confirm. The order
+ * is then placed and goes straight to Requested. One file = one order.
  */
 class BulkOrderController extends Controller
 {
@@ -39,11 +45,23 @@ class BulkOrderController extends Controller
     public function template(Request $request): Response
     {
         $company = $request->user('client')->company;
-        $bytes = SimpleXlsx::write(self::rows($company), $this->bundles($company)->pluck('name')->all());
+        $bytes = SimpleXlsx::write(self::rows($company), $this->bundles($company)->pluck('name')->all(), 'Order', OrderWorkbook::tables());
 
         return response($bytes, 200, [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             'Content-Disposition' => 'attachment; filename="Data At Ease Order Template.xlsx"',
+        ]);
+    }
+
+    /** The blank Disclosure and Authorization (PDF) for the applicant to sign, with this company's wording. */
+    public function release(Request $request, Reports $reports): Response
+    {
+        $company = $request->user('client')->company;
+        Audit::event('release_form_printed', $company, ['for' => 'Batch Order']);
+
+        return response($reports->blankReleasePdf($company), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="Disclosure and Authorization - '.rtrim(preg_replace('/[^A-Za-z0-9 .,&-]/', '', $company->name), ' .').'.pdf"',
         ]);
     }
 
@@ -61,16 +79,16 @@ class BulkOrderController extends Controller
         ];
         $rows = [
             ['cells' => ['Data At Ease Employment Screening Order'], 'style' => 'title'],
-            ['cells' => ['One applicant per file. Fill in the shaded cells, save the file, and upload it in the Client Portal under New Order > Batch Order. Fields marked * are required. Choose who completes the application: the applicant (we email them a secure link) or you, in this file.'], 'style' => 'note'],
+            ['cells' => ['One applicant per file. Fill in the shaded cells here and on the Employers, Schools, References and Licenses tabs (as the searches need), save the file, and upload it with the signed Disclosure and Authorization under New Order > Batch Order. Fields marked * are required.'], 'style' => 'note'],
             ['cells' => ['Field', 'Your Entry', 'Instructions'], 'style' => 'header'],
             ['cells' => ['Applicant'], 'style' => 'section'],
             $field('first_name', 'First Name', true, 'As shown on the applicant\'s ID.'),
             $field('last_name', 'Last Name', true, 'As shown on the applicant\'s ID.'),
             $field('email', 'Email', true, 'The applicant\'s email address.'),
-            $field('phone', 'Phone', false, 'For example, 404-555-0101. Required if you complete the application in this file.'),
+            $field('phone', 'Phone', true, 'For example, 404-555-0101.'),
+            ...OrderWorkbook::identityRows($values),
             ['cells' => ['Order'], 'style' => 'section'],
             $field('instructions', 'Notes for Data At Ease', $notesRequired, $notesRequired ? 'Required for your company. Anything Data At Ease should know about this order.' : 'Optional. Anything Data At Ease should know about this order.'),
-            ['cells' => ['Who Completes the Application? *', $values['fill_mode'] ?? OrderWorkbook::BY_APPLICANT, 'Choose “'.OrderWorkbook::BY_CLIENT.'” to fill in the whole application below; the applicant then only signs the Disclosure and Authorization.', 'fill_mode'], 'style' => 'required', 'list' => [OrderWorkbook::BY_APPLICANT, OrderWorkbook::BY_CLIENT]],
             $field('package', 'Package', false, 'Choose one of your packages from the list, or leave it empty and choose searches below.', 'packages'),
             ['cells' => ['Searches'], 'style' => 'section'],
             ['cells' => ['If you chose a package, leave this part empty. Otherwise choose Yes for each search to order.'], 'style' => 'note'],
@@ -88,14 +106,23 @@ class BulkOrderController extends Controller
     public function preview(Request $request): RedirectResponse
     {
         $company = $request->user('client')->company;
-        $request->validate(['file' => ['required', 'file', 'max:2048']], ['file.required' => 'Choose the filled-in order template (.xlsx).']);
+        $request->validate([
+            'file' => ['required', 'file', 'max:2048'],
+            'release' => ['required', 'file', 'max:'.config('screening.upload_max_kb'), 'mimes:'.implode(',', config('screening.upload_mimes'))],
+        ], [
+            'file.required' => 'Choose the filled-in order template (.xlsx).',
+            'release.required' => 'Choose the Disclosure and Authorization signed by the applicant.',
+            'release.mimes' => 'Upload the signed authorization as a PDF or a photo (JPG, PNG, HEIC, WEBP).',
+            'release.max' => 'The signed authorization can be up to 10 MB.',
+        ]);
         $file = $request->file('file');
         if (mb_strtolower($file->getClientOriginalExtension()) !== 'xlsx') {
             return back()->withErrors(['file' => 'Upload the Excel order template (.xlsx). Download it above if you do not have it.']);
         }
 
         try {
-            $cells = SimpleXlsx::read($file->getRealPath());
+            $sheets = SimpleXlsx::readAll($file->getRealPath());
+            $cells = reset($sheets);
         } catch (RuntimeException $e) {
             return back()->withErrors(['file' => $e->getMessage().' Please download the template again and fill it in.']);
         }
@@ -125,7 +152,6 @@ class BulkOrderController extends Controller
                 $errors[] = ucwords(str_replace('_', ' ', $key))." is longer than {$max} characters.";
             }
         }
-        $reference = mb_substr($by['client_reference'] ?? '', 0, 100) ?: null;
         $instructions = ($by['instructions'] ?? '') ?: null;
         if ($company->setting('order_notes_required') && ! $instructions) {
             $errors[] = 'Notes for Data At Ease are required for your company.';
@@ -151,19 +177,23 @@ class BulkOrderController extends Controller
         if (! $productIds && ! $bundle) {
             $errors[] = 'Choose a package, or choose Yes for at least one search.';
         }
-        // Completed in the file: check the whole application with the online form's rules.
-        $byClient = mb_strtolower($by['fill_mode'] ?? '') === mb_strtolower(OrderWorkbook::BY_CLIENT);
+        // The whole application, checked with the online form's rules.
         $application = null;
         $sections = [];
-        if ($byClient && $productIds) {
-            [$application, $problems] = OrderWorkbook::read($by, $applicant, $productIds);
+        if ($productIds) {
+            [$application, $problems] = OrderWorkbook::read($by, $applicant, $productIds, OrderWorkbook::tableRows($sheets));
             $errors = array_merge($errors, $problems);
             $sections = ['Personal Details', 'Current Address'];
             foreach ($application['entries'] as $section => $entries) {
                 $n = count($entries);
-                $sections[] = config("screening.sections.{$section}.label").(isset(OrderWorkbook::COPIES[$section]) ? ' ('.$n.' '.str(config("screening.sections.{$section}.entry", 'entry'))->plural($n).')' : '');
+                $sections[] = ($section === 'address_history' ? 'Previous Address' : config("screening.sections.{$section}.label")).(isset(OrderWorkbook::TABLES[$section]) ? ' ('.$n.' '.str(config("screening.sections.{$section}.entry", 'entry'))->plural($n).')' : '');
             }
         }
+
+        // Keep the signed authorization until the order is placed (or the upload is started again).
+        $this->forgetRelease($request);
+        $release = $request->file('release');
+        $releasePath = $release->storeAs('batch-order-uploads', Str::random(40).'.'.strtolower($release->extension() ?: 'bin'), 'local');
 
         if ($applicant['email'] !== '' && Order::where('company_id', $company->id)->whereIn('status', ['invited', 'requested', 'ongoing'])
             ->whereHas('applicant', fn ($a) => $a->where('email', $applicant['email']))->exists()) {
@@ -171,49 +201,67 @@ class BulkOrderController extends Controller
         }
 
         $request->session()->put('order_upload.preview', [
-            'applicant' => $applicant, 'client_reference' => $reference, 'instructions' => $instructions,
+            'applicant' => $applicant, 'instructions' => $instructions,
             'bundle_id' => $bundle?->id, 'bundle' => $bundle?->name, 'product_ids' => $productIds,
             'products' => Product::whereIn('id', $productIds)->ordered()->pluck('name')->all(),
             'errors' => $errors, 'notes' => $notes, 'file' => mb_substr($file->getClientOriginalName(), 0, 120),
-            'by_client' => $byClient, 'application' => $application, 'sections' => $sections,
+            'application' => $application, 'sections' => $sections,
+            'release' => ['path' => $releasePath, 'name' => mb_substr($release->getClientOriginalName(), 0, 200), 'mime' => $release->getMimeType() ?? 'application/octet-stream'],
         ]);
 
         return to_route('portal.orders.bulk');
     }
 
-    /** Step 2: create the order and email the applicant. */
+    /** Step 2: place the order with the application and the signed authorization; it moves to Requested. */
     public function confirm(Request $request, OrderPlacement $placement): RedirectResponse
     {
-        $preview = $request->session()->pull('order_upload.preview');
+        $preview = $request->session()->get('order_upload.preview');
         abort_unless($preview, 410, 'This upload has expired. Please upload the file again.');
-        if ($preview['errors']) {
+        if ($preview['errors'] || empty($preview['application'])) {
             return to_route('portal.orders.bulk')->withErrors(['file' => 'Please correct the file and upload it again.']);
         }
+        $request->validate(['confirm' => ['accepted']], ['confirm.accepted' => 'Please confirm that the applicant provided this information and signed the authorization.']);
+        $disk = Storage::disk('local');
+        if (empty($preview['release']['path']) || ! $disk->exists($preview['release']['path'])) {
+            $request->session()->forget('order_upload.preview');
+
+            return to_route('portal.orders.bulk')->withErrors(['file' => 'This upload has expired. Please upload both files again.']);
+        }
+        $request->session()->forget('order_upload.preview');
         $user = $request->user('client');
         $company = $user->company;
         $bundle = $preview['bundle_id'] ? $company->bundles()->find($preview['bundle_id']) : null;
 
-        if (! empty($preview['by_client'])) {
-            $request->session()->put('order_upload.preview', $preview); // kept if the box below is not ticked
-            $request->validate(['confirm' => ['accepted']], ['confirm.accepted' => 'Please confirm that the applicant provided this information.']);
-            $request->session()->forget('order_upload.preview');
-            $order = DB::transaction(function () use ($placement, $company, $user, $preview, $bundle) {
-                $order = $placement->place($company, $user, $preview['applicant'], $preview['product_ids'], $bundle, 'client', $preview['client_reference'], $preview['instructions'], 'Batch Order', ['file' => $preview['file'], 'application' => 'completed in the file']);
-                $this->saveApplication($order, $user, $preview['application']);
+        $form = DB::transaction(function () use ($placement, $company, $user, $preview, $bundle, $disk) {
+            $order = $placement->place($company, $user, $preview['applicant'], $preview['product_ids'], $bundle, 'client', null, $preview['instructions'], 'Batch Order', ['file' => $preview['file'], 'authorization' => $preview['release']['name']]);
+            $this->saveApplication($order, $user, $preview['application']);
+            $doc = Document::storeContents($order, $disk->get($preview['release']['path']), $preview['release']['name'], $preview['release']['mime'], 'signed_release', $user);
+            Audit::event('release_uploaded', $order, ['document' => $doc->uuid, 'by' => 'client'], 'Signed authorization uploaded with the Batch Order');
+            $form = new ApplicationForm(new ApplicationContext($order->fresh(), 'client', $user, 'portal.orders.form.', ['order' => $order->uuid]));
+            foreach ($form->pages()->where('type', 'release') as $page) {
+                $form->markComplete($page);
+            }
 
-                return $order;
-            });
+            return $form;
+        });
+        $disk->delete($preview['release']['path']);
+        $order = $form->order();
 
-            return to_route('portal.orders.show', $order)->withFragment('signed-release')->with('status',
-                'Order '.$order->reference.' created with the application from your file. One step left: have the applicant sign the Disclosure and Authorization, then upload it below.');
+        if ($form->isReadyToSubmit()) {
+            FormSubmitter::submit($form->context, 'Submitted through Batch Order with the signed authorization');
+
+            return to_route('portal.orders.show', $order)->with('status', 'Order '.$order->reference.' placed and submitted. It is now Requested, and Data At Ease will review it.');
         }
 
-        $order = $placement->place($company, $user, $preview['applicant'], $preview['product_ids'], $bundle, 'applicant', $preview['client_reference'], $preview['instructions'], 'Batch Order', ['file' => $preview['file'], 'application' => 'by the applicant']);
-        $sent = $placement->sendInvitation($order, $user)['sent'];
+        return to_route('portal.orders.show', $order)->with('warning', 'Order '.$order->reference.' placed. One more step is needed before it can be submitted: open the form and finish it.');
+    }
 
-        return to_route('portal.orders.show', $order)->with($sent ? 'status' : 'warning',
-            $sent ? 'Order '.$order->reference.' created. We emailed '.$order->applicant->fullName().' a secure link to complete the form.'
-                : 'Order '.$order->reference.' created, but the email to the applicant could not be sent. Use Resend on this page.');
+    private function forgetRelease(Request $request): void
+    {
+        $path = $request->session()->get('order_upload.preview.release.path');
+        if ($path) {
+            Storage::disk('local')->delete($path);
+        }
     }
 
     /**
@@ -253,6 +301,7 @@ class BulkOrderController extends Controller
 
     public function cancel(Request $request): RedirectResponse
     {
+        $this->forgetRelease($request);
         $request->session()->forget('order_upload.preview');
 
         return to_route('portal.orders.bulk');

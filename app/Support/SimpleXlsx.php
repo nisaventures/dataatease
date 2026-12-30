@@ -22,7 +22,11 @@ final class SimpleXlsx
      * @param  list<array{cells: array<int, string|null>, style?: string, list?: string|null}>  $rows
      * @param  list<string>  $packages  Names offered in the Package drop-down (kept on a hidden sheet).
      */
-    public static function write(array $rows, array $packages, string $sheetName = 'Order'): string
+    /**
+     * @param  list<array{name: string, section: string, title: string, note: string, rows: int, columns: list<array{key: string, label: string, required: bool, help: string, list: mixed}>, values?: list<array<string, string>>}>  $tables
+     *                                                                                                                                                                                                                                         extra sheets, one entry per row (round 25: Employers, Schools, References, Licenses)
+     */
+    public static function write(array $rows, array $packages, string $sheetName = 'Order', array $tables = []): string
     {
         $tmp = tempnam(sys_get_temp_dir(), 'xlsx');
         $zip = new ZipArchive;
@@ -94,6 +98,11 @@ final class SimpleXlsx
         }
         $sheet .= '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>';
 
+        $tableSheets = [];
+        foreach ($tables as $table) {
+            $tableSheets[] = self::tableSheet($table, $x, $listColumn);
+        }
+
         $lists = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>';
         $height = max(array_map('count', $columns) ?: [0]);
         for ($i = 0; $i < $height; $i++) {
@@ -107,22 +116,36 @@ final class SimpleXlsx
         }
         $lists .= '</sheetData></worksheet>';
 
+        $names = array_merge([$sheetName], array_column($tables, 'name'));
+        $count = count($names) + 1; // plus the hidden Lists sheet
+        $overrides = '';
+        for ($n = 1; $n <= $count; $n++) {
+            $overrides .= '<Override PartName="/xl/worksheets/sheet'.$n.'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>';
+        }
         $zip->addFromString('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
             .'<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'
             .'<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
-            .'<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
-            .'<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+            .$overrides
             .'<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>');
         $zip->addFromString('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
             .'<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+        $sheetsXml = '';
+        $relsXml = '';
+        foreach ($names as $k => $name) {
+            $sheetsXml .= '<sheet name="'.$x($name).'" sheetId="'.($k + 1).'" r:id="rId'.($k + 1).'"/>';
+            $relsXml .= '<Relationship Id="rId'.($k + 1).'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'.($k + 1).'.xml"/>';
+        }
+        $sheetsXml .= '<sheet name="Lists" sheetId="'.$count.'" state="hidden" r:id="rId'.$count.'"/>';
+        $relsXml .= '<Relationship Id="rId'.$count.'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'.$count.'.xml"/>'
+            .'<Relationship Id="rId'.($count + 1).'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>';
         $zip->addFromString('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
-            .'<sheets><sheet name="'.$x($sheetName).'" sheetId="1" r:id="rId1"/><sheet name="Lists" sheetId="2" state="hidden" r:id="rId2"/></sheets></workbook>');
-        $zip->addFromString('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
-            .'<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
-            .'<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>'
-            .'<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>');
+            .'<sheets>'.$sheetsXml.'</sheets></workbook>');
+        $zip->addFromString('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'.$relsXml.'</Relationships>');
         $zip->addFromString('xl/worksheets/sheet1.xml', $sheet);
-        $zip->addFromString('xl/worksheets/sheet2.xml', $lists);
+        foreach ($tableSheets as $k => $xml) {
+            $zip->addFromString('xl/worksheets/sheet'.($k + 2).'.xml', $xml);
+        }
+        $zip->addFromString('xl/worksheets/sheet'.$count.'.xml', $lists);
         $zip->addFromString('xl/styles.xml', self::styles());
         $zip->close();
 
@@ -130,6 +153,153 @@ final class SimpleXlsx
         @unlink($tmp);
 
         return $bytes;
+    }
+
+    /** Spreadsheet column letters: 1 → A, 27 → AA. */
+    public static function col(int $n): string
+    {
+        $s = '';
+        while ($n > 0) {
+            $m = ($n - 1) % 26;
+            $s = chr(65 + $m).$s;
+            $n = intdiv($n - 1, 26);
+        }
+
+        return $s;
+    }
+
+    /**
+     * A sheet with one entry per row (round 25). Row 1 (hidden) holds "@section" and the field keys,
+     * row 2 the title, row 3 a note, row 4 the column headings, row 5 how to fill each column,
+     * then numbered rows ready to fill. More rows can simply be typed below.
+     */
+    private static function tableSheet(array $table, \Closure $x, \Closure $listColumn): string
+    {
+        $columns = $table['columns'];
+        $last = self::col(count($columns) + 1);
+        $start = 6;
+        $end = $start + $table['rows'] - 1;
+        $cell = fn (string $ref, ?string $v, int $style) => ($v === null || $v === '') ? '<c r="'.$ref.'" s="'.$style.'"/>' : '<c r="'.$ref.'" t="inlineStr" s="'.$style.'"><is><t xml:space="preserve">'.$x($v).'</t></is></c>';
+
+        $xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            .'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+            .'<sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane xSplit="2" ySplit="5" topLeftCell="C6" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>'
+            .'<sheetFormatPr defaultRowHeight="18"/><cols><col min="1" max="1" width="6" customWidth="1"/>';
+        foreach ($columns as $i => $c) {
+            $xml .= '<col min="'.($i + 2).'" max="'.($i + 2).'" width="'.($c['width'] ?? 24).'" customWidth="1"/>';
+        }
+        $xml .= '</cols><sheetData>';
+        // Row 1: keys (hidden).
+        $xml .= '<row r="1" hidden="1">'.$cell('A1', '@'.$table['section'], 0);
+        foreach ($columns as $i => $c) {
+            $xml .= $cell(self::col($i + 2).'1', $c['key'], 0);
+        }
+        $xml .= '</row>';
+        $xml .= '<row r="2" ht="28" customHeight="1">'.$cell('A2', $table['title'], self::STYLES['title']).'</row>';
+        $xml .= '<row r="3" ht="34" customHeight="1">'.$cell('A3', $table['note'], self::STYLES['note']).'</row>';
+        $xml .= '<row r="4" ht="32" customHeight="1">'.$cell('A4', '#', self::STYLES['header']);
+        foreach ($columns as $i => $c) {
+            $xml .= $cell(self::col($i + 2).'4', $c['label'].($c['required'] ? ' *' : ''), self::STYLES['header']);
+        }
+        $xml .= '</row><row r="5" ht="44" customHeight="1">'.$cell('A5', '', self::STYLES['note']);
+        foreach ($columns as $i => $c) {
+            $xml .= $cell(self::col($i + 2).'5', $c['help'], self::STYLES['note']);
+        }
+        $xml .= '</row>';
+        for ($r = $start; $r <= $end; $r++) {
+            $values = $table['values'][$r - $start] ?? [];
+            $xml .= '<row r="'.$r.'">'.$cell('A'.$r, (string) ($r - $start + 1), self::STYLES['field']);
+            foreach ($columns as $i => $c) {
+                $xml .= $cell(self::col($i + 2).$r, $values[$c['key']] ?? '', self::STYLES['input']);
+            }
+            $xml .= '</row>';
+        }
+        $xml .= '</sheetData><mergeCells count="2"><mergeCell ref="A2:'.$last.'2"/><mergeCell ref="A3:'.$last.'3"/></mergeCells>';
+        $validations = [];
+        foreach ($columns as $i => $c) {
+            $range = self::col($i + 2).$start.':'.self::col($i + 2).($start + 199); // also rows typed below the ready ones
+            if ($c['list'] === 'yesno') {
+                $validations[] = '<dataValidation type="list" allowBlank="1" showErrorMessage="1" errorTitle="Yes or No" error="Choose Yes or No." sqref="'.$range.'"><formula1>"Yes,No"</formula1></dataValidation>';
+            } elseif (is_array($c['list']) && $c['list']) {
+                $validations[] = '<dataValidation type="list" allowBlank="1" showErrorMessage="1" errorTitle="Choose from the list" error="Choose one of the options in the list." sqref="'.$range.'"><formula1>'.$x($listColumn($c['list'])).'</formula1></dataValidation>';
+            }
+        }
+        if ($validations) {
+            $xml .= '<dataValidations count="'.count($validations).'">'.implode('', $validations).'</dataValidations>';
+        }
+
+        return $xml.'<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup orientation="landscape"/></worksheet>';
+    }
+
+    /**
+     * Read every sheet: [sheet name => [row => [column => text]]].
+     *
+     * @return array<string, array<int, array<string, string>>>
+     */
+    public static function readAll(string $path): array
+    {
+        $zip = new ZipArchive;
+        if ($zip->open($path) !== true) {
+            throw new RuntimeException('This is not an Excel (.xlsx) file.');
+        }
+        $shared = self::sharedStrings($zip);
+        $workbook = $zip->getFromName('xl/workbook.xml');
+        $rels = $zip->getFromName('xl/_rels/workbook.xml.rels');
+        $out = [];
+        if ($workbook !== false && $rels !== false) {
+            $targets = [];
+            foreach (self::xml($rels)->Relationship as $rel) {
+                $t = ltrim((string) $rel['Target'], '/');
+                $targets[(string) $rel['Id']] = str_starts_with($t, 'xl/') ? $t : 'xl/'.$t;
+            }
+            foreach (self::xml($workbook)->sheets->sheet as $sheet) {
+                $rid = (string) $sheet->attributes('http://schemas.openxmlformats.org/officeDocument/2006/relationships')['id'];
+                $xml = isset($targets[$rid]) ? $zip->getFromName($targets[$rid]) : false;
+                if ($xml !== false) {
+                    $out[(string) $sheet['name']] = self::cells($xml, $shared);
+                }
+            }
+        }
+        $zip->close();
+        if (! $out) {
+            throw new RuntimeException('The workbook has no sheet to read.');
+        }
+
+        return $out;
+    }
+
+    private static function sharedStrings(ZipArchive $zip): array
+    {
+        $shared = [];
+        if (($xml = $zip->getFromName('xl/sharedStrings.xml')) !== false) {
+            foreach (self::xml($xml)->si as $si) {
+                $shared[] = isset($si->t) ? (string) $si->t : implode('', array_map(fn ($r) => (string) $r->t, iterator_to_array($si->r, false)));
+            }
+        }
+
+        return $shared;
+    }
+
+    /** @return array<int, array<string, string>> */
+    private static function cells(string $xml, array $shared): array
+    {
+        $rows = [];
+        foreach (self::xml($xml)->sheetData->row as $row) {
+            foreach ($row->c as $cell) {
+                if (! preg_match('/^([A-Z]+)(\d+)$/', (string) $cell['r'], $m)) {
+                    continue;
+                }
+                $value = match ((string) $cell['t']) {
+                    's' => $shared[(int) $cell->v] ?? '',
+                    'inlineStr' => isset($cell->is->t) ? (string) $cell->is->t : implode('', array_map(fn ($r) => (string) $r->t, iterator_to_array($cell->is->r, false))),
+                    'b' => ((string) $cell->v) === '1' ? 'TRUE' : 'FALSE',
+                    default => self::number((string) $cell->v),
+                };
+                $rows[(int) $m[2]][$m[1]] = trim($value);
+            }
+        }
+
+        return $rows;
     }
 
     /** Fonts, fills and borders for the template (brand pink accents, light input cells). */
@@ -151,7 +321,7 @@ final class SimpleXlsx
             .'<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"><alignment vertical="center"/></xf>'
             .'<xf numFmtId="49" fontId="0" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyProtection="1"><alignment vertical="center" wrapText="1"/><protection locked="0"/></xf>'
             .'<xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1"><alignment vertical="center" wrapText="1"/></xf>'
-            .'<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
+            .'<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>'
             .'<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"><alignment vertical="center"/></xf>'
             .'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
     }
