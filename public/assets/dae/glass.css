@@ -1378,3 +1378,16 @@ a.hbar-name:hover { color: var(--accent); }
 .chat-edit-actions .muted { margin-right: auto; }
 .chat-message.is-editing .chat-text, .chat-message.is-editing .chat-reactions { display: none; }
 .chat-image.is-broken { display: flex; align-items: center; gap: 8px; padding: 8px 12px; color: var(--ink); text-decoration: none; font-size: 13px; }
+
+/* Team Chat without the page header (round 25): the conversation uses the full height. */
+.chat { height: calc(100vh - 150px); }
+.chat-search { display: flex; gap: 8px; align-items: center; }
+.chat-search form { flex: 1; min-width: 0; }
+.chat-search .btn-icon { flex: none; width: 44px; height: 44px; padding: 0; justify-content: center; }
+@media (max-width: 900px) { .chat > .card { height: calc(100vh - 130px); } }
+.badge::before { flex: none; transform: translateY(-1px); } /* round 25: centered on the capital letters */
+
+/* Order page: the last step for an application completed in the Excel template (round 25) */
+.card-highlight { border-color: var(--accent-border); box-shadow: 0 0 0 3px var(--accent-soft); }
+.steps-list { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.card-highlight .card-header > h3 { flex: 1 1 auto; min-width: 0; }

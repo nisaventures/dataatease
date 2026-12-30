@@ -9,7 +9,7 @@ use App\Models\Document;
 use App\Services\Application\ApplicationContext;
 use App\Services\Application\ApplicationForm;
 use App\Services\Application\FormPage;
-use App\Services\Notifier;
+use App\Services\Application\FormSubmitter;
 use App\Services\Reports;
 use App\Support\Audit;
 use App\Support\DrawnSignature;
@@ -17,7 +17,6 @@ use App\Support\Text;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -434,15 +433,7 @@ class ApplicationController extends Controller
         }
         $request->validate(['attest' => ['accepted']], ['attest.accepted' => 'Please confirm the information is true and complete.']);
 
-        DB::transaction(function () use ($order, $ctx) {
-            // Keep the answers exactly as submitted; later corrections by staff change "data" only.
-            $order->entries()->get()->each(fn (ApplicantEntry $e) => $e->forceFill(['original_data' => $e->data])->saveQuietly());
-            $order->forceFill(['submitted_at' => now(), 'requested_at' => now(), 'fill_mode' => $ctx->role])->save();
-            $order->transitionTo('requested', $ctx->isApplicant() ? 'Submitted by the applicant' : 'Submitted on the applicant\'s behalf', $ctx->author());
-            $order->invitations()->whereNull('revoked_at')->update(['revoked_at' => now()]);
-            Audit::event('form_submitted', $order, ['by' => $ctx->role]);
-        });
-        app(Notifier::class)->formSubmitted($order->fresh());
+        FormSubmitter::submit($ctx);
 
         if ($ctx->isApplicant()) {
             $request->session()->forget(['applicant.order_id', 'applicant.invitation_id']);

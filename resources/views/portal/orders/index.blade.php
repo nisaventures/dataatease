@@ -2,7 +2,12 @@
     <div class="page-header">
         <div>
             <h1>Orders</h1>
-            <p>Every Employment Screening order your company has placed.</p>
+            <p>{{ [
+                'invited' => 'Orders created and waiting for the applicant to complete their application.',
+                'requested' => 'The applicant has completed their application. Data At Ease is reviewing the order.',
+                'ongoing' => 'Data At Ease is working on these orders.',
+                'completed' => 'Data At Ease has completed these orders. Their reports are ready.',
+            ][$status] ?? 'Every Employment Screening order your company has placed.' }}</p>
         </div>
         <div class="page-actions">
             <a href="{{ route('portal.orders.export', request()->query()) }}" class="btn"><x-icon name="download" /> Export CSV</a>

@@ -10,6 +10,9 @@ use App\Models\OrderSearch;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\SearchActivity;
+use App\Services\Application\ApplicationContext;
+use App\Services\Application\ApplicationForm;
+use App\Services\Application\FormSubmitter;
 use App\Services\Notifier;
 use App\Services\OrderPlacement;
 use App\Support\Audit;
@@ -190,6 +193,7 @@ class OrderController extends Controller
             'canAddSearches' => $canAddSearches,
             'canEditInfo' => $order->status === 'requested' && $user->can('orders.edit-requested'),
             'missing' => app(OrderEditController::class)->missingInformation($order, $request),
+            'releaseOnly' => self::awaitingSignedRelease($order, $user) !== null,
             'addable' => $canAddSearches ? ProductCategory::group(Product::active()->whereNotIn('id', $onOrder)->ordered()->get()) : collect(),
             'entriesBySection' => $order->entries()->get()->groupBy('section_key'),
             'timeline' => self::timeline($order),
@@ -301,6 +305,51 @@ class OrderController extends Controller
 
     /** Files uploaded with the application, streamed only to users of the same company. */
     /** The client uploads files to the order for Data At Ease (round 25). */
+    /**
+     * The order's application is complete except the signed Disclosure and Authorization (for
+     * example, it came from the Excel template). Returns the form, or null when that is not the case.
+     */
+    public static function awaitingSignedRelease(Order $order, $user): ?ApplicationForm
+    {
+        if (! $order->isAwaitingForm() || ! $user->can('orders.create')) {
+            return null;
+        }
+        $form = new ApplicationForm(new ApplicationContext($order, 'client', $user, 'portal.orders.form.', ['order' => $order->uuid]));
+        $left = $form->pages()->reject(fn ($p) => $p->type === 'review' || $form->isComplete($p));
+        if ($left->isEmpty() || $left->contains(fn ($p) => $p->type !== 'release')) {
+            return null;
+        }
+
+        return $form;
+    }
+
+    /** Upload the signed Disclosure and Authorization; the order then moves to Requested (round 25). */
+    public function uploadSignedRelease(Request $request, string $order): RedirectResponse
+    {
+        $order = $this->findOrder($request, $order);
+        $user = $request->user('client');
+        $form = self::awaitingSignedRelease($order, $user);
+        abort_unless($form, 404);
+        $request->validate([
+            'file' => ['required', 'file', 'max:'.config('screening.upload_max_kb'), 'mimes:'.implode(',', config('screening.upload_mimes'))],
+            'confirm' => ['accepted'],
+        ], [
+            'file.required' => 'Choose the signed Disclosure and Authorization.',
+            'file.mimes' => 'Upload a PDF or a photo (JPG, PNG, HEIC, WEBP).',
+            'file.max' => 'The file can be up to 10 MB.',
+            'confirm.accepted' => 'Please confirm that the applicant personally signed this authorization.',
+        ]);
+
+        $doc = Document::store($order, $request->file('file'), 'signed_release', $user);
+        Audit::event('release_uploaded', $order, ['document' => $doc->uuid, 'by' => 'client']);
+        foreach ($form->pages()->where('type', 'release') as $page) {
+            $form->markComplete($page);
+        }
+        FormSubmitter::submit($form->context);
+
+        return redirect()->route('portal.orders.show', $order)->with('status', 'Signed authorization uploaded. The order is now Requested, and Data At Ease will review it.');
+    }
+
     public function uploadDocuments(Request $request, string $order): RedirectResponse
     {
         $order = $this->findOrder($request, $order);

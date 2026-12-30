@@ -367,6 +367,7 @@ Route::prefix('portal')->name('portal.')->group(function () use ($authRoutes) {
                 Route::get('orders/{order}/authorization', [Portal\ReportController::class, 'authorization'])->name('orders.authorization');
             });
             Route::post('orders/{order}/messages', [Portal\OrderController::class, 'message'])->whereUuid('order')->middleware('throttle:30,1')->name('orders.messages');
+            Route::post('orders/{order}/signed-release', [Portal\OrderController::class, 'uploadSignedRelease'])->whereUuid('order')->middleware(['permission:orders.create,client', 'throttle:20,1'])->name('orders.signed-release');
             Route::post('orders/{order}/invitation', [Portal\OrderController::class, 'resendInvitation'])->whereUuid('order')->middleware('permission:orders.create,client')->name('orders.invitation');
             Route::middleware('permission:orders.edit-requested,client')->whereUuid('order')->group(function () {
                 Route::get('orders/{order}/edit/{section}', [Portal\OrderEditController::class, 'editSection'])->name('orders.edit-section');

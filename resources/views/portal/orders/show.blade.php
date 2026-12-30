@@ -35,7 +35,26 @@
 
     <div class="grid grid-3">
         <div class="stack span-2">
-            @if ($order->isAwaitingForm())
+            @if ($releaseOnly ?? false)
+                <section class="card card-highlight" id="signed-release">
+                    <div class="card-header"><h3>One Step Left: Signed Disclosure and Authorization</h3></div>
+                    <div class="card-body stack">
+                        <p class="mt-0">The application is complete. Have {{ $applicant->fullName() }} sign the Disclosure and Authorization, then upload the signed copy. The order then moves to Requested.</p>
+                        <ol class="steps-list">
+                            <li><a href="{{ route('portal.orders.release', $order) }}" target="_blank" rel="noopener">Download the Disclosure and Authorization</a> and print it.</li>
+                            <li>The applicant reads it, signs and dates it.</li>
+                            <li>Scan or photograph the signed pages and upload them here.</li>
+                        </ol>
+                    </div>
+                    <form method="POST" action="{{ route('portal.orders.signed-release', $order) }}" enctype="multipart/form-data" class="card-footer stack">
+                        @csrf
+                        <x-field name="file" id="signed-release-file" label="Signed Disclosure and Authorization" type="file" required accept=".pdf,.jpg,.jpeg,.png,.heic,.webp,application/pdf,image/*" hint="A PDF or photo, up to 10 MB." />
+                        <label class="check"><input type="checkbox" name="confirm" value="1" required> I confirm that the applicant personally signed this authorization.</label>
+                        @error('confirm')<span class="field-error">{{ $message }}</span>@enderror
+                        <div class="text-right"><button type="submit" class="btn btn-primary"><x-icon name="upload" /> Upload and Submit</button></div>
+                    </form>
+                </section>
+            @elseif ($order->isAwaitingForm())
                 <div class="alert alert-info"><x-icon name="info" /><span>
                     Waiting for the applicant's form.
                     @if ($invitation) Link sent to {{ $invitation->sent_to }} on {{ $invitation->created_at->appDate() }}{{ $invitation->opened_at ? ', opened '.$invitation->opened_at->appDate() : ', not opened yet' }}; it works until {{ $invitation->expires_at->appDate() }}. @endif

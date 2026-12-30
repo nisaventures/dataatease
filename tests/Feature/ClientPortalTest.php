@@ -17,6 +17,7 @@ use App\Models\SystemSetting;
 use App\Notifications\ApplicantFormInvitation;
 use App\Services\CaseProcessing;
 use App\Services\OrderPlacement;
+use App\Services\OrderWorkbook;
 use App\Services\Reports;
 use App\Support\Audit;
 use App\Support\Features;
@@ -27,6 +28,7 @@ use Database\Seeders\ProductCatalogSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ClientPortalTest extends TestCase
@@ -251,6 +253,52 @@ class ClientPortalTest extends TestCase
         $this->admin->company->update(['settings' => ['order_notes_required' => true] + $this->admin->company->settings]);
         $this->post('/portal/orders/bulk', ['file' => $this->orderFile(['first_name' => 'Al', 'last_name' => 'Ng', 'email' => 'al@example.com', 'package' => 'Healthcare Hire'])]);
         $this->get('/portal/orders/bulk')->assertSee('Notes for Data At Ease are required for your company.');
+    }
+
+    public function test_the_whole_application_can_come_from_the_excel_file_leaving_only_the_signed_authorization(): void
+    {
+        Storage::fake('local');
+        $employment = Product::where('name', 'Employment Verification')->firstOrFail();
+        $education = Product::where('name', 'Education Verification')->firstOrFail();
+        $base = ['first_name' => 'Dana', 'last_name' => 'Lee', 'email' => 'dana@example.com', 'phone' => '4045550101',
+            'fill_mode' => OrderWorkbook::BY_CLIENT, 'product:'.$employment->id => 'Yes', 'product:'.$education->id => 'Yes',
+            'identity.national_id' => '123456789', 'identity.date_of_birth' => '04/12/1990',
+            'address.line1' => '1 Main St', 'address.postal_code' => '30303', 'address.country_code' => 'United States', 'address.city' => 'Atlanta', 'address.state' => 'Georgia',
+            'employment.1.employer' => 'Acme', 'employment.1.position' => 'Nurse', 'employment.1.line1' => '5 Oak Ave', 'employment.1.postal_code' => '30303',
+            'employment.1.city' => 'Atlanta', 'employment.1.state' => 'GA', 'employment.1.is_current' => 'Yes', 'employment.1.start' => '01/2020', 'employment.1.may_contact' => 'Yes',
+            'education.1.institution' => 'Stanford University', 'education.1.degree' => "Master's Degree", 'education.1.graduated' => 'Yes', 'education.1.graduation' => '06/2015',
+            'education.1.city' => 'Stanford', 'education.1.state' => 'CA'];
+
+        // The template carries the application, with each section's searches named.
+        $rows = collect(BulkOrderController::rows($this->admin->company));
+        $this->assertTrue($rows->contains(fn ($r) => ($r['cells'][3] ?? null) === 'employment.3.employer'));
+        $this->assertTrue($rows->contains(fn ($r) => str_contains($r['cells'][0] ?? '', 'Needed for: Employment Verification')));
+
+        // Problems are listed with the entry and field.
+        $this->post('/portal/orders/bulk', ['file' => $this->orderFile(array_merge($base, ['employment.1.employer' => '', 'identity.date_of_birth' => '']))]);
+        $this->get('/portal/orders/bulk')->assertSee('Employer 1: Employer:', false)->assertSee('Personal Details: Date of Birth:', false);
+
+        $this->post('/portal/orders/bulk', ['file' => $this->orderFile($base)]);
+        $this->get('/portal/orders/bulk')->assertSee('Completed in your file: Personal Details, Current Address, Employment History (1 employer), Education (1 school).')
+            ->assertSee('The applicant provided this information.');
+        $this->post('/portal/orders/bulk/confirm')->assertSessionHasErrors('confirm');
+        $this->post('/portal/orders/bulk/confirm', ['confirm' => '1'])->assertRedirect();
+        Notification::assertNothingSent();
+
+        $order = Order::latest('id')->firstOrFail();
+        $this->assertSame(['invited', '123-45-6789', '1990-04-12'], [$order->status, $order->applicant->national_id, (string) $order->applicant->date_of_birth]);
+        $this->assertSame('GA', $order->entries()->where('section_key', 'address')->first()->data['state']);
+        $this->assertSame('2015-06', $order->entries()->where('section_key', 'education')->first()->data['graduation']);
+        $this->assertSame(1, $order->entries()->where('section_key', 'employment')->count());
+
+        // Only the signed authorization is left; uploading it moves the order to Requested.
+        $this->get("/portal/orders/{$order->uuid}")->assertSee('One Step Left: Signed Disclosure and Authorization')->assertSee('Upload and Submit');
+        $this->post("/portal/orders/{$order->uuid}/signed-release", ['file' => UploadedFile::fake()->create('signed.pdf', 50, 'application/pdf')])->assertSessionHasErrors('confirm');
+        $this->post("/portal/orders/{$order->uuid}/signed-release", ['file' => UploadedFile::fake()->create('signed.pdf', 50, 'application/pdf'), 'confirm' => '1'])
+            ->assertSessionHas('status', 'Signed authorization uploaded. The order is now Requested, and Data At Ease will review it.');
+        $this->assertSame('requested', $order->fresh()->status);
+        $this->assertTrue($order->documents()->where('category', 'signed_release')->exists());
+        $this->get("/portal/orders/{$order->uuid}")->assertDontSee('One Step Left');
     }
 
     // ------------------------------------------------------------------ list, export, messages, dashboard (CP-09, CP-10, CP-01)

@@ -11,7 +11,8 @@ use ZipArchive;
  * No spreadsheet library is installed (the app deploys to shared hosting), and the
  * template is one simple sheet: label, value, instructions and a hidden key per row.
  *
- * Writer rows: ['cells' => [A, B, C, D], 'style' => 'title'|'section'|'field'|'required'|'note'|'header', 'list' => 'yesno'|'packages'|null]
+ * Writer rows: ['cells' => [A, B, C, D], 'style' => 'title'|'section'|'field'|'required'|'note'|'header', 'list' => 'yesno'|'packages'|list<string>|null]
+ * A list given as an array of options becomes a drop-down too (kept on the hidden Lists sheet).
  */
 final class SimpleXlsx
 {
@@ -39,6 +40,17 @@ final class SimpleXlsx
             .'<sheetData>';
         $validations = [];
         $merges = [];
+        $columns = [array_values($packages)]; // Lists sheet: column A = packages, then one column per other list
+        $listColumn = function (array $options) use (&$columns): string {
+            $i = array_search(array_values($options), $columns, true);
+            if ($i === false) {
+                $columns[] = array_values($options);
+                $i = count($columns) - 1;
+            }
+            $col = chr(65 + $i);
+
+            return 'Lists!$'.$col.'$1:$'.$col.'$'.count($options);
+        };
         foreach (array_values($rows) as $i => $row) {
             $r = $i + 1;
             $style = $row['style'] ?? 'default';
@@ -69,6 +81,8 @@ final class SimpleXlsx
                 $validations[] = '<dataValidation type="list" allowBlank="1" showErrorMessage="1" errorTitle="Yes or No" error="Choose Yes or No." sqref="B'.$r.'"><formula1>"Yes,No"</formula1></dataValidation>';
             } elseif (($row['list'] ?? null) === 'packages' && $packages) {
                 $validations[] = '<dataValidation type="list" allowBlank="1" showErrorMessage="1" errorTitle="Package" error="Choose one of your packages, or leave it empty." sqref="B'.$r.'"><formula1>Lists!$A$1:$A$'.count($packages).'</formula1></dataValidation>';
+            } elseif (is_array($row['list'] ?? null) && $row['list']) {
+                $validations[] = '<dataValidation type="list" allowBlank="1" showErrorMessage="1" errorTitle="Choose from the list" error="Choose one of the options in the list." sqref="B'.$r.'"><formula1>'.$x($listColumn($row['list'])).'</formula1></dataValidation>';
             }
         }
         $sheet .= '</sheetData>';
@@ -81,8 +95,15 @@ final class SimpleXlsx
         $sheet .= '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>';
 
         $lists = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>';
-        foreach (array_values($packages) as $i => $name) {
-            $lists .= '<row r="'.($i + 1).'"><c r="A'.($i + 1).'" t="inlineStr"><is><t xml:space="preserve">'.$x($name).'</t></is></c></row>';
+        $height = max(array_map('count', $columns) ?: [0]);
+        for ($i = 0; $i < $height; $i++) {
+            $lists .= '<row r="'.($i + 1).'">';
+            foreach ($columns as $c => $options) {
+                if (isset($options[$i])) {
+                    $lists .= '<c r="'.chr(65 + $c).($i + 1).'" t="inlineStr"><is><t xml:space="preserve">'.$x($options[$i]).'</t></is></c>';
+                }
+            }
+            $lists .= '</row>';
         }
         $lists .= '</sheetData></worksheet>';
 

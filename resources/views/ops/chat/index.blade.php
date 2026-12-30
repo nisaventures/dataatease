@@ -1,18 +1,14 @@
 <x-layouts.ops title="Team Chat">
-    <div class="page-header">
-        <div>
-            <h1>Team Chat</h1>
-            <p>Private messages between Data At Ease staff. Only the people in a conversation can read it.</p>
-        </div>
-        <div class="page-actions"><button type="button" class="btn btn-primary" data-modal-open="new-chat"><x-icon name="plus" /> New Chat</button></div>
-    </div>
-
+    <h1 class="sr-only">Team Chat</h1>
     <div class="chat {{ $open ? 'has-open' : '' }}">
         <aside class="card chat-list" aria-label="Conversations">
-            <form method="GET" action="{{ route('ops.chat.index') }}" class="chat-search" role="search" data-no-loading>
-                <label class="search-box"><span class="sr-only">Find in Team Chat</span><x-icon name="search" class="icon" />
-                    <input type="search" name="q" value="{{ $q }}" class="input" placeholder="Find text, an Order ID or a name" autocomplete="off"></label>
-            </form>
+            <div class="chat-search">
+                <form method="GET" action="{{ route('ops.chat.index') }}" role="search" data-no-loading>
+                    <label class="search-box"><span class="sr-only">Find in Team Chat</span><x-icon name="search" class="icon" />
+                        <input type="search" name="q" value="{{ $q }}" class="input" placeholder="Find text, an Order ID or a name" autocomplete="off"></label>
+                </form>
+                <button type="button" class="btn btn-primary btn-icon" data-modal-open="new-chat" title="New Chat"><x-icon name="plus" /><span class="sr-only">New Chat</span></button>
+            </div>
 
             @if ($results !== null)
                 <div class="chat-results">
