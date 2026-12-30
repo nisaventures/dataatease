@@ -8,6 +8,7 @@
             @if (empty($portalPreview))<a href="{{ route('portal.orders.create') }}" class="btn btn-primary"><x-icon name="plus" /> New Order</a>@endif
         </div>
     </div>
+    <div class="dashboard-titles">
 
     <div class="grid grid-4 mb-2">
         @foreach (['invited' => 'Waiting for the Applicant', 'requested' => 'Submitted to Data At Ease', 'ongoing' => 'Searches in Progress', 'completed' => 'Reports Ready'] as $status => $caption)
@@ -129,5 +130,6 @@
                 <p class="mb-0">Two-step login: <strong>{{ $company->require_two_factor ? 'Required' : 'Optional' }}</strong></p>
             </div>
         </section>
+    </div>
     </div>
 </x-layouts.portal>

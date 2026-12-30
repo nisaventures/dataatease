@@ -5,6 +5,7 @@
             <p>{{ now()->format('l') }}, {{ now()->appDate() }} · Atlanta time {{ now()->format('g:i A T') }}</p>
         </div>
     </div>
+    <div class="dashboard-titles">
 
     <div class="grid grid-5 mb-2">
         @foreach (['invited' => 'Waiting on the Applicant', 'requested' => 'Waiting to Start', 'ongoing' => 'In Progress', 'completed' => 'Completed (All Time)'] as $status => $caption)
@@ -150,5 +151,6 @@
                 @endforelse
             </div>
         </section>
+    </div>
     </div>
 </x-layouts.ops>

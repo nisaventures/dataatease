@@ -1391,3 +1391,8 @@ a.hbar-name:hover { color: var(--accent); }
 .card-highlight { border-color: var(--accent-border); box-shadow: 0 0 0 3px var(--accent-soft); }
 .steps-list { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
 .card-highlight .card-header > h3 { flex: 1 1 auto; min-width: 0; }
+
+/* Dashboard card titles (round 25): bold, with the brand gradient bar in front. */
+.dashboard-titles { display: contents; }
+.dashboard-titles .card-header > h3 { display: inline-flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; color: var(--ink); letter-spacing: -.005em; }
+.dashboard-titles .card-header > h3::before { content: ""; flex: none; width: 4px; height: 18px; border-radius: 2px; background: linear-gradient(180deg, #FF5757, #D4418E 55%, #9B27B0); }
