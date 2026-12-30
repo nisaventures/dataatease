@@ -13,10 +13,13 @@ use App\Notifications\PlatformNotification;
 use App\Services\Billing;
 use App\Services\CaseProcessing;
 use App\Services\OrderPlacement;
+use App\Support\DashboardLayout;
 use Database\Seeders\ConsentDocumentSeeder;
 use Database\Seeders\DefaultFormTemplateSeeder;
 use Database\Seeders\ProductCatalogSeeder;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class BillingTest extends TestCase
@@ -237,5 +240,42 @@ class BillingTest extends TestCase
         $this->signInStaff('Read-only');
         $this->get('/ops/billing/invoices')->assertOk();
         $this->post('/ops/billing/drafts', ['companies' => [1], 'from' => '2026-01-01', 'until' => '2026-01-31'])->assertForbidden();
+    }
+
+    public function test_an_invoice_made_outside_the_system_can_be_uploaded_and_is_tracked(): void
+    {
+        Storage::fake('local');
+        $company = $this->client->company;
+        $pdf = fn () => UploadedFile::fake()->createWithContent('INV-7781.pdf', "%PDF-1.4\n% uploaded invoice\n");
+        $this->get('/ops/billing/invoices')->assertOk()->assertSee('Upload Invoice');
+
+        // Checks: PDF only, balance not above the total, due date not before the invoice date.
+        $bad = ['company_id' => $company->id, 'number' => 'INV-7781', 'issue_date' => '12/01/2026', 'due_date' => '11/01/2026', 'total' => '500', 'balance' => '600',
+            'pdf' => UploadedFile::fake()->create('invoice.docx', 10)];
+        $this->post('/ops/billing/invoices/upload', $bad)->assertSessionHasErrors(['due_date', 'balance', 'pdf']);
+
+        // Partly paid already: balance 350 of 500, due date in the past, so it is overdue.
+        $this->post('/ops/billing/invoices/upload', ['company_id' => $company->id, 'number' => 'INV-7781', 'issue_date' => '11/01/2026', 'due_date' => '12/01/2026',
+            'total' => '500.00', 'balance' => '350.00', 'pdf' => $pdf()])->assertRedirect()->assertSessionHas('status', 'Invoice INV-7781 uploaded. The client can see it and has been notified.');
+        $invoice = Invoice::where('number', 'INV-7781')->firstOrFail();
+        $this->assertSame(['partially_paid', '500.00', '350.00', '2026-12-01'], [$invoice->status, $invoice->total, $invoice->balance(), $invoice->due_date->toDateString()]);
+        $this->assertTrue($invoice->isOverdue());
+        $this->assertTrue($invoice->isUploaded());
+        $this->post('/ops/billing/invoices/upload', ['company_id' => $company->id, 'number' => 'INV-7781', 'issue_date' => '11/01/2026', 'due_date' => '12/01/2026', 'total' => '1', 'balance' => '1', 'pdf' => $pdf()])
+            ->assertSessionHasErrors(['number' => 'An invoice with this number already exists.']);
+
+        // Staff and the client download the uploaded PDF itself.
+        $this->get("/ops/billing/invoices/{$invoice->id}")->assertOk()->assertSee('Uploaded invoice: the PDF is the original.');
+        $this->assertStringContainsString('uploaded invoice', $this->get("/ops/billing/invoices/{$invoice->id}/pdf")->assertOk()->streamedContent());
+        $this->actingAs($this->client, 'client');
+        $this->get('/portal/invoices')->assertOk()->assertSee('INV-7781');
+        $this->get("/portal/invoices/{$invoice->id}")->assertOk()->assertSee('The full invoice is in the PDF')->assertSee('$350.00');
+        $this->assertStringContainsString('uploaded invoice', $this->get("/portal/invoices/{$invoice->id}/pdf")->assertOk()->streamedContent());
+        DashboardLayout::save('portal', $this->client, [['key' => 'invoices', 'hidden' => false]]);
+        $this->get('/portal')->assertSee('INV-7781')->assertSee('$350.00');
+
+        // A payment settles it like any other invoice.
+        app(Billing::class)->recordPayment($invoice, ['amount' => '350.00', 'paid_on' => now()->toDateString(), 'method' => 'ach'], $this->staff);
+        $this->assertSame(['paid', '0.00'], [$invoice->fresh()->status, $invoice->fresh()->balance()]);
     }
 }

@@ -137,6 +137,7 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
             Route::get('invoices/{invoice}/pdf', [Billing\BillingController::class, 'pdf'])->name('invoice.pdf');
             Route::middleware('permission:billing.manage,staff')->group(function () {
                 Route::post('drafts', [Billing\BillingController::class, 'createDrafts'])->name('drafts');
+                Route::post('invoices/upload', [Billing\BillingController::class, 'upload'])->middleware('throttle:30,1')->name('invoices.upload');
                 Route::post('review/{search}', [Billing\BillingController::class, 'reviewDecision'])->name('review.decide');
                 Route::put('invoices/{invoice}', [Billing\BillingController::class, 'updateDraft'])->name('invoice.update');
                 Route::put('invoices/{invoice}/lines/{line}', [Billing\BillingController::class, 'updateLine'])->name('invoice.line.update');

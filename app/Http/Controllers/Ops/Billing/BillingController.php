@@ -10,6 +10,7 @@ use App\Models\OrderSearch;
 use App\Models\Payment;
 use App\Models\SystemSetting;
 use App\Services\Billing;
+use App\Services\Notifier;
 use App\Support\Audit;
 use App\Support\DateFormat;
 use App\Support\Money;
@@ -18,6 +19,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use RuntimeException;
@@ -217,7 +219,44 @@ class BillingController extends Controller
     {
         Audit::event('invoice_downloaded', $invoice, [], actor: $request->user('staff'));
 
+        return self::download($invoice);
+    }
+
+    /** The invoice as a PDF download: the uploaded original, or the one generated from its lines. */
+    public static function download(Invoice $invoice): Response
+    {
+        if ($doc = $invoice->uploadedPdf) {
+            return Storage::disk($doc->disk)->download($doc->path, self::fileName($invoice), ['Content-Type' => 'application/pdf', 'X-Content-Type-Options' => 'nosniff']);
+        }
+
         return self::renderPdf($invoice)->download(self::fileName($invoice));
+    }
+
+    /** Upload an invoice made outside the system (round 25); the client sees it at once. */
+    public function upload(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'company_id' => ['required', 'integer', 'exists:companies,id'],
+            'number' => ['required', 'string', 'max:30', 'unique:invoices,number'],
+            'issue_date' => ['required', 'date'],
+            'due_date' => ['required', 'date', 'after_or_equal:issue_date'],
+            'total' => ['required', 'numeric', 'min:0.01', 'max:9999999'],
+            'balance' => ['required', 'numeric', 'min:0', 'lte:total'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+            'pdf' => ['required', 'file', 'mimes:pdf', 'max:'.config('screening.upload_max_kb')],
+        ], [
+            'number.unique' => 'An invoice with this number already exists.',
+            'due_date.after_or_equal' => 'The due date cannot be before the invoice date.',
+            'balance.lte' => 'The balance due cannot be more than the invoice total.',
+            'pdf.mimes' => 'Upload the invoice as a PDF.',
+            'pdf.required' => 'Choose the invoice PDF.',
+        ]);
+        $data['issue_date'] = DateFormat::toIso($data['issue_date']) ?? $data['issue_date'];
+        $data['due_date'] = DateFormat::toIso($data['due_date']) ?? $data['due_date'];
+        $invoice = $this->billing->uploadInvoice(Company::findOrFail($data['company_id']), $data, $request->file('pdf'), $request->user('staff'));
+        app(Notifier::class)->invoiceIssued($invoice);
+
+        return redirect()->route('ops.billing.invoice', $invoice)->with('status', 'Invoice '.$invoice->number.' uploaded. The client can see it and has been notified.');
     }
 
     public function settings(): View

@@ -41,7 +41,7 @@ class InvoiceController extends Controller
         $invoice = $this->find($request, $invoice);
         Audit::event('invoice_downloaded', $invoice, [], actor: $request->user('client'));
 
-        return BillingController::renderPdf($invoice)->download(BillingController::fileName($invoice));
+        return BillingController::download($invoice);
     }
 
     /** Statement of account: invoices, credit memos and payments for the last 12 months (BL-06). */

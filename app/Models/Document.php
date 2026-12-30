@@ -33,6 +33,7 @@ class Document extends Model
         'staff_internal' => 'Internal (Data At Ease only)',
         'client_upload' => 'Uploaded by the client',
         'chat_attachment' => 'Team Chat attachment',
+        'invoice_pdf' => 'Invoice (PDF)',
     ];
 
     /** Files for Data At Ease only: never listed or downloadable in the Client Portal. */

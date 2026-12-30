@@ -20,6 +20,7 @@
     @if ($invoice->isDraft())
         <div class="alert alert-info"><x-icon name="info" /><span>Draft: review the lines, change quantities or prices (with a reason), add adjustments, then issue. The client cannot see drafts.</span></div>
     @else
+        @if ($invoice->uploadedPdf)<div class="alert alert-info"><x-icon name="file" /><span>Uploaded invoice: the PDF is the original. Download it with the PDF button.</span></div>@endif
         <div class="alert alert-info"><x-icon name="lock" /><span>Issued {{ $invoice->issued_at?->appDateTime() }}. Issued invoices are locked: correct them with a credit memo or an adjustment on the next invoice.</span></div>
     @endif
 
@@ -32,7 +33,7 @@
                         <tbody>
                         @forelse ($invoice->lines as $line)
                             <tr>
-                                <td>{{ $line->description }}@if ($line->is_rebill) <span class="badge badge-ongoing no-dot">Re-check</span>@endif<span class="cell-sub">{{ ucfirst($line->kind) }}@if ($line->search && $line->order) · <a href="{{ route('ops.cases.search', [$line->order, $line->search->id]) }}">Open search</a>@endif</span></td>
+                                <td>{{ $line->description }}@if ($line->is_rebill) <span class="badge badge-ongoing no-dot">Re-check</span>@endif<span class="cell-sub">{{ $invoice->uploadedPdf ? 'Uploaded invoice' : ucfirst($line->kind) }}@if ($line->search && $line->order) · <a href="{{ route('ops.cases.search', [$line->order, $line->search->id]) }}">Open search</a>@endif</span></td>
                                 <td class="text-right num">{{ rtrim(rtrim($line->quantity, '0'), '.') }}</td>
                                 <td class="text-right num">{{ Money::format($line->unit_price) }}</td>
                                 <td class="text-right num">{{ Money::format($line->amount) }}</td>

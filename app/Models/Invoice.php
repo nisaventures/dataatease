@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use LogicException;
 
@@ -76,6 +77,17 @@ class Invoice extends Model
     }
 
     /** Amount still owed (credit memos applied against this invoice reduce it). */
+    /** An invoice prepared outside the system and uploaded as a PDF (round 25): the PDF is the original. */
+    public function uploadedPdf(): MorphOne
+    {
+        return $this->morphOne(Document::class, 'owner')->where('category', 'invoice_pdf')->latest('id');
+    }
+
+    public function isUploaded(): bool
+    {
+        return $this->uploadedPdf !== null;
+    }
+
     public function balance(): string
     {
         if ($this->isCredit() || $this->isDraft()) {

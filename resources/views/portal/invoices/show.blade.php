@@ -8,6 +8,7 @@
         </div>
         <div class="page-actions"><a href="{{ route('portal.invoices.pdf', $invoice->id) }}" class="btn btn-primary"><x-icon name="download" /> Download PDF</a></div>
     </div>
+    @if ($invoice->uploadedPdf)<div class="alert alert-info"><x-icon name="file" /><span>The full invoice is in the PDF: use Download PDF.</span></div>@endif
     <div class="grid grid-3">
         <div class="table-wrap span-2">
             <div class="table-scroll">

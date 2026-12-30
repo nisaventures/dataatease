@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Company;
+use App\Models\Document;
 use App\Models\Invoice;
 use App\Models\InvoiceLine;
 use App\Models\Order;
@@ -13,6 +14,7 @@ use App\Models\SystemSetting;
 use App\Support\Audit;
 use App\Support\Money;
 use Carbon\CarbonInterface;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -254,6 +256,38 @@ class Billing
             Audit::event('credit_note_drafted', $credit, ['for' => $invoice->number], $reason, $staff);
 
             return $credit;
+        });
+    }
+
+    /**
+     * An invoice prepared outside the system, uploaded as a PDF (round 25). It is issued at once, so the
+     * client sees it, and it is tracked like any other: balance due, due date, overdue reminders,
+     * payments. One line carries the total; any amount already paid is recorded as a payment.
+     *
+     * @param  array{number: string, issue_date: string, due_date: string, total: string, balance: string, notes?: ?string}  $data
+     */
+    public function uploadInvoice(Company $company, array $data, UploadedFile $pdf, StaffUser $staff): Invoice
+    {
+        return DB::transaction(function () use ($company, $data, $pdf, $staff) {
+            $total = Money::cents($data['total']);
+            $balance = Money::cents($data['balance']);
+            $invoice = Invoice::create([
+                'number' => $data['number'], 'type' => 'invoice', 'company_id' => $company->id, 'status' => 'issued',
+                'issue_date' => $data['issue_date'], 'due_date' => $data['due_date'], 'currency' => 'USD',
+                'subtotal' => Money::decimal($total), 'tax_rate' => 0, 'tax' => 0, 'total' => Money::decimal($total), 'amount_paid' => 0,
+                'notes' => $data['notes'] ?? null, 'created_by' => $staff->id, 'issued_by' => $staff->id, 'issued_at' => now(),
+            ]);
+            $invoice->lines()->create(['kind' => 'fee', 'description' => 'Invoice '.$data['number'].' (see the PDF)', 'quantity' => 1,
+                'unit_price' => Money::decimal($total), 'amount' => Money::decimal($total), 'sort' => 1]);
+            $doc = Document::store($invoice, $pdf, 'invoice_pdf', $staff);
+            if ($total - $balance > 0) {
+                $invoice->payments()->create(['company_id' => $company->id, 'amount' => Money::decimal($total - $balance), 'paid_on' => $data['issue_date'],
+                    'method' => 'other', 'note' => 'Paid before the invoice was uploaded', 'recorded_by' => $staff->id]);
+            }
+            $this->refreshPaid($invoice);
+            Audit::event('invoice_uploaded', $invoice, ['number' => $invoice->number, 'total' => $invoice->total, 'balance' => Money::decimal($balance), 'due' => $data['due_date'], 'document' => $doc->uuid], actor: $staff);
+
+            return $invoice->fresh();
         });
     }
 
