@@ -23,6 +23,10 @@ class CandidateUploadController extends Controller
     public function show(string $token): View
     {
         $docRequest = DocumentRequest::findByToken($token);
+        if ($docRequest && $docRequest->submitted_at) {
+            // Already sent: confirm it (right after sending, with the details) and keep the link closed.
+            return view('upload.done', ['docRequest' => $docRequest, 'order' => $docRequest->order, 'received' => session('received'), 'sentNote' => session('sent_note', false)]);
+        }
         if (! $docRequest || ! $docRequest->isOpen()) {
             return view('upload.unavailable', ['company' => $docRequest?->order?->company?->name]);
         }
@@ -41,11 +45,12 @@ class CandidateUploadController extends Controller
             return view('upload.unavailable', ['company' => $docRequest?->order?->company?->name]);
         }
         $data = $request->validate([
-            'files' => ['required', 'array', 'min:1', 'max:'.self::MAX_FILES],
+            'files' => ['nullable', 'array', 'max:'.self::MAX_FILES],
             'files.*' => ['file', 'max:'.config('screening.upload_max_kb'), 'mimes:'.implode(',', config('screening.upload_mimes'))],
-            'note' => ['nullable', 'string', 'max:2000'],
+            // Files are optional (round 25): a message alone is fine, but something must be sent.
+            'note' => ['nullable', 'required_without:files', 'string', 'max:2000'],
         ], [
-            'files.required' => 'Choose at least one file.',
+            'note.required_without' => 'Attach a file or write a message.',
             'files.max' => 'Send up to '.self::MAX_FILES.' files at a time.',
             'files.*.mimes' => 'Upload photos (JPG, PNG, HEIC, WEBP) or PDFs.',
             'files.*.max' => 'Each file can be up to 10 MB.',
@@ -53,7 +58,7 @@ class CandidateUploadController extends Controller
 
         $order = $docRequest->order;
         $names = [];
-        foreach ($request->file('files') as $file) {
+        foreach ($request->file('files', []) as $file) {
             Document::store($order, $file, 'requested_document', $order->applicant);
             $names[] = $file->getClientOriginalName();
         }
@@ -65,15 +70,15 @@ class CandidateUploadController extends Controller
         Audit::event('documents_received', $order, ['files' => count($names), 'note' => ! empty($data['note'])], actor: $order->applicant);
         app(Notifier::class)->documentsReceived($docRequest, count($names));
 
-        $message = count($names) === 1 ? 'Thank you. Your file was sent to Data At Ease.' : 'Thank you. Your '.count($names).' files were sent to Data At Ease.';
         $next = route('upload.show', $token);
+        $sentNote = trim((string) ($data['note'] ?? '')) !== '';
         if ($request->expectsJson()) {
-            session()->flash('status', $message);
             session()->flash('received', $names);
+            session()->flash('sent_note', $sentNote);
 
             return response()->json(['redirect' => $next]);
         }
 
-        return redirect($next)->with('status', $message)->with('received', $names);
+        return redirect($next)->with('received', $names)->with('sent_note', $sentNote);
     }
 }

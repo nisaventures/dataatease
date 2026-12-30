@@ -169,8 +169,8 @@ class Notifier
         }
         $order = $request->order->loadMissing(['company', 'applicant']);
         $ids = collect([$request->requested_by, $order->assigned_to])->merge($order->searches()->pluck('assigned_to'))->filter()->unique();
-        $subject = 'Documents received: '.$order->applicant->fullName().' ('.$order->company->name.')';
-        $body = $order->applicant->fullName().' uploaded '.$count.' '.Str::plural('file', $count).' through the secure link. Order ID '.$order->reference.'.';
+        $subject = ($count ? 'Documents received: ' : 'Message received: ').$order->applicant->fullName().' ('.$order->company->name.')';
+        $body = $order->applicant->fullName().' sent '.($count ? $count.' '.Str::plural('file', $count).(! empty($request->notes) ? ' and a message' : '') : 'a message').' through the secure link. Order ID '.$order->reference.'.';
         $notification = new PlatformNotification('case_updated', $subject, $body, 'Open the case', route('ops.cases.show', [$order, 'tab' => 'documents']));
         foreach (StaffUser::whereIn('id', $ids)->where('is_active', true)->get() as $staff) {
             $this->deliver(fn () => $staff->notify($notification), $order, 'case_updated');

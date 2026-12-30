@@ -1556,7 +1556,12 @@ document.addEventListener('change', function (e) {
       error.hidden = true;
       var files = input && input.files ? Array.prototype.slice.call(input.files) : [];
       var maxFiles = +form.getAttribute('data-max-files') || 1;
-      if (!files.length) { fail('Choose a file first.'); return; }
+      // Round 25: a form marked data-note-or-files also accepts a message without files.
+      var note = form.querySelector('textarea[name="note"]');
+      if (!files.length && !(form.hasAttribute('data-note-or-files') && note && note.value.trim() !== '')) {
+        fail(form.hasAttribute('data-note-or-files') ? 'Attach a file or write a message.' : 'Choose a file first.');
+        return;
+      }
       if (files.length > maxFiles) { fail('Send up to ' + maxFiles + ' files at a time.'); return; }
       for (var i = 0; i < files.length; i++) {
         var ext = (files[i].name.split('.').pop() || '').toLowerCase();
@@ -1564,7 +1569,7 @@ document.addEventListener('change', function (e) {
         if (files[i].size > maxKb * 1024) { fail(files[i].name + ' is too large (' + Math.round(maxKb / 1024) + ' MB maximum).'); return; }
       }
       button.disabled = true;
-      button.textContent = 'Uploading…';
+      button.textContent = files.length ? 'Uploading…' : 'Sending…';
       var data = new FormData(form);
       function send(attempt) {
         return fetch(form.action, { method: 'POST', body: data, credentials: 'same-origin', headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })

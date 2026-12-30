@@ -50,7 +50,8 @@ class DocumentRequest extends Model
 
     public function isOpen(): bool
     {
-        return $this->expires_at->isFuture() && $this->order && ! in_array($this->order->status, ['cancelled'], true);
+        // Round 25: one send per link; once the candidate sends files or a message, the link closes.
+        return $this->submitted_at === null && $this->expires_at->isFuture() && $this->order && ! in_array($this->order->status, ['cancelled'], true);
     }
 
     public function order(): BelongsTo
@@ -66,7 +67,8 @@ class DocumentRequest extends Model
     public function status(): string
     {
         return match (true) {
-            $this->files_count > 0 => $this->files_count.' '.Str::plural('file', $this->files_count).' received',
+            $this->files_count > 0 => $this->files_count.' '.Str::plural('file', $this->files_count).' received'.(! empty($this->notes) ? ' with a message' : ''),
+            $this->submitted_at !== null => 'Message received',
             $this->expires_at->isPast() => 'Expired',
             $this->opened_at !== null => 'Opened, nothing sent yet',
             default => 'Sent',

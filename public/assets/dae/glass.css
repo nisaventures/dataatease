@@ -1532,3 +1532,8 @@ a.hbar-name:hover { color: var(--accent); }
 .customize-move .btn:disabled { opacity: .35; cursor: default; }
 .customize-name { flex: 1 1 auto; min-width: 0; }
 .customize-row.is-moved { background: var(--accent-soft); transition: background .6s var(--ease); }
+
+/* Secure upload: confirmation after sending (round 25). */
+.upload-done-list { list-style: none; margin: 4px auto 0; padding: 0; display: inline-flex; flex-direction: column; gap: 6px; text-align: left; }
+.upload-done-list li { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.upload-done-list .icon { width: 16px; height: 16px; color: var(--accent); flex: none; }

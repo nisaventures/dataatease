@@ -6,6 +6,7 @@ use App\Http\Controllers\Portal\OrderController;
 use App\Mail\VerificationRequest;
 use App\Models\AuditLog;
 use App\Models\ClientUser;
+use App\Models\DocumentRequest;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\StaffUser;
@@ -21,6 +22,7 @@ use Database\Seeders\DefaultFormTemplateSeeder;
 use Database\Seeders\ProductCatalogSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -307,10 +309,16 @@ class CandidateEmailTest extends TestCase
         $this->get('/upload/'.str_repeat('a', 48))->assertOk()->assertSee('This Link Is Not Available');
 
         $this->post("/upload/{$token}", ['files' => [UploadedFile::fake()->create('notes.txt', 1)]])->assertSessionHasErrors('files.0');
+        $this->post("/upload/{$token}", [])->assertSessionHasErrors(['note' => 'Attach a file or write a message.']);
         $this->post("/upload/{$token}", [
             'files' => [UploadedFile::fake()->image('diploma.jpg'), UploadedFile::fake()->create('transcript.pdf', 50, 'application/pdf')],
             'note' => 'The transcript is page 2.',
-        ])->assertRedirect("/upload/{$token}")->assertSessionHas('status', 'Thank you. Your 2 files were sent to Data At Ease.');
+        ])->assertRedirect("/upload/{$token}")->assertSessionHas('received', ['diploma.jpg', 'transcript.pdf']);
+        // A confirmation, and the link is closed: nothing more can be sent.
+        $this->get("/upload/{$token}")->assertOk()->assertSee('Thank You')->assertSee('Your 2 files and your message were sent to Data At Ease.')
+            ->assertSee('this link is now closed')->assertDontSee('Upload Documents');
+        $this->get("/upload/{$token}")->assertSee('Your documents were sent to Data At Ease on');
+        $this->post("/upload/{$token}", ['files' => [UploadedFile::fake()->image('again.jpg')]])->assertSee('This Link Is Not Available');
         $this->assertSame(2, $order->documents()->where('category', 'requested_document')->count());
         $docRequest = $docRequest->fresh();
         $this->assertSame(2, $docRequest->files_count);
@@ -320,14 +328,25 @@ class CandidateEmailTest extends TestCase
         // Staff see the files and the note; clients never see them.
         $this->actingAs(StaffUser::role('Owner', 'staff')->first(), 'staff');
         $this->get("/ops/cases/{$order->uuid}?tab=documents")->assertOk()->assertSee('diploma.jpg')->assertSee('Requested from the candidate')
-            ->assertSee('Document Requests')->assertSee('2 files received')->assertSee('The transcript is page 2.');
+            ->assertSee('Document Requests')->assertSee('2 files received with a message')->assertSee('The transcript is page 2.');
         $this->app['auth']->forgetGuards();
         $this->actingAs($this->client, 'client')->get("/portal/orders/{$order->uuid}")->assertOk()->assertDontSee('diploma.jpg');
 
+        $this->assertSame(2, $order->documents()->where('category', 'requested_document')->count());
+
+        // A message alone is enough (for example a number the candidate was asked for); it is stored encrypted.
+        $this->app['auth']->forgetGuards();
+        [$second, $token2] = DocumentRequest::issue($order, 'jamie@example.com', StaffUser::role('Owner', 'staff')->first());
+        $this->post("/upload/{$token2}", ['note' => 'My SSN is 123-45-6789.'])->assertRedirect("/upload/{$token2}");
+        $this->get("/upload/{$token2}")->assertSee('Your message was sent to Data At Ease.');
+        $this->assertSame(['Message received', 0], [$second->fresh()->status(), $second->fresh()->files_count]);
+        $this->assertStringNotContainsString('123-45-6789', (string) DB::table('document_requests')->where('id', $second->id)->value('notes'));
+
         // Expired links stop working.
-        $docRequest->update(['expires_at' => now()->subDay()]);
-        $this->get("/upload/{$token}")->assertSee('This Link Is Not Available');
-        $this->post("/upload/{$token}", ['files' => [UploadedFile::fake()->image('late.jpg')]])->assertSee('This Link Is Not Available');
+        [$third, $token3] = DocumentRequest::issue($order, 'jamie@example.com', StaffUser::role('Owner', 'staff')->first());
+        $third->update(['expires_at' => now()->subDay()]);
+        $this->get("/upload/{$token3}")->assertSee('This Link Is Not Available');
+        $this->post("/upload/{$token3}", ['files' => [UploadedFile::fake()->image('late.jpg')]])->assertSee('This Link Is Not Available');
         $this->assertSame(2, $order->documents()->where('category', 'requested_document')->count());
     }
 
