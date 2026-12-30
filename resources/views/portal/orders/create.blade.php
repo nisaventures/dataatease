@@ -5,6 +5,9 @@
             <h1>New Order</h1>
             <p>Enter the applicant's details and choose the searches to run.</p>
         </div>
+        <div class="page-actions">
+            <a href="{{ route('portal.orders.bulk') }}" class="btn"><x-icon name="upload" /> Batch Order</a>
+        </div>
     </div>
 
     <form method="POST" action="{{ route('portal.orders.store') }}" class="stack">

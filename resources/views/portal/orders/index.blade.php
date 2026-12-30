@@ -12,7 +12,6 @@
         <div class="page-actions">
             <a href="{{ route('portal.orders.export', request()->query()) }}" class="btn"><x-icon name="download" /> Export CSV</a>
             @can('orders.create')
-                <a href="{{ route('portal.orders.bulk') }}" class="btn"><x-icon name="upload" /> Upload Order</a>
                 <a href="{{ route('portal.orders.create') }}" class="btn btn-primary"><x-icon name="plus" /> New Order</a>
             @endcan
         </div>

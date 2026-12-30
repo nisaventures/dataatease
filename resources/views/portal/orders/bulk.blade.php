@@ -1,8 +1,8 @@
-<x-layouts.portal title="Upload Order">
+<x-layouts.portal title="Batch Order">
     <div class="page-header">
         <div>
-            <div class="breadcrumbs"><a href="{{ route('portal.orders.index') }}">Orders</a> <span>/</span> <span>Upload Order</span></div>
-            <h1>Upload Order</h1>
+            <div class="breadcrumbs"><a href="{{ route('portal.orders.index') }}">Orders</a> <span>/</span> <a href="{{ route('portal.orders.create') }}">New Order</a> <span>/</span> <span>Batch Order</span></div>
+            <h1>Batch Order</h1>
             <p>Place an order for one applicant from the Excel template. The applicant can complete the application online, or you can complete it in the file.</p>
         </div>
     </div>

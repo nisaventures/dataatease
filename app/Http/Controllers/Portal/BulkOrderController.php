@@ -61,7 +61,7 @@ class BulkOrderController extends Controller
         ];
         $rows = [
             ['cells' => ['Data At Ease Employment Screening Order'], 'style' => 'title'],
-            ['cells' => ['One applicant per file. Fill in the shaded cells, save the file, and upload it in the Client Portal under Orders > Upload Order. Fields marked * are required. Choose who completes the application: the applicant (we email them a secure link) or you, in this file.'], 'style' => 'note'],
+            ['cells' => ['One applicant per file. Fill in the shaded cells, save the file, and upload it in the Client Portal under New Order > Batch Order. Fields marked * are required. Choose who completes the application: the applicant (we email them a secure link) or you, in this file.'], 'style' => 'note'],
             ['cells' => ['Field', 'Your Entry', 'Instructions'], 'style' => 'header'],
             ['cells' => ['Applicant'], 'style' => 'section'],
             $field('first_name', 'First Name', true, 'As shown on the applicant\'s ID.'),

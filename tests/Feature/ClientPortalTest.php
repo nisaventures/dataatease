@@ -218,7 +218,9 @@ class ClientPortalTest extends TestCase
         $this->assertStringContainsString('Healthcare Hire', $zip->getFromName('xl/worksheets/sheet2.xml'));
         $zip->close();
 
-        $this->get('/portal/orders/bulk')->assertOk()->assertSee('Download Excel Template')->assertSee('Upload the Filled-In Template');
+        $this->get('/portal/orders/bulk')->assertOk()->assertSee('<h1>Batch Order</h1>', false)->assertSee('Download Excel Template')->assertSee('Upload the Filled-In Template');
+        $this->get('/portal/orders/new')->assertSee('Batch Order');
+        $this->get('/portal/orders')->assertDontSee('Upload Order')->assertDontSee('Batch Order');
 
         // Problems are listed and nothing can be ordered.
         $this->post('/portal/orders/bulk', ['file' => $this->orderFile(['first_name' => 'Pat', 'email' => 'not-an-email'])])->assertRedirect('/portal/orders/bulk');
