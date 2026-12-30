@@ -38,7 +38,7 @@
                         @foreach ($message->attachments as $file)
                             @php $url = route('ops.chat.attachment', [$conversationUuid, $file->uuid]); @endphp
                             @if (in_array($file->mime, ['image/jpeg', 'image/png', 'image/gif', 'image/webp'], true))
-                                <a href="{{ $url }}" target="_blank" rel="noopener" class="chat-image" title="{{ $file->original_name }}"><img src="{{ $url }}" alt="{{ $file->original_name }}" loading="lazy" data-chat-img></a>
+                                <a href="{{ $url }}" target="_blank" rel="noopener" class="chat-image" title="{{ $file->original_name }}" data-lightbox data-download="{{ $url }}?download=1" data-name="{{ $file->original_name }}"><img src="{{ $url }}" alt="{{ $file->original_name }}" loading="lazy" data-chat-img></a>
                             @else
                                 <a href="{{ $url }}?download=1" class="chat-file"><x-icon name="file" /><span>{{ $file->original_name }}<span class="xsmall muted">{{ $file->readableSize() }}</span></span></a>
                             @endif

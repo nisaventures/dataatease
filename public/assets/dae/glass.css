@@ -1537,3 +1537,28 @@ a.hbar-name:hover { color: var(--accent); }
 .upload-done-list { list-style: none; margin: 4px auto 0; padding: 0; display: inline-flex; flex-direction: column; gap: 6px; text-align: left; }
 .upload-done-list li { display: flex; align-items: center; gap: 8px; font-size: 14px; }
 .upload-done-list .icon { width: 16px; height: 16px; color: var(--accent); flex: none; }
+
+/* Image viewer (round 25): full-screen preview with Download and Close. */
+.lightbox { position: fixed; inset: 0; width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgba(8, 8, 12, .96); color: #fff; display: none; }
+.lightbox[open] { display: grid; grid-template-columns: 64px minmax(0, 1fr) 64px; grid-template-rows: 60px minmax(0, 1fr) 24px; }
+.lightbox::backdrop { background: rgba(8, 8, 12, .6); }
+.lightbox-bar { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 0 16px 0 24px; }
+.lightbox-name { flex: 1; min-width: 0; font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: rgba(255, 255, 255, .9); }
+.lightbox-btn, .lightbox-nav { display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .12); color: #fff; cursor: pointer; text-decoration: none; }
+.lightbox-btn:hover, .lightbox-nav:hover { background: rgba(255, 255, 255, .24); }
+.lightbox-btn:focus-visible, .lightbox-nav:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.lightbox-btn .icon, .lightbox-nav .icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.lightbox-nav { align-self: center; justify-self: center; }
+.lightbox-nav[hidden] { visibility: hidden; display: inline-flex; }
+.lightbox-stage { display: flex; align-items: center; justify-content: center; min-height: 0; padding: 8px; }
+.lightbox-stage img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px; box-shadow: 0 20px 60px rgba(0, 0, 0, .5); background: #fff; }
+body.has-lightbox { overflow: hidden; }
+@media (max-width: 600px) {
+  .lightbox[open] { grid-template-columns: 0 minmax(0, 1fr) 0; }
+  .lightbox-nav { display: none; }
+  .lightbox-nav[hidden] { display: none; }
+}
+.lightbox-bar { grid-row: 1; }
+.lightbox-prev { grid-column: 1; grid-row: 2; }
+.lightbox-stage { grid-column: 2; grid-row: 2; }
+.lightbox-next { grid-column: 3; grid-row: 2; }

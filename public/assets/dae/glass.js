@@ -1821,3 +1821,66 @@ document.addEventListener('submit', function (e) {
   });
   refresh();
 }());
+
+/*
+ * Image viewer (round 25): a chat image opens on the same screen, over a dark backdrop, with its
+ * name, a Download button and a close (×) button. Escape or a click outside the image closes it;
+ * the arrow keys (or the side buttons) go to the previous or next image in the conversation.
+ */
+(function () {
+  var box = null, img, name, download, prev, next, items = [], index = 0;
+  function icon(d) { return '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + d + '</svg>'; }
+  function build() {
+    box = document.createElement('dialog');
+    box.className = 'lightbox';
+    box.setAttribute('aria-label', 'Image preview');
+    box.innerHTML =
+      '<div class="lightbox-bar">' +
+        '<span class="lightbox-name"></span>' +
+        '<a class="lightbox-btn" data-lightbox-download download title="Download">' + icon('<path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/>') + '<span class="sr-only">Download</span></a>' +
+        '<button type="button" class="lightbox-btn" data-lightbox-close title="Close">' + icon('<path d="M6 6l12 12M18 6 6 18"/>') + '<span class="sr-only">Close</span></button>' +
+      '</div>' +
+      '<button type="button" class="lightbox-nav lightbox-prev" data-lightbox-prev title="Previous image">' + icon('<path d="m14.5 6-6 6 6 6"/>') + '<span class="sr-only">Previous image</span></button>' +
+      '<div class="lightbox-stage"><img alt=""></div>' +
+      '<button type="button" class="lightbox-nav lightbox-next" data-lightbox-next title="Next image">' + icon('<path d="m9.5 6 6 6-6 6"/>') + '<span class="sr-only">Next image</span></button>';
+    document.body.appendChild(box);
+    img = box.querySelector('img');
+    name = box.querySelector('.lightbox-name');
+    download = box.querySelector('[data-lightbox-download]');
+    prev = box.querySelector('[data-lightbox-prev]');
+    next = box.querySelector('[data-lightbox-next]');
+    box.addEventListener('click', function (e) {
+      if (e.target.closest('[data-lightbox-close]') || e.target === box || e.target.classList.contains('lightbox-stage')) { box.close(); }
+      if (e.target.closest('[data-lightbox-prev]')) { show(index - 1); }
+      if (e.target.closest('[data-lightbox-next]')) { show(index + 1); }
+    });
+    box.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); show(index - 1); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); show(index + 1); }
+    });
+    box.addEventListener('close', function () { img.removeAttribute('src'); document.body.classList.remove('has-lightbox'); });
+  }
+  function show(i) {
+    if (i < 0 || i >= items.length) { return; }
+    index = i;
+    var link = items[i];
+    img.src = link.getAttribute('href');
+    img.alt = link.getAttribute('data-name') || '';
+    name.textContent = link.getAttribute('data-name') || '';
+    download.href = link.getAttribute('data-download') || link.getAttribute('href');
+    download.setAttribute('download', link.getAttribute('data-name') || '');
+    prev.hidden = i === 0;
+    next.hidden = i === items.length - 1;
+  }
+  document.addEventListener('click', function (e) {
+    var link = e.target.closest('a[data-lightbox]');
+    if (!link || link.classList.contains('is-broken') || e.ctrlKey || e.metaKey || e.shiftKey) { return; }
+    e.preventDefault();
+    if (!box) { build(); }
+    items = Array.prototype.filter.call(document.querySelectorAll('a[data-lightbox]'), function (a) { return !a.classList.contains('is-broken'); });
+    show(Math.max(0, items.indexOf(link)));
+    document.body.classList.add('has-lightbox');
+    if (box.showModal) { box.showModal(); } else { box.setAttribute('open', ''); }
+    box.querySelector('[data-lightbox-close]').focus();
+  });
+}());
