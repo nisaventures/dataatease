@@ -11,7 +11,7 @@
                  id="{{ $w['key'] }}-widget" data-widget="{{ $w['key'] }}" @if ($w['locked'] ?? false) data-widget-locked @endif data-cols="{{ $w['cols'] }}" @if ($w['height']) data-height="{{ $w['height'] }}" @endif aria-labelledby="{{ $w['key'] }}-title">
             <div class="card-header widget-head">
                 @if ($movable)<button type="button" class="widget-grip" data-widget-grip draggable="true" aria-label="Move {{ $w['title'] }} (or use the arrow keys)" title="Drag to move"><x-icon name="menu" /></button>@endif
-                @if ($layoutUrl)<button type="button" class="widget-collapse" data-widget-collapse aria-expanded="{{ $w['collapsed'] ? 'false' : 'true' }}" aria-controls="{{ $w['key'] }}-body" aria-label="{{ $w['collapsed'] ? 'Expand' : 'Collapse' }} {{ $w['title'] }}"><x-icon name="chevron-down" /></button>@endif
+                @if ($movable)<button type="button" class="widget-collapse" data-widget-collapse aria-expanded="{{ $w['collapsed'] ? 'false' : 'true' }}" aria-controls="{{ $w['key'] }}-body" aria-label="{{ $w['collapsed'] ? 'Expand' : 'Collapse' }} {{ $w['title'] }}"><x-icon name="chevron-down" /></button>@endif
                 <h3 id="{{ $w['key'] }}-title">{{ $w['title'] }}</h3>
                 @if (view()->exists($widgetDir.'.'.$w['key'].'-tools'))<div class="widget-head-tools">@include($widgetDir.'.'.$w['key'].'-tools')</div>@endif
             </div>

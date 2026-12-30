@@ -18,13 +18,13 @@ use App\Services\OrderPlacement;
 use App\Support\Audit;
 use App\Support\DateFormat;
 use App\Support\Features;
+use App\Support\FilePreview;
 use App\Support\OrderSort;
 use App\Support\Text;
 use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use RuntimeException;
@@ -379,6 +379,7 @@ class OrderController extends Controller
         $doc = $order->documents()->where('uuid', $document)->visibleToClients()->firstOrFail();
         Audit::event('document_downloaded', $order, ['document' => $doc->uuid]);
 
-        return Storage::disk($doc->disk)->download($doc->path, $doc->original_name, ['X-Content-Type-Options' => 'nosniff']);
+        // ?inline=1: shown in the on-screen viewer (images and PDFs only); otherwise downloaded.
+        return FilePreview::response($doc, $request->boolean('inline'));
     }
 }

@@ -1562,3 +1562,12 @@ body.has-lightbox { overflow: hidden; }
 .lightbox-prev { grid-column: 1; grid-row: 2; }
 .lightbox-stage { grid-column: 2; grid-row: 2; }
 .lightbox-next { grid-column: 3; grid-row: 2; }
+/* File viewer: PDFs and files that cannot be shown (round 25). */
+.lightbox-stage.is-pdf { padding: 0 8px 8px; }
+.lightbox-stage iframe { width: min(1000px, 100%); height: 100%; border: 0; border-radius: 6px; background: #fff; box-shadow: 0 20px 60px rgba(0, 0, 0, .5); }
+.lightbox-file { display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 420px; padding: 36px 32px; border-radius: 16px; background: rgba(255, 255, 255, .08); text-align: center; }
+.lightbox-file > .icon { width: 56px; height: 56px; fill: none; stroke: currentColor; stroke-width: 1.4; color: #fff; opacity: .9; }
+.lightbox-file strong { font-size: 16px; overflow-wrap: anywhere; }
+.lightbox-file span { font-size: 13px; color: rgba(255, 255, 255, .75); }
+.lightbox-file .btn { margin-top: 8px; }
+.lightbox-file .btn .icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; }

@@ -9,6 +9,7 @@ use App\Models\ChatReaction;
 use App\Models\Document;
 use App\Models\StaffUser;
 use App\Services\TeamChat;
+use App\Support\FilePreview;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -162,19 +163,14 @@ class ChatController extends Controller
         $doc = Document::where('uuid', $document)->where('category', 'chat_attachment')->where('owner_type', 'chat_message')
             ->whereIn('owner_id', $chat->messages()->withTrashed()->select('id'))->firstOrFail();
         abort_if(ChatMessage::withTrashed()->find($doc->owner_id)?->trashed(), 404);
-        $inline = $doc->isImage() && ! $request->boolean('download');
-
         $disk = Storage::disk($doc->disk);
         abort_unless($disk->exists($doc->path), 404);
-        // Stray output from the host (a blank line, a notice) would corrupt the image, so clear it first.
+        // Stray output from the host (a blank line, a notice) would corrupt the file, so clear it first.
         while (ob_get_level() > 0) {
             ob_end_clean();
         }
 
-        return $disk->response($doc->path, $doc->original_name, [
-            'Content-Type' => $doc->mime, 'Content-Length' => (string) $disk->size($doc->path),
-            'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, max-age=86400',
-        ], $inline ? 'inline' : 'attachment');
+        return FilePreview::response($doc, ! $request->boolean('download'));
     }
 
     /** The author edits their own message (round 25). */

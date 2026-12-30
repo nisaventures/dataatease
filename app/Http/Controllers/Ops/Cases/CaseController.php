@@ -17,6 +17,7 @@ use App\Services\VerificationEmail;
 use App\Support\Audit;
 use App\Support\DateFormat;
 use App\Support\Features;
+use App\Support\FilePreview;
 use App\Support\OrderSort;
 use App\Support\RecordsFoundPeriod;
 use App\Support\Ssn;
@@ -24,7 +25,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use RuntimeException;
@@ -329,7 +329,8 @@ class CaseController extends Controller
             ->orWhere(fn ($q) => $q->where('owner_type', 'order_search')->whereIn('owner_id', $order->searches()->withTrashed()->pluck('id'))))->firstOrFail();
         Audit::event('document_downloaded', $order, ['document' => $doc->uuid]);
 
-        return Storage::disk($doc->disk)->download($doc->path, $doc->original_name, ['X-Content-Type-Options' => 'nosniff']);
+        // ?inline=1: shown in the on-screen viewer (images and PDFs only); otherwise downloaded.
+        return FilePreview::response($doc, $request->boolean('inline'));
     }
 
     /** Blank authorization to print for an emergency fill by staff (CP-05b). */

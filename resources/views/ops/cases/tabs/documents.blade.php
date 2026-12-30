@@ -52,7 +52,7 @@
                 <tbody>
                 @forelse ($order->documents->where('category', '!=', 'report_source') as $doc)
                     <tr>
-                        <td class="cell-primary"><a href="{{ route('ops.cases.document', [$order, $doc->uuid]) }}">{{ $doc->original_name }}</a><span class="cell-sub">{{ $doc->readableSize() }}</span></td>
+                        <td class="cell-primary">@php $dl = route('ops.cases.document', [$order, $doc->uuid]); @endphp<a href="{{ \App\Support\FilePreview::canShow($doc) ? $dl.'?inline=1' : $dl }}" data-preview="{{ \App\Support\FilePreview::kind($doc) }}" data-download="{{ $dl }}" data-name="{{ $doc->original_name }}" data-meta="{{ $doc->categoryLabel() }} · {{ $doc->readableSize() }}">{{ $doc->original_name }}</a><span class="cell-sub">{{ $doc->readableSize() }}</span></td>
                         <td>{{ $doc->categoryLabel() }}</td>
                         <td>
                             @can('cases.manage')

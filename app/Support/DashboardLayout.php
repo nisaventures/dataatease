@@ -77,7 +77,7 @@ final class DashboardLayout
         }
 
         if (isset($widgets[self::LOCKED])) {
-            $widgets[self::LOCKED] = ['cols' => 12, 'height' => null, 'hidden' => false, 'order' => -1, 'locked' => true] + $widgets[self::LOCKED];
+            $widgets[self::LOCKED] = ['cols' => 12, 'height' => null, 'collapsed' => false, 'hidden' => false, 'order' => -1, 'locked' => true] + $widgets[self::LOCKED];
         }
 
         return collect($widgets)->map(fn ($w) => $w + ['locked' => false])->sortBy('order')->values()->all();

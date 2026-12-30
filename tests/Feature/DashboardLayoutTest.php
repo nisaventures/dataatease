@@ -16,6 +16,7 @@ class DashboardLayoutTest extends TestCase
             ->assertDontSee('Client Messages');
         $html = $this->get('/ops')->getContent();
         $this->assertStringContainsString('data-widget-locked', $html);
+        $this->assertStringNotContainsString('Collapse Order Status', $html, 'Order Status cannot be collapsed.');
         $this->assertStringNotContainsString('value="status" checked', $html, 'Order Status is not offered in Customize View.');
         $this->assertStringContainsString('data-customize-up', $html);
 

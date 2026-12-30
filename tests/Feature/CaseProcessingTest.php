@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\AuditLog;
 use App\Models\ClientUser;
+use App\Models\Document;
 use App\Models\Holiday;
 use App\Models\Order;
 use App\Models\Product;
@@ -509,5 +510,26 @@ class CaseProcessingTest extends TestCase
         // Only staff who manage cases may change it.
         $this->signInStaff(Role::where('guard_name', 'staff')->whereDoesntHave('permissions', fn ($q) => $q->where('name', 'cases.manage'))->whereHas('permissions', fn ($q) => $q->where('name', 'cases.view'))->value('name'));
         $this->put("{$url}/documents/{$shared->uuid}/visibility", ['client_visible' => '1'])->assertForbidden();
+    }
+
+    public function test_documents_can_be_previewed_on_screen_or_downloaded(): void
+    {
+        $order = $this->requestedCase();
+        $pdf = Document::storeContents($order, '%PDF-1.4 test', 'record.pdf', 'application/pdf', 'shared_by_staff', $this->staff);
+        $word = Document::storeContents($order, 'docx', 'notes.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'shared_by_staff', $this->staff);
+        $url = "/ops/cases/{$order->uuid}/documents";
+
+        $this->get("/ops/cases/{$order->uuid}?tab=documents")->assertSee('data-preview="pdf"', false)->assertSee('data-preview="file"', false);
+        $inline = $this->get("{$url}/{$pdf->uuid}?inline=1")->assertOk();
+        $this->assertStringStartsWith('inline', $inline->headers->get('Content-Disposition'));
+        $this->assertStringContainsString("frame-ancestors 'self'", $inline->headers->get('Content-Security-Policy'));
+        $this->assertSame('SAMEORIGIN', $inline->headers->get('X-Frame-Options'));
+        $this->assertStringStartsWith('attachment', $this->get("{$url}/{$pdf->uuid}")->headers->get('Content-Disposition'));
+        // Files that cannot be shown are always downloaded.
+        $this->assertStringStartsWith('attachment', $this->get("{$url}/{$word->uuid}?inline=1")->headers->get('Content-Disposition'));
+
+        // The client sees the same viewer for files shared with them.
+        $this->actingAs($this->client, 'client')->get("/portal/orders/{$order->uuid}")->assertSee('data-preview="pdf"', false);
+        $this->assertStringStartsWith('inline', $this->get("/portal/orders/{$order->uuid}/documents/{$pdf->uuid}?inline=1")->headers->get('Content-Disposition'));
     }
 }

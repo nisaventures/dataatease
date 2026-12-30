@@ -1823,34 +1823,38 @@ document.addEventListener('submit', function (e) {
 }());
 
 /*
- * Image viewer (round 25): a chat image opens on the same screen, over a dark backdrop, with its
- * name, a Download button and a close (×) button. Escape or a click outside the image closes it;
- * the arrow keys (or the side buttons) go to the previous or next image in the conversation.
+ * File viewer (round 25): images, PDFs and other files open on the same screen, over a dark
+ * backdrop, with the file name, a Download button and a close (×) button. Images show as they
+ * are; PDFs in the browser's PDF reader; other files (Word, Excel…) cannot be shown, so the
+ * viewer offers the download. Escape or a click outside closes it; the arrow keys (or the side
+ * buttons) go to the previous or next file on the page.
+ * Hooks: <a data-preview="image|pdf|file" href="(shown in the page)" data-download="…" data-name="…" data-meta="…">
  */
 (function () {
-  var box = null, img, name, download, prev, next, items = [], index = 0;
+  var box = null, stage, name, download, prev, next, items = [], index = 0;
   function icon(d) { return '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + d + '</svg>'; }
+  var DOWNLOAD = '<path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/>';
   function build() {
     box = document.createElement('dialog');
     box.className = 'lightbox';
-    box.setAttribute('aria-label', 'Image preview');
+    box.setAttribute('aria-label', 'File preview');
     box.innerHTML =
       '<div class="lightbox-bar">' +
         '<span class="lightbox-name"></span>' +
-        '<a class="lightbox-btn" data-lightbox-download download title="Download">' + icon('<path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/>') + '<span class="sr-only">Download</span></a>' +
+        '<a class="lightbox-btn" data-lightbox-download download title="Download">' + icon(DOWNLOAD) + '<span class="sr-only">Download</span></a>' +
         '<button type="button" class="lightbox-btn" data-lightbox-close title="Close">' + icon('<path d="M6 6l12 12M18 6 6 18"/>') + '<span class="sr-only">Close</span></button>' +
       '</div>' +
-      '<button type="button" class="lightbox-nav lightbox-prev" data-lightbox-prev title="Previous image">' + icon('<path d="m14.5 6-6 6 6 6"/>') + '<span class="sr-only">Previous image</span></button>' +
-      '<div class="lightbox-stage"><img alt=""></div>' +
-      '<button type="button" class="lightbox-nav lightbox-next" data-lightbox-next title="Next image">' + icon('<path d="m9.5 6 6 6-6 6"/>') + '<span class="sr-only">Next image</span></button>';
+      '<button type="button" class="lightbox-nav lightbox-prev" data-lightbox-prev title="Previous">' + icon('<path d="m14.5 6-6 6 6 6"/>') + '<span class="sr-only">Previous</span></button>' +
+      '<div class="lightbox-stage"></div>' +
+      '<button type="button" class="lightbox-nav lightbox-next" data-lightbox-next title="Next">' + icon('<path d="m9.5 6 6 6-6 6"/>') + '<span class="sr-only">Next</span></button>';
     document.body.appendChild(box);
-    img = box.querySelector('img');
+    stage = box.querySelector('.lightbox-stage');
     name = box.querySelector('.lightbox-name');
     download = box.querySelector('[data-lightbox-download]');
     prev = box.querySelector('[data-lightbox-prev]');
     next = box.querySelector('[data-lightbox-next]');
     box.addEventListener('click', function (e) {
-      if (e.target.closest('[data-lightbox-close]') || e.target === box || e.target.classList.contains('lightbox-stage')) { box.close(); }
+      if (e.target.closest('[data-lightbox-close]') || e.target === box || e.target === stage) { box.close(); }
       if (e.target.closest('[data-lightbox-prev]')) { show(index - 1); }
       if (e.target.closest('[data-lightbox-next]')) { show(index + 1); }
     });
@@ -1858,26 +1862,48 @@ document.addEventListener('submit', function (e) {
       if (e.key === 'ArrowLeft') { e.preventDefault(); show(index - 1); }
       if (e.key === 'ArrowRight') { e.preventDefault(); show(index + 1); }
     });
-    box.addEventListener('close', function () { img.removeAttribute('src'); document.body.classList.remove('has-lightbox'); });
+    box.addEventListener('close', function () { stage.innerHTML = ''; document.body.classList.remove('has-lightbox'); });
   }
   function show(i) {
     if (i < 0 || i >= items.length) { return; }
     index = i;
     var link = items[i];
-    img.src = link.getAttribute('href');
-    img.alt = link.getAttribute('data-name') || '';
-    name.textContent = link.getAttribute('data-name') || '';
-    download.href = link.getAttribute('data-download') || link.getAttribute('href');
-    download.setAttribute('download', link.getAttribute('data-name') || '');
+    var kind = link.getAttribute('data-preview');
+    var label = link.getAttribute('data-name') || link.textContent.trim();
+    var file = link.getAttribute('data-download') || link.getAttribute('href');
+    stage.innerHTML = '';
+    stage.className = 'lightbox-stage is-' + kind;
+    if (kind === 'image') {
+      var img = document.createElement('img');
+      img.src = link.getAttribute('href');
+      img.alt = label;
+      stage.appendChild(img);
+    } else if (kind === 'pdf') {
+      var frame = document.createElement('iframe');
+      frame.src = link.getAttribute('href');
+      frame.title = label;
+      stage.appendChild(frame);
+    } else {
+      var card = document.createElement('div');
+      card.className = 'lightbox-file';
+      card.innerHTML = icon('<path d="M6.5 3.5h7l4 4v13h-11z"/><path d="M13.5 3.5v4h4"/>');
+      var t = document.createElement('strong'); t.textContent = label; card.appendChild(t);
+      var m = document.createElement('span'); m.textContent = (link.getAttribute('data-meta') || '') + (link.getAttribute('data-meta') ? ' · ' : '') + 'This file type cannot be shown here.'; card.appendChild(m);
+      var a = document.createElement('a'); a.className = 'btn btn-primary'; a.href = file; a.setAttribute('download', label); a.innerHTML = icon(DOWNLOAD) + ' Download'; card.appendChild(a);
+      stage.appendChild(card);
+    }
+    name.textContent = label;
+    download.href = file;
+    download.setAttribute('download', label);
     prev.hidden = i === 0;
     next.hidden = i === items.length - 1;
   }
   document.addEventListener('click', function (e) {
-    var link = e.target.closest('a[data-lightbox]');
-    if (!link || link.classList.contains('is-broken') || e.ctrlKey || e.metaKey || e.shiftKey) { return; }
+    var link = e.target.closest('a[data-preview]');
+    if (!link || link.classList.contains('is-broken') || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) { return; }
     e.preventDefault();
     if (!box) { build(); }
-    items = Array.prototype.filter.call(document.querySelectorAll('a[data-lightbox]'), function (a) { return !a.classList.contains('is-broken'); });
+    items = Array.prototype.filter.call(document.querySelectorAll('a[data-preview]'), function (a) { return !a.classList.contains('is-broken'); });
     show(Math.max(0, items.indexOf(link)));
     document.body.classList.add('has-lightbox');
     if (box.showModal) { box.showModal(); } else { box.setAttribute('open', ''); }
