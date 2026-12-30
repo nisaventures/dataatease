@@ -23,7 +23,6 @@ final class DashboardLayout
             'clients' => ['Orders by Client', 6, true, null],
             'trend' => ['Reports Ordered Over Time', 6, true, null],
             'my_searches' => ['My Open Searches', 6, true, null],
-            'client_messages' => ['Client Messages', 6, true, null],
             'activity' => ['Recent Activity', 8, true, null],
             'workload' => ['Workload', 4, true, null],
             'completed' => ['Recently Completed', 6, false, null],
@@ -42,6 +41,9 @@ final class DashboardLayout
             'invoices' => ['Open Invoices', 6, false, 'invoices.view'],
         ],
     ];
+
+    /** Always first, full width and shown; it cannot be moved, resized or hidden (round 25). */
+    public const LOCKED = 'status';
 
     public const MIN_COLS = 3;
 
@@ -74,7 +76,11 @@ final class DashboardLayout
             ];
         }
 
-        return collect($widgets)->sortBy('order')->values()->all();
+        if (isset($widgets[self::LOCKED])) {
+            $widgets[self::LOCKED] = ['cols' => 12, 'height' => null, 'hidden' => false, 'order' => -1, 'locked' => true] + $widgets[self::LOCKED];
+        }
+
+        return collect($widgets)->map(fn ($w) => $w + ['locked' => false])->sortBy('order')->values()->all();
     }
 
     /** The standard layout (used by the read-only "View as client" preview). */
@@ -83,7 +89,7 @@ final class DashboardLayout
         $order = 0;
 
         return collect(self::WIDGETS[$area])->map(fn ($w, $key) => [
-            'key' => $key, 'title' => $w[0], 'cols' => $w[1], 'height' => null, 'collapsed' => false, 'hidden' => ! $w[2], 'order' => $order++,
+            'key' => $key, 'title' => $w[0], 'cols' => $w[1], 'height' => null, 'collapsed' => false, 'hidden' => ! $w[2], 'order' => $order++, 'locked' => $key === self::LOCKED,
         ])->values()->all();
     }
 
@@ -100,7 +106,7 @@ final class DashboardLayout
         $out = [];
         foreach ($items as $item) {
             $key = (string) ($item['key'] ?? '');
-            if (! in_array($key, $known, true) || isset($out[$key])) {
+            if (! in_array($key, $known, true) || isset($out[$key]) || $key === self::LOCKED) {
                 continue;
             }
             $was = $current->get($key, []);

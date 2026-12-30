@@ -1524,3 +1524,11 @@ a.hbar-name:hover { color: var(--accent); }
 /* Secure upload page: heading closer to the top, with room before the introduction (round 25). */
 .upload-head h1 { margin: -6px 0 12px; line-height: 1.15; }
 .upload-head p { margin: 0; line-height: 1.6; }
+
+/* Customize View: Up and Down buttons (round 25). */
+.customize-row { justify-content: flex-start; }
+.customize-move { display: inline-flex; gap: 2px; flex: none; }
+.customize-move .btn { width: 30px; height: 30px; }
+.customize-move .btn:disabled { opacity: .35; cursor: default; }
+.customize-name { flex: 1 1 auto; min-width: 0; }
+.customize-row.is-moved { background: var(--accent-soft); transition: background .6s var(--ease); }

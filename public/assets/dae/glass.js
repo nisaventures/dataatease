@@ -1705,7 +1705,8 @@ document.addEventListener('change', function (e) {
     var target = e.target.closest('[data-widget]');
     e.preventDefault();
     if (target && target !== dragging) {
-      grid.insertBefore(dragging, target.classList.contains('drop-before') ? target : target.nextSibling);
+      var before = target.classList.contains('drop-before') && !target.hasAttribute('data-widget-locked');
+      grid.insertBefore(dragging, before ? target : target.nextSibling);
       save();
     }
   });
@@ -1720,7 +1721,7 @@ document.addEventListener('change', function (e) {
     var w = grip.closest('[data-widget]');
     var list = widgets();
     var i = list.indexOf(w);
-    if ((e.key === 'ArrowUp' || e.key === 'ArrowLeft') && i > 0) {
+    if ((e.key === 'ArrowUp' || e.key === 'ArrowLeft') && i > 0 && !list[i - 1].hasAttribute('data-widget-locked')) {
       grid.insertBefore(w, list[i - 1]);
     } else if ((e.key === 'ArrowDown' || e.key === 'ArrowRight') && i < list.length - 1) {
       grid.insertBefore(w, list[i + 1].nextSibling);
@@ -1788,3 +1789,30 @@ document.addEventListener('submit', function (e) {
     })
     .catch(function () { form.submit(); });
 });
+
+/* Customize View (round 25): Up and Down buttons reorder the widget list before saving. */
+(function () {
+  var list = document.querySelector('[data-customize-list]');
+  if (!list) { return; }
+  function refresh() {
+    var rows = list.querySelectorAll('[data-customize-row]');
+    rows.forEach(function (row, i) {
+      row.querySelector('[data-customize-up]').disabled = i === 0;
+      row.querySelector('[data-customize-down]').disabled = i === rows.length - 1;
+    });
+  }
+  list.addEventListener('click', function (e) {
+    var up = e.target.closest('[data-customize-up]');
+    var down = e.target.closest('[data-customize-down]');
+    if (!up && !down) { return; }
+    var row = e.target.closest('[data-customize-row]');
+    if (up && row.previousElementSibling) { list.insertBefore(row, row.previousElementSibling); }
+    if (down && row.nextElementSibling) { list.insertBefore(row.nextElementSibling, row); }
+    refresh();
+    row.classList.add('is-moved');
+    setTimeout(function () { row.classList.remove('is-moved'); }, 600);
+    var again = row.querySelector(up ? '[data-customize-up]' : '[data-customize-down]');
+    (again && !again.disabled ? again : row.querySelector('input[type=checkbox]')).focus();
+  });
+  refresh();
+}());

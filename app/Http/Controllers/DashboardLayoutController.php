@@ -30,11 +30,14 @@ class DashboardLayoutController extends Controller
         [$area, $user] = $this->user($request);
 
         if ($request->boolean('customize')) {
-            $data = $request->validate(['shown' => ['array'], 'shown.*' => ['string'], 'cols' => ['array'], 'cols.*' => ['integer', 'between:3,12']]);
+            $data = $request->validate(['shown' => ['array'], 'shown.*' => ['string'], 'cols' => ['array'], 'cols.*' => ['integer', 'between:3,12'], 'order' => ['array'], 'order.*' => ['string']]);
             $shown = $data['shown'] ?? [];
-            $items = collect(DashboardLayout::for($area, $user))->map(fn ($w) => [
-                'key' => $w['key'], 'hidden' => ! in_array($w['key'], $shown, true), 'cols' => $data['cols'][$w['key']] ?? $w['cols'],
-            ])->all();
+            // The order chosen with the Up and Down buttons (widgets not listed keep their place after them).
+            $position = array_flip(array_values($data['order'] ?? []));
+            $items = collect(DashboardLayout::for($area, $user))
+                ->sortBy(fn ($w) => $position[$w['key']] ?? 1000 + $w['order'])
+                ->map(fn ($w) => ['key' => $w['key'], 'hidden' => ! in_array($w['key'], $shown, true), 'cols' => $data['cols'][$w['key']] ?? $w['cols']])
+                ->values()->all();
         } else {
             $items = $request->validate([
                 'widgets' => ['required', 'array', 'max:30'],
