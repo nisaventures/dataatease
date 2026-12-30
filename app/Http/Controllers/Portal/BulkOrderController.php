@@ -198,7 +198,7 @@ class BulkOrderController extends Controller
             $request->validate(['confirm' => ['accepted']], ['confirm.accepted' => 'Please confirm that the applicant provided this information.']);
             $request->session()->forget('order_upload.preview');
             $order = DB::transaction(function () use ($placement, $company, $user, $preview, $bundle) {
-                $order = $placement->place($company, $user, $preview['applicant'], $preview['product_ids'], $bundle, 'client', $preview['client_reference'], $preview['instructions']);
+                $order = $placement->place($company, $user, $preview['applicant'], $preview['product_ids'], $bundle, 'client', $preview['client_reference'], $preview['instructions'], 'Batch Order', ['file' => $preview['file'], 'application' => 'completed in the file']);
                 $this->saveApplication($order, $user, $preview['application']);
 
                 return $order;
@@ -208,7 +208,7 @@ class BulkOrderController extends Controller
                 'Order '.$order->reference.' created with the application from your file. One step left: have the applicant sign the Disclosure and Authorization, then upload it below.');
         }
 
-        $order = $placement->place($company, $user, $preview['applicant'], $preview['product_ids'], $bundle, 'applicant', $preview['client_reference'], $preview['instructions']);
+        $order = $placement->place($company, $user, $preview['applicant'], $preview['product_ids'], $bundle, 'applicant', $preview['client_reference'], $preview['instructions'], 'Batch Order', ['file' => $preview['file'], 'application' => 'by the applicant']);
         $sent = $placement->sendInvitation($order, $user)['sent'];
 
         return to_route('portal.orders.show', $order)->with($sent ? 'status' : 'warning',
@@ -248,7 +248,7 @@ class BulkOrderController extends Controller
             }
             $form->markComplete($page);
         }
-        Audit::event('order_application_uploaded', $order, ['sections' => array_keys($application['entries'])]);
+        Audit::event('order_application_uploaded', $order, ['sections' => array_keys($application['entries'])], 'Application completed in the Batch Order file');
     }
 
     public function cancel(Request $request): RedirectResponse

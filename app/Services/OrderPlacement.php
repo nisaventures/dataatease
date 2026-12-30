@@ -24,11 +24,16 @@ class OrderPlacement
      * @param  array{first_name: string, last_name: string, email: string, phone?: ?string}  $applicant
      * @param  array<int, int>  $productIds
      */
-    public function place(Company $company, Model $createdBy, array $applicant, array $productIds, ?Bundle $bundle, string $fillMode, ?string $clientReference = null, ?string $instructions = null): Order
+    /**
+     * @param  string  $channel  where the order came from, recorded in the activity history so it can be traced:
+     *                           "New Order" (the order form) or "Batch Order" (the Excel template)
+     * @param  array<string, mixed>  $details  extra facts for the audit row (for example the uploaded file's name)
+     */
+    public function place(Company $company, Model $createdBy, array $applicant, array $productIds, ?Bundle $bundle, string $fillMode, ?string $clientReference = null, ?string $instructions = null, string $channel = 'New Order', array $details = []): Order
     {
         $version = $this->formVersionFor($company);
 
-        return DB::transaction(function () use ($company, $createdBy, $applicant, $productIds, $bundle, $fillMode, $clientReference, $instructions, $version) {
+        return DB::transaction(function () use ($company, $createdBy, $applicant, $productIds, $bundle, $fillMode, $clientReference, $instructions, $version, $channel, $details) {
             $person = $company->applicants()->create([
                 'first_name' => $applicant['first_name'],
                 'last_name' => $applicant['last_name'],
@@ -63,8 +68,8 @@ class OrderPlacement
                     'unit_price' => $inPackage ? 0 : $product->priceFor($company)]);
             }
 
-            $order->statusHistory()->create(['from' => null, 'to' => 'invited', 'actor_type' => $createdBy->getMorphClass(), 'actor_id' => $createdBy->getKey(), 'reason' => 'Order placed']);
-            Audit::event('order_placed', $order, ['searches' => $products->pluck('name')->all(), 'fill_mode' => $fillMode]);
+            $order->statusHistory()->create(['from' => null, 'to' => 'invited', 'actor_type' => $createdBy->getMorphClass(), 'actor_id' => $createdBy->getKey(), 'reason' => 'Placed through '.$channel]);
+            Audit::event('order_placed', $order, ['channel' => $channel, 'searches' => $products->pluck('name')->all(), 'fill_mode' => $fillMode] + $details, 'Placed through '.$channel);
 
             return $order;
         });

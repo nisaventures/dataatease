@@ -226,7 +226,11 @@ class OrderController extends Controller
             $reopening = $h->from === 'completed';
             $add($h->created_at, $reopening ? 'Reopened' : ($statusTitles[$h->to] ?? ucfirst($h->to)),
                 // A reopened search reopens the order too ("Reopened: reason"): the search line already gives the reason.
-                $h->to === 'invited' || ($reopening && str_starts_with((string) $h->reason, 'Reopened: ')) ? null : $h->reason, $reopening ? 'Data At Ease' : null);
+                match (true) {
+                    $h->to === 'invited' => str_starts_with((string) $h->reason, 'Placed through ') ? substr($h->reason, 15) : null, // "New Order" or "Batch Order"
+                    $reopening && str_starts_with((string) $h->reason, 'Reopened: ') => null,
+                    default => $h->reason,
+                }, $reopening ? 'Data At Ease' : null);
         }
 
         // Work on each search (always by Data At Ease).
@@ -341,11 +345,11 @@ class OrderController extends Controller
         ]);
 
         $doc = Document::store($order, $request->file('file'), 'signed_release', $user);
-        Audit::event('release_uploaded', $order, ['document' => $doc->uuid, 'by' => 'client']);
+        Audit::event('release_uploaded', $order, ['document' => $doc->uuid, 'by' => 'client'], 'Signed authorization uploaded on the order page');
         foreach ($form->pages()->where('type', 'release') as $page) {
             $form->markComplete($page);
         }
-        FormSubmitter::submit($form->context);
+        FormSubmitter::submit($form->context, 'Submitted on the applicant\'s behalf: signed authorization uploaded on the order page');
 
         return redirect()->route('portal.orders.show', $order)->with('status', 'Signed authorization uploaded. The order is now Requested, and Data At Ease will review it.');
     }

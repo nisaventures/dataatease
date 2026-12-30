@@ -300,6 +300,12 @@ class ClientPortalTest extends TestCase
             ->assertSessionHas('status', 'Signed authorization uploaded. The order is now Requested, and Data At Ease will review it.');
         $this->assertSame('requested', $order->fresh()->status);
         $this->assertTrue($order->documents()->where('category', 'signed_release')->exists());
+        // The activity history says how the order arrived and how it was submitted.
+        $this->assertSame('Placed through Batch Order', $order->statusHistory()->where('to', 'invited')->value('reason'));
+        $placed = AuditLog::where('event', 'order_placed')->where('auditable_id', $order->id)->firstOrFail();
+        $this->assertSame(['Batch Order', 'order.xlsx', 'Placed through Batch Order'], [$placed->new_values['channel'], $placed->new_values['file'], $placed->reason]);
+        $this->assertStringContainsString('signed authorization uploaded on the order page', $order->statusHistory()->where('to', 'requested')->value('reason'));
+        $this->assertContains('Order placed · Batch Order', OrderController::timeline($order->fresh())->map(fn ($e) => $e['title'].($e['detail'] ? ' · '.$e['detail'] : ''))->all());
         $this->get("/portal/orders/{$order->uuid}")->assertDontSee('One Step Left');
     }
 
@@ -371,7 +377,7 @@ class ClientPortalTest extends TestCase
         $name = $this->admin->name;
         foreach (["Applicant's email changed · jamie.new@example.com · by {$name}", "Search added · OFAC Sanctions List · by {$name}",
             "Search removed · OFAC Sanctions List · by {$name}", 'Search completed · OIG Exclusion List (LEIE)',
-            "Search report downloaded · OIG Exclusion List (LEIE) · by {$name}", 'Ongoing · Moved to Ongoing', 'Order placed'] as $expected) {
+            "Search report downloaded · OIG Exclusion List (LEIE) · by {$name}", 'Ongoing · Moved to Ongoing', 'Order placed · New Order'] as $expected) {
             $this->assertContains($expected, $lines);
         }
         $this->assertStringNotContainsString('Secret Staffname', implode("\n", $lines));
