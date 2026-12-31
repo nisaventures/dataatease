@@ -128,6 +128,9 @@
             @if (session('warning'))
                 <div class="alert alert-warning" role="alert"><x-icon name="alert" /><span>{{ session('warning') }}</span></div>
             @endif
+            @if ($staff->can('settings.manage') && \App\Support\AssetSync::failed())
+                <div class="alert alert-warning" role="alert"><x-icon name="alert" /><span>The styles and scripts in public_html/data/assets are older than this version, and the system could not update them itself (the folder is not writable). In cPanel File Manager, upload the assets folder from public_html/data in the update zip and replace the existing files; until then, some pages may look wrong.</span></div>
+            @endif
             @if (($mailProblem = \App\Services\AccountInvitations::deliveryProblem()) && $staff->can('settings.manage') && ! request()->routeIs('ops.email.*'))
                 <div class="alert alert-info"><x-icon name="mail" /><span>{{ $mailProblem }} <a href="{{ route('ops.email.index') }}">Set up email</a></span></div>
             @endif

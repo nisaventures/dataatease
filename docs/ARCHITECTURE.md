@@ -150,3 +150,7 @@ Links are stored as `https://` web addresses (`SalesController::normalizeLink()`
 
 - **Typing:** while someone types, the page posts `ops.chat.typing` at most every 3 seconds (and `stopped=1` when the box is emptied; sending clears it). `TeamChat::typing()` keeps `staff id => expiry` (6 seconds) in the cache under `chat-typing:{conversation id}`, so there is no table. The poll (now every 3 seconds) returns `typing`: "Megha is typing…" / "Megha and Raj are typing…".
 - **Read receipts:** from `chat_participants.last_read_message_id`. `TeamChat::readReceipts()` puts each colleague's name under the latest of my messages they have read ("Read by Megha", "Read by everyone" when every other member has read it in a group). Shown at the bottom of my bubbles (`[data-chat-read]`) and refreshed by the poll (`reads`).
+
+## Styles and scripts follow the application (round 26)
+
+On cPanel the web folder (`public_html/data`, `public_path()`) is separate from `dataatease-app`, so an update that replaced only the application left old files in `public_html/data/assets`. `App\Support\AssetSync` (run by the `SyncPublicAssets` web middleware on GET requests) compares the shipped `dataatease-app/public/assets` with the web folder once per uploaded version (cache key from the shipped files' time stamps) and copies any file that differs (nothing is deleted; each file is written to a temporary name and renamed). If a file cannot be written, users with `settings.manage` see a notice in the Operations Console. Locally, where both folders are the same, it does nothing.

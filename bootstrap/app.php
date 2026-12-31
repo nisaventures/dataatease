@@ -8,6 +8,7 @@ use App\Http\Middleware\LookupAccess;
 use App\Http\Middleware\OnBehalfApplication;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\StaffApplication;
+use App\Http\Middleware\SyncPublicAssets;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -24,7 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(SecurityHeaders::class);
         // New code with an old database: show "update needed" instead of a 500 error.
-        $middleware->web(append: [EnsureDatabaseIsCurrent::class, GuardImpersonation::class]);
+        $middleware->web(append: [SyncPublicAssets::class, EnsureDatabaseIsCurrent::class, GuardImpersonation::class]);
 
         $middleware->alias([
             'account.usable' => EnsureAccountIsUsable::class,
