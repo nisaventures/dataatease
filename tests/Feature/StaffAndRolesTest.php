@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AuditLog;
 use App\Models\Holiday;
 use App\Models\StaffUser;
+use App\Models\SystemSetting;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Spatie\Permission\Models\Role;
@@ -159,5 +160,24 @@ class StaffAndRolesTest extends TestCase
         $this->assertTrue($ops->can('cases.view'));
         $this->assertFalse($ops->can('cases.manage'));
         $this->get('/ops/staff')->assertSee('Custom Access');
+    }
+
+    public function test_two_step_column_says_not_required_when_the_role_has_it_off(): void
+    {
+        $this->signInStaff();
+        $off = StaffUser::factory()->create(['name' => 'Dharam Patel', 'two_factor_confirmed_at' => null, 'last_login_at' => now()]);
+        $off->assignRole('Operations');
+        $new = StaffUser::factory()->create(['name' => 'New Biller', 'two_factor_confirmed_at' => null, 'last_login_at' => null]);
+        $new->assignRole('Billing');
+        $later = StaffUser::factory()->create(['name' => 'Later Biller', 'two_factor_confirmed_at' => null, 'last_login_at' => now()]);
+        $later->assignRole('Billing');
+        SystemSetting::put(StaffUser::TWO_FACTOR_SETTING, ['Operations' => false]);
+
+        $rows = collect(explode('<tr>', $this->get('/ops/staff')->assertOk()->getContent()));
+        $cell = fn ($name) => $rows->first(fn ($r) => str_contains($r, $name));
+        $this->assertStringContainsString('Not required', $cell('Dharam Patel'));
+        $this->assertStringContainsString('Pending first sign-in', $cell('New Biller'));
+        $this->assertStringContainsString('Pending next sign-in', $cell('Later Biller'));
+        $this->assertStringContainsString('Set up', $rows->first(fn ($r) => str_contains($r, '>You<')));
     }
 }
