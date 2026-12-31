@@ -15,46 +15,48 @@
         <div class="alert alert-info"><x-icon name="info" /><span class="pre-wrap">{{ $lead->notes }}</span></div>
     @endif
 
-    <section class="card">
-        <div class="card-header"><h3>Contact History</h3><span class="small muted">Newest first</span></div>
-        <div class="table-scroll">
-            <table class="table sales-entries">
-                <thead><tr><th>Date &amp; Time</th><th>Contact</th><th>Link</th><th>Note</th><th><span class="sr-only">Actions</span></th></tr></thead>
-                <tbody>
-                @forelse ($lead->contacts as $c)
-                    <tr id="entry-{{ $c->id }}">
-                        <td class="nowrap">{{ $c->created_at->appDate() }}<span class="cell-sub">{{ $c->created_at->format('g:i A') }}@if ($c->staff) · {{ Str::of($c->staff->name)->before(' ') }}@endif</span></td>
-                        <td class="sales-contact">
-                            @if ($c->person_name)<strong>{{ $c->person_name }}</strong>@endif
-                            @if ($c->email)<a href="mailto:{{ $c->email }}">{{ Str::before($c->email, '@') }}<wbr>{{ '@'.Str::after($c->email, '@') }}</a>@endif
-                            @if ($c->phone)<a href="tel:{{ preg_replace('/[^0-9+]/', '', $c->phone) }}" class="nowrap">{{ $c->phone }}</a>@endif
-                            @unless ($c->person_name || $c->email || $c->phone)<span class="muted">—</span>@endunless
-                        </td>
-                        <td class="sales-link">@if ($c->link)<a href="{{ $c->link }}" target="_blank" rel="noopener noreferrer nofollow" title="{{ $c->link }}">{!! str_replace('/', '/<wbr>', e($c->linkLabel())) !!}&nbsp;<x-icon name="external" /></a>@else <span class="muted">—</span> @endif</td>
-                        <td class="pre-wrap">{{ $c->note ?: '—' }}</td>
-                        <td class="text-right nowrap">
-                            <button type="button" class="btn btn-sm btn-ghost btn-icon" data-modal-open="entry-{{ $c->id }}-edit" aria-label="Edit entry"><x-icon name="pencil" /></button>
-                            <form method="POST" action="{{ route('ops.sales.contacts.destroy', [$lead, $c->id]) }}" class="inline-form" data-confirm="Remove this entry?">@csrf @method('DELETE')<button type="submit" class="btn btn-sm btn-ghost btn-icon" aria-label="Remove entry"><x-icon name="trash" /></button></form>
-                        </td>
-                    </tr>
-                @empty
-                    <tr><td colspan="5"><div class="empty"><x-icon name="globe" /><p>No entries yet. Add the first contact below.</p></div></td></tr>
-                @endforelse
-                </tbody>
-            </table>
-        </div>
-    </section>
+    <div class="stack">
+        <section class="card">
+            <div class="card-header"><h3>Contact History</h3><span class="small muted">Newest first</span></div>
+            <div class="table-scroll">
+                <table class="table sales-entries">
+                    <thead><tr><th>Date &amp; Time</th><th>Contact</th><th>Link</th><th>Note</th><th><span class="sr-only">Actions</span></th></tr></thead>
+                    <tbody>
+                    @forelse ($lead->contacts as $c)
+                        <tr id="entry-{{ $c->id }}">
+                            <td class="nowrap">{{ $c->created_at->appDate() }}<span class="cell-sub">{{ $c->created_at->format('g:i A') }}@if ($c->staff) · {{ Str::of($c->staff->name)->before(' ') }}@endif</span></td>
+                            <td class="sales-contact">
+                                @if ($c->person_name)<strong>{{ $c->person_name }}</strong>@endif
+                                @if ($c->email)<a href="mailto:{{ $c->email }}">{{ Str::before($c->email, '@') }}<wbr>{{ '@'.Str::after($c->email, '@') }}</a>@endif
+                                @if ($c->phone)<a href="tel:{{ preg_replace('/[^0-9+]/', '', $c->phone) }}" class="nowrap">{{ $c->phone }}</a>@endif
+                                @unless ($c->person_name || $c->email || $c->phone)<span class="muted">—</span>@endunless
+                            </td>
+                            <td class="sales-link">@if ($c->link)<a href="{{ $c->link }}" target="_blank" rel="noopener noreferrer nofollow" title="{{ $c->link }}">{!! str_replace('/', '/<wbr>', e($c->linkLabel())) !!}&nbsp;<x-icon name="external" /></a>@else <span class="muted">—</span> @endif</td>
+                            <td class="pre-wrap">{{ $c->note ?: '—' }}</td>
+                            <td class="text-right nowrap">
+                                <button type="button" class="btn btn-sm btn-ghost btn-icon" data-modal-open="entry-{{ $c->id }}-edit" aria-label="Edit entry"><x-icon name="pencil" /></button>
+                                <form method="POST" action="{{ route('ops.sales.contacts.destroy', [$lead, $c->id]) }}" class="inline-form" data-confirm="Remove this entry?">@csrf @method('DELETE')<button type="submit" class="btn btn-sm btn-ghost btn-icon" aria-label="Remove entry"><x-icon name="trash" /></button></form>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="5"><div class="empty"><x-icon name="globe" /><p>No entries yet. Add the first contact below.</p></div></td></tr>
+                    @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </section>
 
-    <section class="card" id="add-entry">
-        <div class="card-header"><h3>Add Entry</h3><span class="small muted">The date and time are recorded automatically</span></div>
-        <div class="card-body">
-            <form method="POST" action="{{ route('ops.sales.contacts.store', $lead) }}" class="stack">
-                @csrf
-                @include('ops.sales._entry-fields', ['p' => 'new-', 'c' => null])
-                <div class="text-right"><button type="submit" class="btn btn-primary"><x-icon name="plus" /> Add Entry</button></div>
-            </form>
-        </div>
-    </section>
+        <section class="card" id="add-entry">
+            <div class="card-header"><h3>Add Entry</h3><span class="small muted">The date and time are recorded automatically</span></div>
+            <div class="card-body">
+                <form method="POST" action="{{ route('ops.sales.contacts.store', $lead) }}" class="stack">
+                    @csrf
+                    @include('ops.sales._entry-fields', ['p' => 'new-', 'c' => null])
+                    <div class="text-right"><button type="submit" class="btn btn-primary"><x-icon name="plus" /> Add Entry</button></div>
+                </form>
+            </div>
+        </section>
+    </div>
 
     @foreach ($lead->contacts as $c)
         @php $bag = $errors->getBag('contact'.$c->id); @endphp

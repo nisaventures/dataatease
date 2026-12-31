@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\AuditLog;
 use App\Models\ClientUser;
+use App\Models\Company;
 use App\Models\Document;
 use App\Models\Holiday;
 use App\Models\Order;
@@ -578,5 +579,35 @@ class CaseProcessingTest extends TestCase
 
         // "Anyone" set to a person: their cases and the cases where any search is theirs.
         $this->get("/ops/cases?queue=all&assignee={$megha->id}")->assertSee($byCase->reference)->assertSee($bySearch->reference)->assertDontSee($other->reference);
+    }
+
+    public function test_possibly_screened_before_matches_ssn_or_name_and_date_of_birth_for_staff_only(): void
+    {
+        $place = function (string $first, string $last, ?string $ssn, ?string $dob, $company = null) {
+            $order = app(OrderPlacement::class)->place($company ?? $this->client->company, $this->client,
+                ['first_name' => $first, 'last_name' => $last, 'email' => strtolower($first).'@example.com'], [$this->product(5)->id], null, 'applicant');
+            $order->applicant->update(array_filter(['national_id' => $ssn, 'id_country' => $ssn ? 'US' : null, 'date_of_birth' => $dob]));
+
+            return $order->fresh();
+        };
+        $other = Company::factory()->create(['name' => 'Other Client LLC']);
+        $sameSsn = $place('Jamie', 'Smith', '123-45-6789', null, $other);                // name changed, same SSN
+        $sameDob = $place('Jamie', 'Rivera', null, '1990-04-12');                       // no SSN given, same name and birthday
+        $place('Jamie', 'Rivera', '999-99-6789', '1985-01-01');                          // same last four, but a different person
+        $place('Alex', 'Stone', null, '1990-04-12');                                     // same birthday only
+        $old = $place('Jamie', 'Rivera', '555-55-1111', null);
+        $old->applicant->forceFill(['created_at' => now()->subYears(2)])->saveQuietly(); // irrelevant: different SSN
+
+        $case = $this->requestedCase(); // Jamie Rivera, 123-45-6789, 1990-04-12
+        $page = $this->get("/ops/cases/{$case->uuid}")->assertOk()->assertSee('Possibly screened before');
+        $page->assertSee($sameSsn->reference)->assertSee('Same SSN; Other Client LLC', false)
+            ->assertSee($sameDob->reference)->assertSee('Same name and date of birth');
+        $matches = $page->viewData('duplicates');
+        $this->assertCount(2, $matches);
+        $this->assertEqualsCanonicalizing([$sameSsn->id, $sameDob->id], $matches->map(fn ($m) => $m['applicant']->order->id)->all());
+
+        // Never in the Client Portal, and the SSN itself is never printed.
+        $page->assertDontSee('123-45-6789');
+        $this->actingAs($this->client, 'client')->get("/portal/orders/{$case->uuid}")->assertOk()->assertDontSee('Possibly screened')->assertDontSee($sameSsn->reference);
     }
 }

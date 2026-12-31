@@ -34,7 +34,7 @@
     </div>
 
     @if ($duplicates->isNotEmpty())
-        <div class="alert alert-warning dup-warning"><x-icon name="alert" /><span>Possibly screened recently: @foreach ($duplicates as $dup)<a href="{{ route('ops.cases.show', $dup->order) }}">{{ $dup->order->reference }}</a> ({{ $dup->company->name }}, {{ $dup->created_at->appDate() }}){{ $loop->last ? '' : '; ' }}@endforeach</span></div>
+        <div class="alert alert-warning dup-warning"><x-icon name="alert" /><span>Possibly screened before: @foreach ($duplicates as $dup)@php $prev = $dup['applicant']; @endphp<a href="{{ route('ops.cases.show', $prev->order) }}">{{ $prev->order->reference }}</a> ({{ $dup['reason'] }}; {{ $prev->company?->name ?? 'Unknown client' }}, {{ $prev->created_at->appDate() }}){{ $loop->last ? '' : '; ' }}@endforeach</span></div>
     @endif
     @if ($order->instructions)
         <div class="alert alert-info"><x-icon name="info" /><span><strong>Client instructions:</strong> {{ $order->instructions }}</span></div>

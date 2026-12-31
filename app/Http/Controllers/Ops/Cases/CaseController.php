@@ -12,6 +12,7 @@ use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\StaffUser;
 use App\Services\CaseProcessing;
+use App\Services\DuplicateApplicants;
 use App\Services\Notifier;
 use App\Services\VerificationEmail;
 use App\Support\Audit;
@@ -135,25 +136,11 @@ class CaseController extends Controller
             'order' => $order,
             'tab' => $tab,
             'entriesBySection' => $order->entries()->get()->groupBy('section_key'),
-            'duplicates' => $this->duplicates($order->applicant),
+            'duplicates' => app(DuplicateApplicants::class)->for($order->applicant),
             'staff' => StaffUser::where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'addable' => ProductCategory::group(Product::active()->whereNotIn('id', $order->searches->pluck('product_id'))->ordered()->get()),
             'history' => self::historyGroups($order),
         ]);
-    }
-
-    /** Same person screened recently (OP-09): same name and SSN last four within 180 days. */
-    private function duplicates(Applicant $applicant)
-    {
-        if (! $applicant->national_id_last4) {
-            return collect();
-        }
-
-        return Applicant::where('id', '!=', $applicant->id)->where('national_id_last4', $applicant->national_id_last4)
-            ->whereRaw('LOWER(last_name) = ?', [mb_strtolower($applicant->last_name)])
-            ->whereRaw('LOWER(first_name) = ?', [mb_strtolower($applicant->first_name)])
-            ->where('created_at', '>=', now()->subDays(180))->with(['order', 'company'])->limit(5)->get()
-            ->filter(fn ($a) => $a->order);
     }
 
     public function moveToOngoing(Request $request, string $order, CaseProcessing $processing): RedirectResponse

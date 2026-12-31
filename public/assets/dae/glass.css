@@ -1721,3 +1721,4 @@ td.col-assigned [data-assigned="search"] { display: none; }
 .chat-read { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin: 6px 0 0; font-size: 11.5px; color: var(--muted); }
 .chat-read[hidden] { display: none; }
 .chat-read .icon { width: 13px; height: 13px; color: var(--accent); }
+.table-toolbar .search-box.sales-search { min-width: min(360px, 100%); }

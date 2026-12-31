@@ -154,3 +154,7 @@ Links are stored as `https://` web addresses (`SalesController::normalizeLink()`
 ## Styles and scripts follow the application (round 26)
 
 On cPanel the web folder (`public_html/data`, `public_path()`) is separate from `dataatease-app`, so an update that replaced only the application left old files in `public_html/data/assets`. `App\Support\AssetSync` (run by the `SyncPublicAssets` web middleware on GET requests) compares the shipped `dataatease-app/public/assets` with the web folder once per uploaded version (cache key from the shipped files' time stamps) and copies any file that differs (nothing is deleted; each file is written to a temporary name and renamed). If a file cannot be written, users with `settings.manage` see a notice in the Operations Console. Locally, where both folders are the same, it does nothing.
+
+## Possibly screened before (round 26)
+
+`App\Services\DuplicateApplicants` (Operations Console case page only; it looks across every client, so the Client Portal never uses it) flags earlier applicants that match by the same full SSN (any name, any time), the same name and date of birth (any time), or the same name and SSN last four within 180 days (unless both full SSNs are known and differ). SSN and date of birth are encrypted, so candidates are narrowed by `national_id_last4` or name first, and only those are decrypted and compared. The SSN is never shown in the notice, only the reason.

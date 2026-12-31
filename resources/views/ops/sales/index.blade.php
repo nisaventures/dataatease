@@ -11,7 +11,7 @@
 
     <div class="table-wrap">
         <form class="table-toolbar" method="GET" action="{{ route('ops.sales.index') }}" data-no-loading>
-            <label class="search-box">
+            <label class="search-box sales-search">
                 <span class="sr-only">Search Sales</span>
                 <x-icon name="search" class="icon" />
                 <input type="search" name="q" value="{{ $q }}" class="input" placeholder="Search companies and contacts">
