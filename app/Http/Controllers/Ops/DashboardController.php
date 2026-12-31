@@ -22,12 +22,12 @@ use Illuminate\View\View;
 class DashboardController extends Controller
 {
     /** Periods for the client widgets. */
-    public const PERIODS = ['30d' => 'Last 30 Days', 'week' => 'Weekly', 'month' => 'Monthly', 'ytd' => 'Year to Date', 'year' => 'Yearly'];
+    public const PERIODS = ['week' => 'Weekly', 'month' => 'Monthly', 'year' => 'Yearly'];
 
     public function index(Request $request): View
     {
         $period = fn (string $key, string $default) => array_key_exists((string) $request->query($key), self::PERIODS) ? (string) $request->query($key) : $default;
-        $periods = ['clients' => $period('clients', '30d'), 'trend' => $period('trend', 'month')];
+        $periods = ['clients' => $period('clients', 'month'), 'trend' => $period('trend', 'month')];
         $client = $request->integer('client') ? Company::find($request->integer('client')) : null;
         $records = RecordsFoundPeriod::fromDashboard($request);
 
@@ -58,19 +58,48 @@ class DashboardController extends Controller
             'mySearches' => OrderSearch::where('assigned_to', $request->user('staff')->id)->whereIn('status', ['requested', 'ongoing'])
                 ->whereHas('order')->with(['order.applicant', 'product'])->latest('id')->limit(8)->get(),
             'recentlyCompleted' => Order::where('status', 'completed')->with(['applicant', 'company'])->latest('completed_at')->limit(8)->get(),
+            // Who Is Off widget: "Who Is Off" (next 7 days) or, for time-off reviewers, "PTO Balance".
+            'offView' => $offView = ($request->query('off') === 'pto' && $request->user('staff')->can('time-off.review')) ? 'pto' : 'who',
+            'ptoPeriod' => $ptoPeriod = $request->query('pto') === 'year' ? 'year' : 'month',
+            'ptoBalance' => $offView === 'pto' ? self::ptoBalance($ptoPeriod) : collect(),
             'timeOff' => TimeOffRequest::where('status', 'approved')->whereDate('end_date', '>=', today())->whereDate('start_date', '<=', today()->addDays(7))
                 ->with('staff')->orderBy('start_date')->limit(10)->get(),
         ]);
+    }
+
+    /**
+     * Approved days off per active employee this month or this calendar year, by type
+     * (working days only, half days count 0.5). Everyone is listed, also with no days.
+     *
+     * @return Collection<int, array{staff: StaffUser, types: array<string, float>, total: float}>
+     */
+    public static function ptoBalance(string $period): Collection
+    {
+        $from = $period === 'year' ? now()->startOfYear() : now()->startOfMonth();
+        $until = $period === 'year' ? now()->endOfYear() : now()->endOfMonth();
+        $rows = StaffUser::where('is_active', true)->orderBy('name')->get(['id', 'name'])
+            ->mapWithKeys(fn (StaffUser $s) => [$s->id => ['staff' => $s, 'types' => array_fill_keys(array_keys(TimeOffRequest::TYPES), 0.0), 'total' => 0.0]])->all();
+        $requests = TimeOffRequest::where('status', 'approved')->whereIn('staff_user_id', array_keys($rows))
+            ->whereDate('start_date', '<=', $until)->whereDate('end_date', '>=', $from)->get();
+        foreach ($requests as $r) {
+            foreach ($r->daysByMonth() as $ym => $days) {
+                if ($ym < $from->format('Y-m') || $ym > $until->format('Y-m')) {
+                    continue;
+                }
+                $rows[$r->staff_user_id]['types'][$r->reportType()] += $days;
+                $rows[$r->staff_user_id]['total'] += $days;
+            }
+        }
+
+        return collect($rows)->values();
     }
 
     public static function periodStart(string $period): CarbonInterface
     {
         return match ($period) {
             'week' => now()->startOfWeek(),
-            'month' => now()->startOfMonth(),
-            'ytd' => now()->startOfYear(),
             'year' => now()->subMonthsNoOverflow(12)->startOfDay(),
-            default => now()->subDays(29)->startOfDay(),
+            default => now()->startOfMonth(),
         };
     }
 

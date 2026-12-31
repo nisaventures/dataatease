@@ -146,7 +146,7 @@ class CandidateEmailTest extends TestCase
         $row = $page->viewData('byClient')['rows']->first();
         $this->assertSame([$this->client->company->name, 1, 2], [$row['company']->name, $row['reports'], $row['searches']]);
         $this->assertSeeInOrderStatuses($page->getContent());
-        foreach (['30d' => 30, 'week' => 8, 'month' => 12, 'year' => 5] as $period => $bars) {
+        foreach (['week' => 8, 'month' => 12, 'year' => 5] as $period => $bars) {
             $this->assertCount($bars, $this->get('/ops?trend='.$period.'&clients='.$period.'&client='.$this->client->company_id)->assertOk()->viewData('trend'));
         }
     }
@@ -267,7 +267,7 @@ class CandidateEmailTest extends TestCase
         $this->assertSame(1, $page->viewData('recordsCount'));
         $page->assertSee(route('ops.cases.index', ['queue' => 'all', 'records' => 1, 'from' => now()->startOfMonth()->toDateString(), 'to' => now()->toDateString()]));
 
-        foreach (['30d' => 'in the last 30 days', 'ytd' => 'this year', 'year' => 'in the last 12 months'] as $period => $words) {
+        foreach (['year' => 'in the last 12 months'] as $period => $words) {
             $this->assertSame(1, $this->get('/ops?records='.$period)->assertSee('In searches completed '.$words)->viewData('recordsCount'));
         }
         $old = now()->subYears(2)->toImmutable();

@@ -80,6 +80,25 @@ class TimeOffTest extends TestCase
         $this->get('/ops/time-off?my=nonsense')->assertOk()->assertViewHas('myChoice', 'ytd');
     }
 
+    public function test_who_is_off_widget_switches_to_pto_balance_for_reviewers(): void
+    {
+        $owner = $this->signInStaff();
+        $employee = $this->signInStaff('Operations');
+        $monday = Carbon::parse('first monday of january '.now()->year)->toDateString();
+        TimeOffRequest::create(['staff_user_id' => $employee->id, 'type' => 'sick', 'start_date' => $monday, 'end_date' => $monday, 'duration' => 'full_day', 'days' => 1, 'status' => 'approved']);
+
+        // An employee without the review permission only sees Who Is Off.
+        $this->get('/ops?off=pto')->assertOk()->assertViewHas('offView', 'who')->assertDontSee('PTO Balance');
+
+        $this->actingAs($owner, 'staff');
+        $page = $this->get('/ops?off=pto&pto=year')->assertOk()->assertViewHas('offView', 'pto')->assertViewHas('ptoPeriod', 'year');
+        $row = $page->viewData('ptoBalance')->firstWhere('staff.id', $employee->id);
+        $this->assertSame(1.0, $row['types']['sick']);
+        $this->assertSame(1.0, $row['total']);
+        $this->assertNotNull($page->viewData('ptoBalance')->firstWhere('staff.id', $owner->id), 'Everyone is listed, also with no days.');
+        $this->get('/ops?off=pto&pto=nonsense')->assertOk()->assertViewHas('ptoPeriod', 'month');
+    }
+
     public function test_holidays_and_email_are_not_in_the_sidebar(): void
     {
         $this->signInStaff();

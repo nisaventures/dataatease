@@ -873,7 +873,7 @@ fieldset.form-grid { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; }
 .chart .grid-line { stroke: var(--line); stroke-width: 1; }
 .chart .axis-label { fill: var(--muted); font-size: 11px; font-family: var(--font-sans); }
 .chart .value-label { fill: var(--ink-2); font-size: 11px; font-family: var(--font-sans); font-weight: 600; }
-.chart-legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--muted); margin-top: 8px; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--muted); margin-top: 22px; }
 .chart-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend-swatch { width: 12px; height: 12px; border-radius: 3px; background: var(--accent); }
 .legend-swatch.is-2 { background: var(--chart-2, #9B27B0); opacity: .55; }
@@ -1599,6 +1599,17 @@ body.has-lightbox { overflow: hidden; }
 .th-toggle:hover, .th-toggle:focus-visible { color: var(--accent); }
 .assigned-view .menu { right: 0; left: auto; min-width: 240px; text-transform: none; letter-spacing: normal; font-weight: 400; }
 .assigned-view .menu-item { flex-direction: column; align-items: flex-start; }
+/* Widget title that switches the widget's view (Who Is Off / PTO Balance). */
+.widget-switch .th-toggle { gap: 6px; font-weight: inherit; }
+.widget-switch .th-toggle .icon { width: 16px; height: 16px; }
+.widget-switch .menu { left: 0; right: auto; min-width: 250px; font-size: 14px; font-weight: 400; }
+.widget-switch .menu-item { flex-direction: column; align-items: flex-start; gap: 2px; }
+.widget-switch .menu-item[aria-checked="true"] { color: var(--accent); font-weight: 600; }
+.pto-scroll { overflow-x: auto; }
+.pto-table { width: 100%; }
+.pto-table .pto-name { font-weight: 500; color: var(--ink); white-space: normal; }
+@media (max-width: 600px) { .pto-table th, .pto-table td { padding: 8px 5px; font-size: 13px; } .pto-table thead th { font-size: 10.5px; letter-spacing: 0; } .pto-table th:first-child, .pto-table td:first-child { padding-left: 8px; } .pto-table th:last-child, .pto-table td:last-child { padding-right: 8px; } }
+.pto-table td.num, .pto-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
 td.col-assigned [data-assigned="search"] { display: none; }
 [data-assigned-mode="search"] td.col-assigned [data-assigned="report"] { display: none; }
 [data-assigned-mode="search"] td.col-assigned [data-assigned="search"] { display: inline; }

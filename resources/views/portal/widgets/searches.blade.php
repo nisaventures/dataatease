@@ -1,5 +1,5 @@
 @php $maxSearch = max(1, (int) ($searchesByType['rows']->max('count') ?? 1)); @endphp
-<p class="small muted mt-0">{{ ['week' => 'This week', 'month' => 'This month', 'ytd' => 'Year to date', 'year' => 'Last 12 months'][$periods['searches']] }} (since {{ $searchesByType['from']->appDate() }}) · {{ number_format($searchesByType['total']) }} {{ str('search')->plural($searchesByType['total']) }}</p>
+<p class="small muted mt-0">{{ ['week' => 'This week', 'month' => 'This month', 'year' => 'Last 12 months'][$periods['searches']] }} (since {{ $searchesByType['from']->appDate() }}) · {{ number_format($searchesByType['total']) }} {{ str('search')->plural($searchesByType['total']) }}</p>
 @forelse ($searchesByType['rows'] as $row)
     <div class="hbar">
         <span class="hbar-name">{{ $row['name'] }}</span>

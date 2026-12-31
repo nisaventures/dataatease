@@ -231,7 +231,7 @@ class InsightsTest extends TestCase
         $this->assertSame(2, $page->viewData('ordersOverTime')->sum('placed'));
         $this->assertCount(12, $page->viewData('ordersOverTime'));
 
-        foreach (['week' => 8, 'ytd' => now()->month, 'year' => 5] as $period => $bars) {
+        foreach (['week' => 8, 'year' => 5] as $period => $bars) {
             $this->assertCount($bars, $this->get('/portal?orders='.$period)->assertOk()->viewData('ordersOverTime'));
         }
         $this->assertSame(3, $this->get('/portal?searches=week')->viewData('searchesByType')['total']);

@@ -1,5 +1,5 @@
 @php
-    $periodText = ['30d' => 'Last 30 days', 'week' => 'This week', 'month' => 'This month', 'ytd' => 'Year to date', 'year' => 'Last 12 months'];
+    $periodText = ['week' => 'This week', 'month' => 'This month', 'year' => 'Last 12 months'];
     $maxReports = max(1, (int) $byClient['rows']->max('reports'));
     $maxSearches = max(1, (int) $byClient['rows']->max('searches'));
     $top = $byClient['rows']->take(10);

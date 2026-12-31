@@ -6,6 +6,6 @@
         </div>
         <div class="page-actions"><button type="button" class="btn" data-modal-open="customize-dashboard"><x-icon name="settings" /> Customize View</button></div>
     </div>
-    @php $link = fn (array $q, string $anchor) => route('ops.dashboard', array_merge(request()->only(['clients', 'trend', 'client']), $q)).'#'.$anchor; @endphp
+    @php $link = fn (array $q, string $anchor) => route('ops.dashboard', array_merge(request()->only(['clients', 'trend', 'client', 'off', 'pto']), $q)).'#'.$anchor; @endphp
     @include('partials.dashboard-grid', ['widgetDir' => 'ops.widgets', 'layoutUrl' => route('ops.dashboard.layout')])
 </x-layouts.ops>

@@ -1,6 +1,6 @@
 <div class="widget-tools">
     <form method="GET" action="{{ route('ops.dashboard') }}#trend-widget">
-        @foreach (request()->only(['clients', 'trend']) as $k => $v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endforeach
+        @foreach (request()->only(['clients', 'trend', 'off', 'pto']) as $k => $v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endforeach
         <label class="sr-only" for="trend-client">Client</label>
         <select id="trend-client" name="client" class="select select-sm" data-auto-submit>
             <option value="">All Clients</option>

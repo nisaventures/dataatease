@@ -78,20 +78,17 @@ class DashboardController extends Controller
     }
 
     /** Periods offered by the dashboard filters. */
-    public const PERIODS = ['week' => 'Weekly', 'month' => 'Monthly', 'ytd' => 'Year to Date', 'year' => 'Yearly'];
+    public const PERIODS = ['week' => 'Weekly', 'month' => 'Monthly', 'year' => 'Yearly'];
 
     /**
      * Orders placed, as bars (Section 13; counts only, no turnaround, CP-16):
-     * weekly = last 8 weeks, monthly = last 12 months, year to date = each
-     * month this year, yearly = last 5 years. Cancelled orders are not counted.
+     * weekly = last 8 weeks, monthly = last 12 months, yearly = last 5 years. Cancelled orders are not counted.
      */
     public static function ordersOverTime(?Company $company, string $period = 'month'): Collection
     {
         $now = now();
         [$start, $step, $count, $key, $short, $label] = match ($period) {
-            '30d' => [$now->copy()->startOfDay()->subDays(29), 'addDays', 30, 'Y-m-d', 'j', 'D, M j, Y'],
             'week' => [$now->copy()->startOfWeek()->subWeeks(7), 'addWeeks', 8, 'o-W', 'M j', '\W\e\e\k \o\f M j, Y'],
-            'ytd' => [$now->copy()->startOfYear(), 'addMonthsNoOverflow', $now->month, 'Y-m', 'M', 'F Y'],
             'year' => [$now->copy()->startOfYear()->subYears(4), 'addYears', 5, 'Y', 'Y', 'Y'],
             default => [$now->copy()->startOfMonth()->subMonthsNoOverflow(11), 'addMonthsNoOverflow', 12, 'Y-m', 'M', 'F Y'],
         };
@@ -107,7 +104,7 @@ class DashboardController extends Controller
 
     /**
      * Searches ordered in the period, by search type, most ordered first:
-     * weekly = this week, monthly = this month, year to date, yearly = last 12 months.
+     * weekly = this week, monthly = this month, yearly = last 12 months.
      *
      * @return array{rows: Collection<int, array{name: string, count: int}>, total: int, from: CarbonInterface}
      */
@@ -115,7 +112,6 @@ class DashboardController extends Controller
     {
         $from = match ($period) {
             'week' => now()->startOfWeek(),
-            'ytd' => now()->startOfYear(),
             'year' => now()->subMonthsNoOverflow(12)->startOfDay(),
             default => now()->startOfMonth(),
         };

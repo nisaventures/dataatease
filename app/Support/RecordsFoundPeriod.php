@@ -14,11 +14,11 @@ use Illuminate\Http\Request;
  */
 class RecordsFoundPeriod
 {
-    public const PERIODS = ['month' => 'This Month', '30d' => 'Last 30 Days', 'ytd' => 'Year to Date', 'year' => 'Last 12 Months', 'custom' => 'Custom Dates'];
+    public const PERIODS = ['month' => 'This Month', 'year' => 'Last 12 Months', 'custom' => 'Custom Dates'];
 
     private function __construct(public readonly string $period, public readonly CarbonImmutable $from, public readonly CarbonImmutable $to) {}
 
-    /** From the dashboard (?records=month|30d|ytd|year|custom&records_from=&records_to=). */
+    /** From the dashboard (?records=month|year|custom&records_from=&records_to=). */
     public static function fromDashboard(Request $request): self
     {
         $period = array_key_exists((string) $request->query('records'), self::PERIODS) ? (string) $request->query('records') : 'month';
@@ -34,8 +34,6 @@ class RecordsFoundPeriod
         }
 
         $from = match ($period) {
-            '30d' => $today->subDays(29),
-            'ytd' => $today->startOfYear(),
             'year' => $today->subMonthsNoOverflow(12)->addDay(),
             default => $today->startOfMonth(),
         };
@@ -71,8 +69,6 @@ class RecordsFoundPeriod
     {
         return match ($this->period) {
             'month' => 'In searches completed this month',
-            '30d' => 'In searches completed in the last 30 days',
-            'ytd' => 'In searches completed this year',
             'year' => 'In searches completed in the last 12 months',
             default => 'In searches completed '.$this->range(),
         };
