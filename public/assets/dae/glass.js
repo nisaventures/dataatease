@@ -2166,3 +2166,29 @@ document.addEventListener('input', function (e) {
     }).observe(document.body, { childList: true, subtree: true });
   }
 }());
+
+/* Tables: no horizontal scrollbar for a table that fits. Safari (with "always show scroll bars")
+   draws one for an overflow of a fraction of a pixel; only a real overflow (over 3px) scrolls. */
+(function () {
+  function check(box) {
+    box.classList.remove('is-fit');
+    if (box.scrollWidth - box.clientWidth <= 3) { box.classList.add('is-fit'); }
+  }
+  function all() { document.querySelectorAll('.table-scroll').forEach(check); }
+  var ro = window.ResizeObserver ? new ResizeObserver(function (entries) { entries.forEach(function (e) { check(e.target.closest('.table-scroll') || e.target); }); }) : null;
+  function watch() {
+    document.querySelectorAll('.table-scroll').forEach(function (box) {
+      if (box.dataset.fitWatched) { return; }
+      box.dataset.fitWatched = '1';
+      if (ro) { ro.observe(box); var t = box.querySelector('table'); if (t) { ro.observe(t); } }
+    });
+    all();
+  }
+  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', watch); } else { watch(); }
+  window.addEventListener('load', all);
+  window.addEventListener('resize', all);
+  if (window.MutationObserver) {
+    var pending = null;
+    new MutationObserver(function () { clearTimeout(pending); pending = setTimeout(watch, 50); }).observe(document.body || document.documentElement, { childList: true, subtree: true });
+  }
+})();

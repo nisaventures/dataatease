@@ -1700,3 +1700,11 @@ td.col-assigned [data-assigned="search"] { display: none; }
 .sales-link { min-width: 135px; max-width: 260px; overflow-wrap: anywhere; }
 .sales-entries td.pre-wrap { min-width: 170px; }
 @media (max-width: 600px) { .sales-contact { min-width: 215px; } }
+
+/* Alignment classes win over the table defaults (.table th is left-aligned), so a right-aligned
+   column has its heading over its numbers. */
+.table th.text-right, .table td.text-right { text-align: right; }
+.table th.text-center, .table td.text-center { text-align: center; }
+/* A table that fits (or overflows by a rounding fraction, as Safari reports) shows no scrollbar. */
+.table-scroll.is-fit { overflow-x: hidden; }
+.table-scroll.is-fit:has(.calendar-pop) { overflow: visible; }
