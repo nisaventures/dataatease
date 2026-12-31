@@ -1571,3 +1571,19 @@ body.has-lightbox { overflow: hidden; }
 .lightbox-file span { font-size: 13px; color: rgba(255, 255, 255, .75); }
 .lightbox-file .btn { margin-top: 8px; }
 .lightbox-file .btn .icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+
+/* Dashboard widgets (round 25):
+   1. The period buttons (Weekly, Monthly…) get a full-width row under the title, with equal-width
+      buttons, so they line up with the card's edges instead of floating off-center.
+   2. A collapsed widget shrinks to its title bar (the grid row no longer stretches it). */
+.widget .widget-head-tools { flex: 1 0 100%; margin-left: 0; order: 10; }
+.widget .widget-head-tools .widget-tools { width: 100%; display: flex; flex-wrap: wrap; gap: 8px; }
+.widget .widget-head-tools .widget-tools form { flex: 1 1 180px; }
+.widget .widget-head-tools .widget-tools select { width: 100%; }
+.widget .widget-head-tools .segmented { display: flex; width: 100%; flex: 1 1 320px; }
+.widget .widget-head-tools .segmented > a, .widget .widget-head-tools .segmented > button { flex: 1 1 0; justify-content: center; text-align: center; white-space: nowrap; }
+.widget .widget-head-tools > .small, .widget .widget-head-tools > a.small { flex: none; }
+.widget.is-collapsed .widget-head-tools { display: none; }
+.dash-grid > .widget.is-collapsed { align-self: start; }
+/* A short note or link (Searches per person, Activity Explorer) stays on the title row, on the right. */
+.widget .widget-head-tools:not(:has(.segmented, .widget-tools)) { flex: 0 1 auto; margin-left: auto; order: 0; }
