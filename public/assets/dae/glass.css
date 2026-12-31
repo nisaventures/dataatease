@@ -1599,3 +1599,10 @@ td.col-assigned [data-assigned="search"] { display: none; }
 /* The tabs row: no scrollbar (it still scrolls sideways on small screens). */
 .tabs { overflow-y: hidden; scrollbar-width: none; }
 .tabs::-webkit-scrollbar { display: none; }
+
+/* Case page: the dates card uses its full height (round 25): rows centered with even spacing,
+   the "completed on the applicant's behalf" badge beside the date when it fits. */
+.case-dates > .card-body { height: 100%; display: flex; align-items: center; }
+.case-dates .kv { width: 100%; row-gap: 20px; align-items: center; }
+.case-dates .case-submitted { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.case-dates .case-submitted .badge { margin-top: 0; }

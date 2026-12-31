@@ -41,10 +41,10 @@
     @endif
 
     <div class="grid grid-3 mb-2">
-        <section class="card span-2">
+        <section class="card span-2 case-dates">
             <div class="card-body">
                 <dl class="kv">
-                    <dt>Submitted</dt><dd>{{ $order->submitted_at?->appDateTime() ?? 'Waiting for the form' }} @if ($order->fill_mode !== 'applicant')<span class="badge badge-info no-dot">{{ $order->fill_mode === 'client' ? 'Completed by the client on the applicant\'s behalf' : 'Completed by Data At Ease' }}</span>@endif</dd>
+                    <dt>Submitted</dt><dd class="case-submitted">{{ $order->submitted_at?->appDateTime() ?? 'Waiting for the form' }} @if ($order->fill_mode !== 'applicant')<span class="badge badge-info no-dot">{{ $order->fill_mode === 'client' ? 'Completed by the client on the applicant\'s behalf' : 'Completed by Data At Ease' }}</span>@endif</dd>
                     <dt>Ongoing Since</dt><dd>{{ $order->ongoing_at?->appDateTime() ?? '—' }}</dd>
                     <dt>Completed</dt><dd>{{ $order->completed_at?->appDateTime() ?? '—' }}@if ($order->reopen_count) · Reopened {{ $order->reopen_count }}× @endif</dd>
                 </dl>
