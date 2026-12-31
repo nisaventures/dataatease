@@ -266,6 +266,10 @@ class ClientPortalTest extends TestCase
         $order = Order::latest('id')->firstOrFail();
         $this->assertSame(['jamie@example.com', 'requested', '123-45-6789'], [$order->applicant->email, $order->status, $order->applicant->national_id]);
         $this->assertTrue($order->documents()->where('category', 'signed_release')->where('original_name', 'signed-authorization.pdf')->exists());
+        // Signed Authorization hands out the uploaded signed file itself, not a generated page about it.
+        $release = $order->documents()->where('category', 'signed_release')->sole();
+        $download = $this->get(route('portal.orders.authorization', $order))->assertOk()->assertDownload('Signed-authorization-Rivera-Jamie-'.$order->reference.'.pdf');
+        $this->assertSame(Storage::disk('local')->get($release->path), $download->streamedContent());
         $this->assertSame([], Storage::disk('local')->files('batch-order-uploads'), 'The temporary copy is removed.');
         Notification::assertNotSentTo(new AnonymousNotifiable, ApplicantFormInvitation::class);
         $this->assertSame('Placed through Batch Order', $order->statusHistory()->where('to', 'invited')->value('reason'));

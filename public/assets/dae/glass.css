@@ -1626,3 +1626,5 @@ td.col-assigned [data-assigned="search"] { display: none; }
 .case-dates .kv { width: 100%; row-gap: 20px; align-items: center; }
 .case-dates .case-submitted { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .case-dates .case-submitted .badge { margin-top: 0; }
+/* Case > Documents: the "Release uploaded" note sits lower in the Consents card, using its spare space. */
+.release-note { position: relative; top: 13px; }

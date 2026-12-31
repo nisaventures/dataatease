@@ -12,6 +12,7 @@ use App\Models\SearchResult;
 use App\Services\Application\SectionSchema;
 use App\Support\Audit;
 use App\Support\DateFormat;
+use App\Support\FilePreview;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -172,6 +173,15 @@ class Reports
     /** Signed authorization: every consent the applicant accepted, with the exact text and signing details (RP-07). */
     public function downloadAuthorization(Order $order, Model $by): Response
     {
+        // A signed authorization uploaded for this order (on behalf, Batch Order or a later upload)
+        // is the signed document itself: hand out that file rather than a generated summary page.
+        $release = $order->documents()->where('category', 'signed_release')->latest('id')->first();
+        if ($release) {
+            Audit::event('authorization_downloaded', $order, ['document' => $release->uuid], actor: $by);
+            $ext = strtolower(pathinfo((string) $release->original_name, PATHINFO_EXTENSION)) ?: 'pdf';
+
+            return FilePreview::response($release, false, preg_replace('/\.pdf$/', '.'.$ext, $this->fileName($order, 'Signed authorization')));
+        }
         abort_if($order->consents()->doesntExist(), 404);
         Audit::event('authorization_downloaded', $order, [], actor: $by);
 

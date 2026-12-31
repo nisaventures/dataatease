@@ -32,7 +32,7 @@
         </div>
     </section>
     <section class="card">
-        <div class="card-header"><h3>Consents and Authorization</h3>@if ($order->consents->isNotEmpty())<a href="{{ route('ops.cases.authorization', $order) }}" class="btn btn-sm"><x-icon name="download" /> Signed Authorization PDF</a>@endif</div>
+        <div class="card-header"><h3>Consents and Authorization</h3>@if ($order->consents->isNotEmpty() || $order->documents->where('category', 'signed_release')->isNotEmpty())<a href="{{ route('ops.cases.authorization', $order) }}" class="btn btn-sm"><x-icon name="download" /> Signed Authorization PDF</a>@endif</div>
         <div class="card-body small">
             @forelse ($order->consents as $consent)
                 <p class="mt-0">{{ $consent->version?->document?->title }} (v{{ $consent->version?->version }})<br><span class="muted">{{ $consent->typed_name ? 'Signed “'.$consent->typed_name.'”' : 'Accepted' }} · {{ $consent->signed_at->appDateTime() }} · IP {{ $consent->ip_address }}{{ $consent->copy_requested ? ' · Copy of report requested' : '' }}{{ $consent->on_behalf_by_id ? ' · On behalf' : '' }}</span></p>
@@ -40,7 +40,7 @@
                 <p class="muted mb-0">No consents yet.</p>
             @endforelse
             @if ($order->documents->where('category', 'signed_release')->isNotEmpty())
-                <div class="alert alert-info mb-0"><x-icon name="info" /><span>Release uploaded: completed on behalf.</span></div>
+                <div class="alert alert-info mb-0 release-note"><x-icon name="info" /><span>Release uploaded: completed on behalf.</span></div>
             @endif
         </div>
     </section>
