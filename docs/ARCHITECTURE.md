@@ -134,3 +134,14 @@ Reactions (`chat_reactions`, kinds in `ChatReaction::KINDS`: 👍 ❓ ✅ ❌) t
 ## Dashboard widgets (round 25)
 
 Both dashboards render `partials/dashboard-grid` with the widgets from `App\Support\DashboardLayout` (`WIDGETS` lists each area's widgets, default width in 12-column units, default visibility and permission). Widget bodies live in `resources/views/{ops,portal}/widgets/{key}.blade.php`, optional header controls in `{key}-tools.blade.php`. Each person's layout (order, width, height, collapsed, hidden) is a system setting `dashboard_layout.{area}.{user id}`, saved by `DashboardLayoutController` (`PUT …/dashboard/layout`, `POST …/dashboard/layout/reset`; the area comes from the route default). Moving, resizing and collapsing are in `glass.js` (data-widget hooks).
+
+## Sales outreach (round 26)
+
+Operations Console > Finance & Oversight > Sales (`ops/sales`, permission `sales.manage`, given to the Owner role; others can be given it on Staff & Roles). Never visible in the Client Portal. Tables:
+
+- `sales_leads`: one row per company (`company_name`, optional `notes`, `created_by`, `last_contact_at` kept in step with its entries for sorting). Adding a company whose name is already listed (any capitalization) adds the entry to the existing company instead.
+- `sales_contacts`: one row per contact attempt (`person_name`, `email`, `phone` formatted by `App\Support\Phone`, `link`, `note`, `staff_user_id`). `created_at` is the automatically recorded date and time of the entry.
+
+Links are stored as `https://` web addresses (`SalesController::normalizeLink()` / `isWebLink()`); anything else, such as `javascript:` or `mailto:`, is refused, and links open in a new tab with `rel="noopener noreferrer nofollow"`. Both models are `Auditable` and soft-deleted; entries are always loaded through their company (`$lead->contacts()->findOrFail()`), so an entry cannot be reached through another company's URL.
+
+`x-field` takes `:old="false"` where several forms on one page share field names (the Add Entry form and each entry's edit dialog): that field then ignores the old input and errors of the form that was submitted. Each form posts `_form` to say which one it was.

@@ -20,6 +20,7 @@
         ],
         'Finance & oversight' => [
             ['Billing', 'receipt', 'ops.billing.overview', null, 'billing.view'],
+            ['Sales', 'globe', 'ops.sales.index', null, 'sales.manage'],
             ['Insights', 'chart', 'ops.insights.overview', null, 'insights.view'],
             ['Staff Quality', 'trending', 'ops.insights.staff', null, 'staff-quality.view', ['ops.time-off.*']],
             ['Time Off', 'calendar', 'ops.time-off.index', null, null, [], 'staff-quality.view'], // for staff who do not see Staff Quality

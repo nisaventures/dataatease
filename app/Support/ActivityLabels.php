@@ -38,6 +38,7 @@ final class ActivityLabels
         'form_template' => 'Form template', 'form_template_version' => 'Form version', 'form_page' => 'Form page',
         'system_setting' => 'System setting', 'notification_template' => 'Email template', 'result_template' => 'Result wording', 'verification_template' => 'Email template', 'time_off_request' => 'Time off request', 'product_category' => 'Search category',
         'product_requirement' => 'Product requirement', 'product_result_field' => 'Result field',
+        'sales_lead' => 'Sales company', 'sales_contact' => 'Sales entry',
     ];
 
     public static function event(string $event): string

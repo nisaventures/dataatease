@@ -1689,3 +1689,14 @@ td.col-assigned [data-assigned="search"] { display: none; }
 .table.is-resized th, .table.is-resized td { overflow-wrap: break-word; overflow: hidden; }
 .table.is-resized .cell-sub { white-space: normal; }
 @media (max-width: 600px) { .col-resizer { display: none; } }
+
+/* Sales (round 26) */
+.break-any { overflow-wrap: anywhere; }
+.sales-entries a .icon { width: 13px; height: 13px; vertical-align: -2px; }
+.sales-contact { min-width: 165px; }
+.sales-contact > * { display: block; overflow-wrap: anywhere; }
+.sales-contact > strong { font-weight: 600; color: var(--ink); }
+.sales-contact > a { font-size: 13px; margin-top: 2px; }
+.sales-link { min-width: 135px; max-width: 260px; overflow-wrap: anywhere; }
+.sales-entries td.pre-wrap { min-width: 170px; }
+@media (max-width: 600px) { .sales-contact { min-width: 215px; } }

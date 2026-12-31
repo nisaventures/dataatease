@@ -34,6 +34,8 @@ use App\Models\ProductCategory;
 use App\Models\ProductRequirement;
 use App\Models\ProductResultField;
 use App\Models\ResultTemplate;
+use App\Models\SalesContact;
+use App\Models\SalesLead;
 use App\Models\SavedView;
 use App\Models\SearchAttempt;
 use App\Models\SearchResult;
@@ -106,6 +108,8 @@ class AppServiceProvider extends ServiceProvider
             'chat_conversation' => ChatConversation::class,
             'document_request' => DocumentRequest::class,
             'chat_message' => ChatMessage::class,
+            'sales_lead' => SalesLead::class,
+            'sales_contact' => SalesContact::class,
             'invoice' => Invoice::class,
             'invoice_line' => InvoiceLine::class,
             'payment' => Payment::class,

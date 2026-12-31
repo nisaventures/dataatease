@@ -15,6 +15,7 @@ use App\Http\Controllers\Ops\Cases;
 use App\Http\Controllers\Ops\Catalogue;
 use App\Http\Controllers\Ops\Clients;
 use App\Http\Controllers\Ops\Forms;
+use App\Http\Controllers\Ops\Sales;
 use App\Http\Controllers\Portal;
 use App\Http\Controllers\PreferenceController;
 use Illuminate\Support\Facades\Route;
@@ -126,6 +127,18 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
                     Route::delete('applicant/{section}/{entry}', [Cases\ApplicantController::class, 'destroy'])->whereNumber('entry')->name('applicant.destroy');
                 });
             });
+        });
+
+        // Sales outreach (round 26)
+        Route::prefix('sales')->name('sales.')->middleware('permission:sales.manage,staff')->group(function () {
+            Route::get('/', [Sales\SalesController::class, 'index'])->name('index');
+            Route::post('/', [Sales\SalesController::class, 'store'])->middleware('throttle:60,1')->name('store');
+            Route::get('{lead}', [Sales\SalesController::class, 'show'])->whereNumber('lead')->name('show');
+            Route::put('{lead}', [Sales\SalesController::class, 'update'])->whereNumber('lead')->name('update');
+            Route::delete('{lead}', [Sales\SalesController::class, 'destroy'])->whereNumber('lead')->name('destroy');
+            Route::post('{lead}/entries', [Sales\SalesController::class, 'storeContact'])->whereNumber('lead')->middleware('throttle:60,1')->name('contacts.store');
+            Route::put('{lead}/entries/{contact}', [Sales\SalesController::class, 'updateContact'])->whereNumber(['lead', 'contact'])->name('contacts.update');
+            Route::delete('{lead}/entries/{contact}', [Sales\SalesController::class, 'destroyContact'])->whereNumber(['lead', 'contact'])->name('contacts.destroy');
         });
 
         // Billing (Part 8)
