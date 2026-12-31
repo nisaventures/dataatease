@@ -701,8 +701,29 @@
       if (next) { next.focus(); }
     });
     render();
+    placePop(pop);
     var f = pop.querySelector('[tabindex="0"]');
-    if (f) { f.focus(); }
+    if (f) { f.focus({ preventScroll: true }); }
+  }
+
+  // Keep the calendar inside what can show it (a dialog, a scrolling box or the window):
+  // open it to the left or right of the field, and above it when there is no room below.
+  function placePop(pop) {
+    var bound = { left: 0, top: 0, right: document.documentElement.clientWidth, bottom: window.innerHeight };
+    for (var el = pop.parentElement; el && el !== document.body; el = el.parentElement) {
+      var cs = getComputedStyle(el);
+      if (el.tagName === 'DIALOG' || cs.overflowX !== 'visible' || cs.overflowY !== 'visible') {
+        var b = el.getBoundingClientRect();
+        bound = { left: Math.max(bound.left, b.left), top: Math.max(bound.top, b.top), right: Math.min(bound.right, b.right), bottom: Math.min(bound.bottom, b.bottom) };
+        break;
+      }
+    }
+    var r = pop.getBoundingClientRect();
+    if (r.left < bound.left + 8) { pop.classList.add('is-left'); r = pop.getBoundingClientRect(); }
+    if (r.right > bound.right - 8 && pop.classList.contains('is-left')) { pop.classList.remove('is-left'); pop.classList.add('is-center'); }
+    var field = pop.parentElement.getBoundingClientRect();
+    if (r.bottom > bound.bottom - 8 && field.top - bound.top > r.height + 14) { pop.classList.add('is-up'); }
+    else if (r.bottom > bound.bottom - 8) { pop.scrollIntoView({ block: 'nearest' }); }
   }
 })();
 

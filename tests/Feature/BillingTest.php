@@ -280,6 +280,45 @@ class BillingTest extends TestCase
         $this->assertSame(['paid', '0.00'], [$invoice->fresh()->status, $invoice->fresh()->balance()]);
     }
 
+    public function test_a_sent_uploaded_invoice_can_be_corrected_with_a_reason(): void
+    {
+        Storage::fake('local');
+        $company = $this->client->company;
+        $this->post('/ops/billing/invoices/upload', ['company_id' => $company->id, 'number' => 'INV-90', 'issue_date' => '11/01/2026', 'due_date' => '12/01/2026',
+            'total' => '200.00', 'balance' => '200.00', 'pdf' => UploadedFile::fake()->createWithContent('wrong.pdf', "%PDF-1.4\n% wrong file\n")])->assertRedirect();
+        $invoice = Invoice::where('number', 'INV-90')->firstOrFail();
+        $this->get("/ops/billing/invoices/{$invoice->id}")->assertOk()->assertSee('Edit Invoice');
+
+        $edit = fn (array $over = []) => $this->put("/ops/billing/invoices/{$invoice->id}/uploaded", $over + ['_form' => 'edit-invoice', 'number' => 'INV-91', 'issue_date' => '11/02/2026',
+            'due_date' => '12/15/2026', 'total' => '2000.00', 'balance' => '1500.00', 'reason' => 'Typed the wrong amount and attached the wrong file']);
+        $edit(['reason' => ''])->assertSessionHasErrors('reason');
+        $edit(['balance' => '2500'])->assertSessionHasErrors('balance');
+
+        $edit(['pdf' => UploadedFile::fake()->createWithContent('right.pdf', "%PDF-1.4\n% right file\n")])->assertRedirect()->assertSessionHas('status');
+        $invoice->refresh();
+        $this->assertSame(['INV-91', '2000.00', '1500.00', '2026-12-15', 'partially_paid'], [$invoice->number, $invoice->total, $invoice->balance(), $invoice->due_date->toDateString(), $invoice->status]);
+        $this->assertSame('2000.00', $invoice->lines()->first()->amount);
+        $this->assertStringContainsString('right file', $this->get("/ops/billing/invoices/{$invoice->id}/pdf")->streamedContent());
+        $this->assertDatabaseHas('audit_logs', ['event' => 'invoice_corrected', 'auditable_id' => $invoice->id]);
+
+        // A payment recorded later is kept; the balance cannot exceed what is left after it.
+        app(Billing::class)->recordPayment($invoice, ['amount' => '300.00', 'paid_on' => now()->toDateString(), 'method' => 'ach'], $this->staff);
+        $edit(['balance' => '1800'])->assertSessionHasErrors('balance');
+        $edit(['balance' => '1700'])->assertRedirect();
+        $this->assertSame(['1700.00', 1], [$invoice->fresh()->balance(), $invoice->payments()->where('method', 'ach')->count()]);
+
+        // The client sees the corrected invoice and file.
+        $this->actingAs($this->client, 'client');
+        $this->get('/portal/invoices')->assertOk()->assertSee('INV-91')->assertDontSee('INV-90');
+        $this->assertStringContainsString('right file', $this->get("/portal/invoices/{$invoice->id}/pdf")->streamedContent());
+
+        // Read-only staff cannot edit; generated invoices have no Edit option.
+        $this->app['auth']->forgetGuards();
+        $this->signInStaff('Read-only');
+        $this->get("/ops/billing/invoices/{$invoice->id}")->assertDontSee('Edit Invoice');
+        $edit()->assertForbidden();
+    }
+
     public function test_invoice_lines_are_grouped_by_order_with_base_price_and_third_party_fee(): void
     {
         $first = $this->completedCase();

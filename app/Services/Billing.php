@@ -31,6 +31,9 @@ use RuntimeException;
  */
 class Billing
 {
+    /** Note on the payment that stands for the part paid before an invoice was uploaded. */
+    public const PAID_BEFORE_UPLOAD = 'Paid before the invoice was uploaded';
+
     public const STATUS_LABELS = ['unbilled' => 'Unbilled', 'draft' => 'On draft invoice', 'invoiced' => 'Invoiced',
         'reopened_after_invoice' => 'Reopened After Invoice', 'no_charge' => 'No charge'];
 
@@ -282,10 +285,49 @@ class Billing
             $doc = Document::store($invoice, $pdf, 'invoice_pdf', $staff);
             if ($total - $balance > 0) {
                 $invoice->payments()->create(['company_id' => $company->id, 'amount' => Money::decimal($total - $balance), 'paid_on' => $data['issue_date'],
-                    'method' => 'other', 'note' => 'Paid before the invoice was uploaded', 'recorded_by' => $staff->id]);
+                    'method' => 'other', 'note' => self::PAID_BEFORE_UPLOAD, 'recorded_by' => $staff->id]);
             }
             $this->refreshPaid($invoice);
             Audit::event('invoice_uploaded', $invoice, ['number' => $invoice->number, 'total' => $invoice->total, 'balance' => Money::decimal($balance), 'due' => $data['due_date'], 'document' => $doc->uuid], actor: $staff);
+
+            return $invoice->fresh();
+        });
+    }
+
+    /**
+     * Correct an uploaded invoice after it was sent (wrong file, number, amount or dates).
+     * The balance due is kept by adjusting the "paid before upload" amount; payments recorded
+     * since stay as they are. The earlier values and file stay in the audit history.
+     */
+    public function updateUploadedInvoice(Invoice $invoice, array $data, ?UploadedFile $pdf, StaffUser $staff, string $reason): Invoice
+    {
+        return DB::transaction(function () use ($invoice, $data, $pdf, $staff, $reason) {
+            $total = Money::cents($data['total']);
+            $balance = Money::cents($data['balance']);
+            $prior = $invoice->payments()->where('note', self::PAID_BEFORE_UPLOAD)->get();
+            $recorded = $invoice->payments()->whereNotIn('id', $prior->pluck('id'))->get()->sum(fn ($p) => Money::cents($p->amount));
+            $before = $total - $balance - $recorded;
+            if ($before < 0) {
+                throw new RuntimeException('The balance due cannot be more than the total minus the payments already recorded ('.Money::format(Money::decimal($recorded)).').');
+            }
+
+            Audit::withReason($reason, function () use ($invoice, $data, $total, $pdf, $staff, $prior, $before) {
+                $invoice->update([
+                    'number' => $data['number'], 'issue_date' => $data['issue_date'], 'due_date' => $data['due_date'],
+                    'subtotal' => Money::decimal($total), 'total' => Money::decimal($total), 'notes' => $data['notes'] ?? null,
+                ]);
+                $line = $invoice->lines()->orderBy('sort')->first();
+                // The single line of an uploaded invoice mirrors its total (issued lines are otherwise locked).
+                $line && InvoiceLine::whereKey($line->id)->update(['description' => 'Invoice '.$data['number'].' (see the PDF)', 'unit_price' => Money::decimal($total), 'amount' => Money::decimal($total)]);
+                $prior->each->delete();
+                if ($before > 0) {
+                    $invoice->payments()->create(['company_id' => $invoice->company_id, 'amount' => Money::decimal($before), 'paid_on' => $data['issue_date'],
+                        'method' => 'other', 'note' => self::PAID_BEFORE_UPLOAD, 'recorded_by' => $staff->id]);
+                }
+                $doc = $pdf ? Document::store($invoice, $pdf, 'invoice_pdf', $staff) : null;
+                Audit::event('invoice_corrected', $invoice, ['number' => $data['number'], 'total' => Money::decimal($total), 'balance' => $data['balance'], 'due' => $data['due_date'], 'new_file' => $doc?->uuid], actor: $staff);
+            });
+            $this->refreshPaid($invoice);
 
             return $invoice->fresh();
         });

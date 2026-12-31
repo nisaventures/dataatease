@@ -260,6 +260,36 @@ class BillingController extends Controller
         return redirect()->route('ops.billing.invoice', $invoice)->with('status', 'Invoice '.$invoice->number.' uploaded. The client can see it and has been notified.');
     }
 
+    /** Correct an uploaded invoice after it was sent: number, dates, amounts, notes or the PDF (with a reason). */
+    public function updateUploaded(Request $request, Invoice $invoice): RedirectResponse
+    {
+        abort_unless($invoice->isUploaded() && ! $invoice->isDraft() && ! $invoice->isCredit() && $invoice->status !== 'void', 404);
+        $data = $request->validate([
+            'number' => ['required', 'string', 'max:30', Rule::unique('invoices', 'number')->ignore($invoice->id)],
+            'issue_date' => ['required', 'date'],
+            'due_date' => ['required', 'date', 'after_or_equal:issue_date'],
+            'total' => ['required', 'numeric', 'min:0.01', 'max:9999999'],
+            'balance' => ['required', 'numeric', 'min:0', 'lte:total'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+            'pdf' => ['nullable', 'file', 'mimes:pdf', 'max:'.config('screening.upload_max_kb')],
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+        ], [
+            'number.unique' => 'An invoice with this number already exists.',
+            'due_date.after_or_equal' => 'The due date cannot be before the invoice date.',
+            'balance.lte' => 'The balance due cannot be more than the invoice total.',
+            'pdf.mimes' => 'Upload the invoice as a PDF.',
+        ]);
+        $data['issue_date'] = DateFormat::toIso($data['issue_date']) ?? $data['issue_date'];
+        $data['due_date'] = DateFormat::toIso($data['due_date']) ?? $data['due_date'];
+        try {
+            $this->billing->updateUploadedInvoice($invoice, $data, $request->file('pdf'), $request->user('staff'), $data['reason']);
+        } catch (RuntimeException $e) {
+            return back()->withErrors(['balance' => $e->getMessage()])->withInput();
+        }
+
+        return redirect()->route('ops.billing.invoice', $invoice)->with('status', 'Invoice '.$data['number'].' updated. The client sees the corrected invoice.');
+    }
+
     public function settings(): View
     {
         return view('ops.billing.settings', ['profile' => Billing::profile()]);

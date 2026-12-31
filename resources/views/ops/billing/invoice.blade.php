@@ -1,4 +1,6 @@
-@php use App\Support\Money; $manage = auth('staff')->user()->can('billing.manage'); @endphp
+@php use App\Support\Money; $manage = auth('staff')->user()->can('billing.manage');
+    $editable = $manage && $invoice->uploadedPdf && ! $invoice->isDraft() && ! $invoice->isCredit() && $invoice->status !== 'void';
+    $editing = old('_form') === 'edit-invoice'; @endphp
 <x-layouts.ops :title="$invoice->label()">
     <div class="page-header">
         <div>
@@ -9,6 +11,7 @@
                 @if ($invoice->period_start) · Period {{ $invoice->period_start->appDate() }} – {{ $invoice->period_end?->appDate() }}@endif</p>
         </div>
         <div class="page-actions">
+            @if ($editable)<button type="button" class="btn" data-modal-open="edit-invoice"><x-icon name="pencil" /> Edit Invoice</button>@endif
             <a href="{{ route('ops.billing.invoice.pdf', $invoice) }}" class="btn"><x-icon name="download" /> PDF{{ $invoice->isDraft() ? ' preview' : '' }}</a>
             @if ($invoice->isDraft() && $manage)
                 <form method="POST" action="{{ route('ops.billing.invoice.discard', $invoice) }}" data-confirm="Discard this draft? Its work returns to Ready to bill.">@csrf @method('DELETE')<button type="submit" class="btn btn-ghost"><x-icon name="trash" /> Discard Draft</button></form>
@@ -20,8 +23,11 @@
     @if ($invoice->isDraft())
         <div class="alert alert-info"><x-icon name="info" /><span>Draft: review the lines, change quantities or prices (with a reason), add adjustments, then issue. The client cannot see drafts.</span></div>
     @else
-        @if ($invoice->uploadedPdf)<div class="alert alert-info"><x-icon name="file" /><span>Uploaded invoice: the PDF is the original. Download it with the PDF button.</span></div>@endif
-        <div class="alert alert-info"><x-icon name="lock" /><span>Issued {{ $invoice->issued_at?->appDateTime() }}. Issued invoices are locked: correct them with a credit memo or an adjustment on the next invoice.</span></div>
+        @if ($invoice->uploadedPdf)
+            <div class="alert alert-info"><x-icon name="file" /><span>Uploaded invoice: the PDF is the original. Download it with the PDF button.@if ($editable) Attached the wrong file or typed a wrong amount, number or date? Use Edit Invoice.@endif</span></div>
+        @else
+            <div class="alert alert-info"><x-icon name="lock" /><span>Issued {{ $invoice->issued_at?->appDateTime() }}. Issued invoices are locked: correct them with a credit memo or an adjustment on the next invoice.</span></div>
+        @endif
     @endif
 
     <div class="grid grid-3">
@@ -155,5 +161,30 @@
                 </form>
             </dialog>
         @endforeach
+    @endif
+    @if ($editable)
+        @php $paidBefore = $invoice->payments->where('note', \App\Services\Billing::PAID_BEFORE_UPLOAD)->sum(fn ($p) => Money::cents($p->amount));
+            $recorded = $invoice->payments->sum(fn ($p) => Money::cents($p->amount)) - $paidBefore; @endphp
+        <dialog class="modal" id="edit-invoice" aria-labelledby="edit-invoice-title" @if ($editing && $errors->any()) data-open-on-load @endif>
+            <form method="POST" action="{{ route('ops.billing.invoice.uploaded.update', $invoice) }}" enctype="multipart/form-data">
+                @csrf @method('PUT')
+                <input type="hidden" name="_form" value="edit-invoice">
+                <div class="modal-header"><h3 id="edit-invoice-title">Edit Invoice {{ $invoice->number }}</h3><button type="button" class="btn btn-ghost btn-icon" data-modal-close aria-label="Close"><x-icon name="x" /></button></div>
+                <div class="modal-body stack">
+                    <p class="small muted mt-0">Correct a wrong file, number, amount or date. The client sees the corrected invoice right away. The earlier values and file stay in the activity history.@if ($recorded > 0) Payments recorded since the upload ({{ Money::format(Money::decimal($recorded)) }}) are kept.@endif</p>
+                    <div class="grid grid-2">
+                        <x-field name="number" label="Invoice Number" id="edit-number" required maxlength="30" :value="$editing ? old('number') : $invoice->number" />
+                        <x-field name="issue_date" label="Invoice Date" id="edit-issue-date" type="date" required :value="$editing ? old('issue_date') : $invoice->issue_date?->toDateString()" />
+                        <x-field name="total" label="Invoice Total" id="edit-total" type="number" step="0.01" min="0.01" required inputmode="decimal" :value="$editing ? old('total') : $invoice->total" />
+                        <x-field name="balance" label="Balance Due" id="edit-balance" type="number" step="0.01" min="0" required inputmode="decimal" :value="$editing ? old('balance') : $invoice->balance()" />
+                        <x-field name="due_date" label="Due Date" id="edit-due-date" type="date" required :value="$editing ? old('due_date') : $invoice->due_date?->toDateString()" />
+                    </div>
+                    <x-field name="pdf" label="Replace the PDF (Optional)" id="edit-pdf" type="file" accept=".pdf,application/pdf" hint="Leave empty to keep the current file. Up to 10 MB." />
+                    <x-field name="notes" label="Notes (Optional)" id="edit-notes" type="textarea" rows="2" maxlength="2000" :value="$editing ? old('notes') : $invoice->notes" />
+                    <x-field name="reason" label="Reason for the Change" id="edit-reason" required maxlength="500" hint="For example: attached the wrong PDF." :value="$editing ? old('reason') : ''" />
+                </div>
+                <div class="modal-footer"><button type="button" class="btn" data-modal-close>Cancel</button><button type="submit" class="btn btn-primary"><x-icon name="check" /> Save Changes</button></div>
+            </form>
+        </dialog>
     @endif
 </x-layouts.ops>

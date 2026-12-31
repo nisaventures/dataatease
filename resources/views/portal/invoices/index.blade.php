@@ -11,7 +11,7 @@
     <div class="table-wrap">
         <div class="table-scroll">
             <table class="table">
-                <thead><tr><th>Number</th><th>Issued</th><th>Due</th><th class="text-right">Total</th><th class="text-right">Balance</th><th>Status</th><th><span class="sr-only">PDF</span></th></tr></thead>
+                <thead><tr><th>Number</th><th>Issued</th><th>Due</th><th class="text-right">Total</th><th class="text-right">Balance</th><th class="col-fit">Status</th><th><span class="sr-only">PDF</span></th></tr></thead>
                 <tbody>
                 @forelse ($invoices as $inv)
                     <tr>
@@ -20,8 +20,8 @@
                         <td class="nowrap {{ $inv->isOverdue() ? 'text-danger' : '' }}">{{ $inv->isCredit() ? '—' : $inv->due_date?->appDate() }}</td>
                         <td class="text-right num">{{ Money::format($inv->total) }}</td>
                         <td class="text-right num">{{ $inv->isCredit() ? '—' : Money::format($inv->balance()) }}</td>
-                        <td><x-invoice-status :invoice="$inv" /></td>
-                        <td class="text-right"><a href="{{ route('portal.invoices.pdf', $inv->id) }}" class="btn btn-sm" aria-label="Download {{ $inv->number }}"><x-icon name="download" /> PDF</a></td>
+                        <td class="col-fit"><x-invoice-status :invoice="$inv" /></td>
+                        <td><a href="{{ route('portal.invoices.pdf', $inv->id) }}" class="btn btn-sm" aria-label="Download {{ $inv->number }}"><x-icon name="download" /> PDF</a></td>
                     </tr>
                 @empty
                     <tr><td colspan="7"><div class="empty"><x-icon name="receipt" /><p>No invoices yet.</p></div></td></tr>
