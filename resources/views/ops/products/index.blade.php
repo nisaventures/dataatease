@@ -21,7 +21,7 @@
                 <input type="hidden" name="status" value="{{ $status }}">
                 <label class="sr-only" for="category">Category</label>
                 <select id="category" name="category" class="select" data-autosubmit-select>
-                    <option value="">All categories</option>
+                    <option value="">All Categories</option>
                     @foreach (\App\Models\ProductCategory::labels() as $key => $label)
                         <option value="{{ $key }}" @selected($category === $key)>{{ $label }}</option>
                     @endforeach

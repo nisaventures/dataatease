@@ -77,7 +77,7 @@ class ClientPortalTest extends TestCase
 
         $this->get('/portal/team')->assertRedirect('/portal/company#team');
         $this->get('/portal/company')->assertOk()->assertSee('id="team"', false)->assertSee($this->admin->email)->assertSee('Morgan Lee')->assertSee('2 of 2 active users')
-            ->assertSee('Data At Ease sets up your team')
+            ->assertSee('To add someone, change a role or remove access')
             ->assertDontSee('Send Invitation')->assertDontSee('Deactivate')->assertDontSee('Edit Role')->assertDontSee('Delete');
 
         // Changes are made by Data At Ease only: the old actions are gone.

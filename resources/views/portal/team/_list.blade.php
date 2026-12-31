@@ -17,6 +17,6 @@
                 </table>
             </div>
         </div>
-        <div class="alert alert-info"><x-icon name="users" /><span>Data At Ease sets up your team's accounts. To add someone, change a role or remove access, please contact Data At Ease at <a href="mailto:assistance@dataatease.com">assistance@dataatease.com</a>.</span></div>
+        <div class="alert alert-info"><x-icon name="users" /><span>To add someone, change a role or remove access, please contact Data At Ease at <a href="mailto:assistance@dataatease.com">assistance@dataatease.com</a>.</span></div>
         <p class="small muted mt-0"><strong>Client Administrator</strong>: Complete access, including this team list, the company profile and packages.<br><strong>Client Manager</strong>: Place and track orders, and download reports.</p>
 </div>
