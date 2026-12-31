@@ -1663,13 +1663,13 @@ td.col-assigned [data-assigned="search"] { display: none; }
 .client-switch .menu { right: 0; left: auto; width: min(340px, calc(100vw - 32px)); padding: 8px; background: var(--surface-2); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .client-switch-find { min-height: 40px; padding: 9px 12px; font-size: 14px; margin-bottom: 6px; }
 .client-switch-list { max-height: min(360px, 55vh); overflow-y: auto; }
-.client-switch-row { display: flex; align-items: center; gap: 6px; }
+.client-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.client-switch-row:not([hidden]) ~ .client-switch-row:not([hidden]) { border-top: 1px solid var(--line); }
 .client-switch-row[hidden] { display: none; }
 .client-switch-name { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 10px; font-size: 14px; color: var(--ink); overflow-wrap: anywhere; cursor: default; }
-.client-switch-signin { flex: none; font-size: 12.5px; font-weight: 600; padding: 6px 10px; border-radius: 7px; color: var(--accent); text-decoration: none; }
+.client-switch-signin { flex: none; margin-left: auto; font-size: 12.5px; font-weight: 600; padding: 6px 10px; border-radius: 7px; color: var(--accent); text-decoration: none; }
 .client-switch-signin:hover { background: var(--accent-soft); }
 .client-switch-empty { padding: 9px 10px; margin: 0; }
-.client-switch .client-switch-note { margin: 6px 0 0; padding: 8px 10px 2px; border-top: 1px solid var(--line); font-size: 12px; line-height: 1.45; }
 @media (max-width: 600px) { .client-switch .menu { left: 0; right: auto; } }
 /* A column only as wide as its content (e.g. Status before a PDF button), so what follows sits next to it. */
 .table th.col-fit, .table td.col-fit { width: 1%; white-space: nowrap; }

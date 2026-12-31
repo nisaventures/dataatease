@@ -25,7 +25,6 @@
                             @endforelse
                             <p class="small muted client-switch-empty" data-menu-filter-empty hidden>No client matches.</p>
                         </div>
-                        <p class="xsmall muted client-switch-note">Sign In asks for one of the client's users and a reason, and is recorded in the activity history.</p>
                     </div>
                 </div>
             @endcan
