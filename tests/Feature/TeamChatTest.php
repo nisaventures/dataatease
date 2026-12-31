@@ -249,4 +249,36 @@ class TeamChatTest extends TestCase
         $this->as($owner)->putJson("{$url}/messages/{$mine->id}", ['body' => ''])->assertJsonValidationErrors(['body' => 'Write a message, or delete it instead.']);
         $this->assertSame('I am out until 3 PM.', $mine->fresh()->body);
     }
+
+    public function test_typing_indicator_and_read_receipts(): void
+    {
+        $owner = $this->signInStaff();
+        $megha = $this->staff('Megha Shah');
+        $raj = $this->staff('Raj Patel');
+        $chat = app(TeamChat::class)->group($owner, 'Verifications', [$megha->id, $raj->id]);
+        $first = app(TeamChat::class)->send($chat, $owner, 'Morning, team.');
+        $second = app(TeamChat::class)->send($chat, $owner, 'Two cases need a call today.');
+        $url = "/ops/chat/{$chat->uuid}";
+
+        // Nobody has read yet: no receipt. Megha opens the chat (reads both), Raj has read only the first.
+        $this->getJson("{$url}/poll?after={$second->id}")->assertJsonPath('reads', []);
+        $this->as($megha)->get($url)->assertOk();
+        $chat->participants()->where('staff_user_id', $raj->id)->update(['last_read_message_id' => $first->id]);
+        $this->as($owner)->get($url)->assertSee('Read by Megha')->assertSee('Read by Raj')->assertSee('Enter sends; Shift+Enter starts a new line. Attach up to 5 files, or paste a screenshot or image.');
+        $this->getJson("{$url}/poll?after={$second->id}")->assertJsonPath("reads.{$second->id}", 'Read by Megha')->assertJsonPath("reads.{$first->id}", 'Read by Raj');
+        $this->as($raj)->get($url);
+        $this->as($owner)->getJson("{$url}/poll?after={$second->id}")->assertJsonPath("reads.{$second->id}", 'Read by everyone')->assertJsonMissingPath("reads.{$first->id}");
+
+        // Typing: others see it (never yourself); sending or emptying the box clears it.
+        $this->as($megha)->postJson("{$url}/typing")->assertOk();
+        $this->as($raj)->postJson("{$url}/typing")->assertOk();
+        $this->as($owner)->getJson("{$url}/poll?after={$second->id}")->assertJsonPath('typing', 'Megha and Raj are typing…');
+        $this->as($megha)->getJson("{$url}/poll?after={$second->id}")->assertJsonPath('typing', 'Raj is typing…');
+        $this->as($raj)->postJson("{$url}/messages", ['body' => 'On it.'])->assertOk();
+        $this->as($megha)->postJson("{$url}/typing", ['stopped' => 1]);
+        $this->as($owner)->getJson("{$url}/poll?after={$second->id}")->assertJsonPath('typing', null);
+
+        // Outsiders can do neither.
+        $this->as($this->staff('Ana Gomez'))->postJson("{$url}/typing")->assertNotFound();
+    }
 }

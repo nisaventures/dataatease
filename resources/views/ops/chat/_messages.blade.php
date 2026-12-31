@@ -1,4 +1,4 @@
-{{-- Messages in a conversation. Expects $messages (oldest first, with author, orders, replyTo and replies_count), $me,
+{{-- Messages in a conversation. Optional $reads (message id => "Read by …"). Expects $messages (oldest first, with author, orders, replyTo and replies_count), $me,
      $people (member names, shown as @mentions) and $thread (the thread being viewed, or null). --}}
 @foreach ($messages as $message)
     @php
@@ -62,6 +62,7 @@
                     </form>
                 @endif
             </div>
+            @if ($mine)<p class="chat-read" data-chat-read="{{ $message->id }}" @unless (isset($reads[$message->id])) hidden @endunless>@isset($reads[$message->id])<x-icon name="check" /> {{ $reads[$message->id] }}@endisset</p>@endif
         </div>
     </article>
 @endforeach

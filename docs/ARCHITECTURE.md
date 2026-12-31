@@ -145,3 +145,8 @@ Operations Console > Finance & Oversight > Sales (`ops/sales`, permission `sales
 Links are stored as `https://` web addresses (`SalesController::normalizeLink()` / `isWebLink()`); anything else, such as `javascript:` or `mailto:`, is refused, and links open in a new tab with `rel="noopener noreferrer nofollow"`. Both models are `Auditable` and soft-deleted; entries are always loaded through their company (`$lead->contacts()->findOrFail()`), so an entry cannot be reached through another company's URL.
 
 `x-field` takes `:old="false"` where several forms on one page share field names (the Add Entry form and each entry's edit dialog): that field then ignores the old input and errors of the form that was submitted. Each form posts `_form` to say which one it was.
+
+## Team Chat typing and read receipts (round 26)
+
+- **Typing:** while someone types, the page posts `ops.chat.typing` at most every 3 seconds (and `stopped=1` when the box is emptied; sending clears it). `TeamChat::typing()` keeps `staff id => expiry` (6 seconds) in the cache under `chat-typing:{conversation id}`, so there is no table. The poll (now every 3 seconds) returns `typing`: "Megha is typing…" / "Megha and Raj are typing…".
+- **Read receipts:** from `chat_participants.last_read_message_id`. `TeamChat::readReceipts()` puts each colleague's name under the latest of my messages they have read ("Read by Megha", "Read by everyone" when every other member has read it in a group). Shown at the bottom of my bubbles (`[data-chat-read]`) and refreshed by the poll (`reads`).

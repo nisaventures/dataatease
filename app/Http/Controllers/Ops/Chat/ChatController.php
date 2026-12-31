@@ -71,6 +71,7 @@ class ChatController extends Controller
             'messages' => $messages,
             'thread' => $thread,
             'people' => $open ? $open->members->pluck('name')->all() : [],
+            'reads' => $open ? $this->chat->readReceipts($open, $me) : [],
             'q' => $q,
             'results' => $q !== '' ? $this->chat->search($me, $q) : null,
             'colleagues' => StaffUser::where('is_active', true)->whereKeyNot($me->id)->orderBy('name')->get(['id', 'name']),
@@ -110,6 +111,7 @@ class ChatController extends Controller
             'files.*.max' => 'Each file can be up to 10 MB.',
             'files.*.mimes' => 'Attach images, PDFs, Word or Excel files, or text files.',
         ]);
+        $this->chat->typing($chat, $request->user('staff'), false);
         $message = $this->chat->send($chat, $request->user('staff'), (string) ($data['body'] ?? ''), $data['reply_to'] ?? null, $request->file('files', []));
 
         if ($request->expectsJson()) {
@@ -138,7 +140,17 @@ class ChatController extends Controller
         // Edited messages, so everyone sees the new text (the page compares data-edited).
         $edits = $recent->whereNotNull('edited_at')->mapWithKeys(fn ($m) => [$m->id => ['at' => $m->edited_at->getTimestamp(), 'html' => $this->messagesHtml($request, $chat, collect([$m]))]]);
 
-        return response()->json(['html' => $this->messagesHtml($request, $chat, $messages), 'last_id' => $messages->last()?->id ?? $after, 'reactions' => $reactions, 'edits' => $edits]);
+        return response()->json(['html' => $this->messagesHtml($request, $chat, $messages), 'last_id' => $messages->last()?->id ?? $after, 'reactions' => $reactions, 'edits' => $edits,
+            'typing' => $this->chat->typingLabel($chat, $me), 'reads' => (object) $this->chat->readReceipts($chat->load('members'), $me)]);
+    }
+
+    /** The page says "I am typing" every few seconds while someone types, and "stopped" when the box is cleared. */
+    public function typing(Request $request, string $conversation): JsonResponse
+    {
+        $chat = $this->conversation($request, $conversation);
+        $this->chat->typing($chat, $request->user('staff'), ! $request->boolean('stopped'));
+
+        return response()->json(['ok' => true]);
     }
 
     /** Add or remove a reaction (👍 ❓ ✅ ❌). */

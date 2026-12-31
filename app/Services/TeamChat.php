@@ -11,6 +11,7 @@ use App\Support\Audit;
 use App\Support\ImageCompressor;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\HtmlString;
 
@@ -155,6 +156,71 @@ class TeamChat
         $conversation->participants()->where('staff_user_id', $me->id)
             ->where(fn ($q) => $q->whereNull('last_read_message_id')->orWhere('last_read_message_id', '<', $upTo))
             ->update(['last_read_message_id' => $upTo]);
+    }
+
+    /**
+     * Read receipts for my messages (round 26): under my latest message each colleague has read,
+     * "Read by Megha", "Read by Megha and Raj" or, in a group, "Read by everyone".
+     *
+     * @return array<int, string> message id => label
+     */
+    public function readReceipts(ChatConversation $conversation, StaffUser $me): array
+    {
+        $others = $conversation->members->reject(fn ($m) => $m->is($me));
+        $mine = $conversation->messages()->where('staff_user_id', $me->id)->orderBy('id')->pluck('id');
+        if ($others->isEmpty() || $mine->isEmpty()) {
+            return [];
+        }
+        $readers = [];
+        foreach ($others as $person) {
+            $upTo = (int) $person->pivot->last_read_message_id;
+            $seen = $mine->filter(fn ($id) => $id <= $upTo)->last();
+            if ($seen) {
+                $readers[$seen][] = strtok((string) $person->name, ' ');
+            }
+        }
+        krsort($readers);
+        $labels = [];
+        foreach ($readers as $id => $names) {
+            // A colleague who read a later message has also read the earlier ones: show each name once, at the latest.
+            $labels[$id] = 'Read by '.($others->count() > 1 && count($names) === $others->count() ? 'everyone' : self::listNames($names));
+        }
+
+        return $labels;
+    }
+
+    /** Someone is typing: remembered for a few seconds (no database table needed). */
+    public function typing(ChatConversation $conversation, StaffUser $me, bool $typing = true): void
+    {
+        $key = 'chat-typing:'.$conversation->id;
+        $list = array_filter((array) Cache::get($key, []), fn ($until) => $until > time());
+        if ($typing) {
+            $list[$me->id] = time() + 6;
+        } else {
+            unset($list[$me->id]);
+        }
+        $list ? Cache::put($key, $list, 30) : Cache::forget($key);
+    }
+
+    /** "Megha is typing…", "Megha and Raj are typing…" or null. */
+    public function typingLabel(ChatConversation $conversation, StaffUser $me): ?string
+    {
+        $ids = array_keys(array_filter((array) Cache::get('chat-typing:'.$conversation->id, []), fn ($until) => $until > time()));
+        $names = $conversation->members->whereIn('id', $ids)->reject(fn ($m) => $m->is($me))
+            ->map(fn ($m) => strtok((string) $m->name, ' '))->values()->all();
+        if (! $names) {
+            return null;
+        }
+
+        return (count($names) > 3 ? 'Several people' : self::listNames($names)).(count($names) === 1 ? ' is typing…' : ' are typing…');
+    }
+
+    /** "Megha", "Megha and Raj", "Megha, Raj and Ana". */
+    private static function listNames(array $names): string
+    {
+        $last = array_pop($names);
+
+        return $names ? implode(', ', $names).' and '.$last : (string) $last;
     }
 
     /**

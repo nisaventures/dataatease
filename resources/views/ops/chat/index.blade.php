@@ -66,15 +66,16 @@
                 @endif
                 <div class="chat-messages" data-chat-messages data-uuid="{{ $open->uuid }}" data-thread-url="{{ route('ops.chat.show', [$open, 'thread' => '__ID__']) }}" @if ($thread) data-in-thread="1" @endif data-poll="{{ route('ops.chat.poll', array_filter([$open, 'thread' => $thread?->id])) }}" data-last-id="{{ $messages->last()?->id ?? 0 }}" aria-live="polite">
                     @if ($messages->isEmpty())<p class="empty-note" data-chat-empty>No messages yet. Say hello.</p>@endif
-                    @include('ops.chat._messages', ['messages' => $messages, 'people' => $people, 'thread' => $thread])
+                    @include('ops.chat._messages', ['messages' => $messages, 'people' => $people, 'thread' => $thread, 'reads' => $reads])
                 </div>
+                <div class="chat-typing" data-chat-typing aria-live="polite" hidden><span class="chat-typing-dots" aria-hidden="true"><i></i><i></i><i></i></span><span data-chat-typing-text></span></div>
                 <form method="POST" action="{{ route('ops.chat.send', array_filter([$open, 'thread' => $thread?->id])) }}" class="chat-compose" enctype="multipart/form-data" data-chat-form data-no-loading>
                     @csrf
                     <input type="hidden" name="reply_to" value="{{ $thread?->id }}" data-chat-reply-to data-thread="{{ $thread?->id }}">
                     <div class="chat-replying" data-chat-replying hidden><x-icon name="chat" /><span data-chat-replying-text></span><button type="button" class="btn btn-ghost btn-sm" data-chat-reply-cancel aria-label="Cancel the reply"><x-icon name="x" /></button></div>
                     <label class="sr-only" for="chat-body">Message</label>
                     <div class="chat-input-wrap">
-                        <textarea id="chat-body" name="body" rows="2" class="input" maxlength="5000" placeholder="{{ $thread ? 'Reply in this thread' : 'Write a message' }} (type @ to mention someone or a case)" data-chat-input data-mentions="{{ route('ops.chat.mentions', ['conversation' => $open->uuid]) }}" aria-describedby="chat-help" aria-autocomplete="list" aria-controls="chat-suggest"></textarea>
+                        <textarea id="chat-body" name="body" rows="3" class="input" data-typing="{{ route('ops.chat.typing', $open) }}" maxlength="5000" placeholder="{{ $thread ? 'Reply in this thread' : 'Write a message' }} (type @ to mention someone or a case)" data-chat-input data-mentions="{{ route('ops.chat.mentions', ['conversation' => $open->uuid]) }}" aria-describedby="chat-help" aria-autocomplete="list" aria-controls="chat-suggest"></textarea>
                         <ul class="chat-suggest" id="chat-suggest" role="listbox" data-chat-suggest hidden></ul>
                     </div>
                     <div class="chat-send">
@@ -85,7 +86,7 @@
                         <button type="submit" class="btn btn-primary"><x-icon name="arrow-up" /> Send</button>
                     </div>
                     <ul class="chat-picked" data-chat-picked hidden></ul>
-                    <p id="chat-help" class="xsmall muted chat-help">Enter sends; Shift+Enter starts a new line. Attach up to 5 files (10 MB each), or paste a screenshot; images are compressed. Messages stay in the Operations Console; they are never emailed.</p>
+                    <p id="chat-help" class="xsmall muted chat-help">Enter sends; Shift+Enter starts a new line. Attach up to 5 files, or paste a screenshot or image.</p>
                 </form>
             @else
                 <div class="empty chat-empty"><x-icon name="chat" /><h3>Choose a Conversation</h3><p>Pick one on the left, or choose New Chat to start one.</p></div>

@@ -1375,10 +1375,48 @@ document.addEventListener('change', function (e) {
           var article = list.querySelector('.chat-message[data-message-id="' + id + '"]');
           if (article && !article.classList.contains('is-editing') && article.getAttribute('data-edited') !== String(d.edits[id].at)) { replaceArticle(article, d.edits[id].html); }
         });
+        showTyping(d.typing);
+        showReads(d.reads || {});
       })
       .catch(function () {});
   }
-  setInterval(poll, 5000);
+  setInterval(poll, 3000);
+
+  // "Megha is typing…" under the messages (round 26).
+  var typingBar = document.querySelector('[data-chat-typing]');
+  function showTyping(text) {
+    if (!typingBar) { return; }
+    var stick = nearBottom();
+    typingBar.hidden = !text;
+    if (text) { typingBar.querySelector('[data-chat-typing-text]').textContent = text; }
+    if (stick) { toBottom(); }
+  }
+  // "Read by Megha" at the bottom of my latest message each colleague has read.
+  function showReads(reads) {
+    list.querySelectorAll('[data-chat-read]').forEach(function (p) {
+      var text = reads[p.getAttribute('data-chat-read')];
+      if (!text) { p.hidden = true; return; }
+      if (p.hidden || p.getAttribute('data-text') !== text) {
+        p.setAttribute('data-text', text);
+        p.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg> ';
+        p.appendChild(document.createTextNode(text));
+        p.hidden = false;
+      }
+    });
+  }
+  // While I type, tell the others every few seconds; say "stopped" when the box is emptied.
+  var typingUrl = input.getAttribute('data-typing'), lastPing = 0;
+  function ping(stopped) {
+    if (!typingUrl) { return; }
+    var body = new FormData();
+    if (stopped) { body.append('stopped', '1'); }
+    fetch(typingUrl, { method: 'POST', body: body, credentials: 'same-origin', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': token } }).catch(function () {});
+  }
+  input.addEventListener('input', function () {
+    if (!input.value.trim()) { if (lastPing) { lastPing = 0; ping(true); } return; }
+    if (Date.now() - lastPing > 3000) { lastPing = Date.now(); ping(false); }
+  });
+  form.addEventListener('submit', function () { lastPing = 0; });
 
   // Messages are sent one after another: one typed while another is still sending is sent next,
   // and only the text that was sent is cleared from the box.
