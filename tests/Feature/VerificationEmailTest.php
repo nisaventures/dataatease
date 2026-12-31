@@ -60,8 +60,15 @@ class VerificationEmailTest extends TestCase
         $school = $this->order->entries()->where('section_key', 'education')->first();
 
         $this->get("/ops/cases/{$this->order->uuid}?tab=applicant")->assertOk()
-            ->assertSee(route('ops.cases.verification-email', [$this->order, $employer->id, 'template' => VerificationTemplate::where('section', 'employment')->value('id')]), false)
+            ->assertSee(route('ops.cases.verification-email', [$this->order, $employer->id]), false)
             ->assertSee('Education Verification Request');
+
+        // A second employment template: still one button per employer, the template is chosen on the email page.
+        $extra = VerificationTemplate::where('section', 'employment')->first()->replicate()->fill(['name' => 'Second Template']);
+        $extra->save();
+        $this->get("/ops/cases/{$this->order->uuid}?tab=applicant")->assertOk()->assertSee('Send Verification Email')->assertDontSee('Second Template');
+        $this->get("/ops/cases/{$this->order->uuid}/entries/{$employer->id}/verification-email")->assertOk()->assertSee('Second Template');
+        $extra->delete();
 
         $page = $this->get("/ops/cases/{$this->order->uuid}/entries/{$employer->id}/verification-email")->assertOk();
         $draft = $page->viewData('draft');

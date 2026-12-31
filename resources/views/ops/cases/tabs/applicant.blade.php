@@ -39,9 +39,9 @@
                     </dl>
                     @if (($verificationTemplates[$section] ?? collect())->isNotEmpty() && auth('staff')->user()->can('cases.manage'))
                         <div class="verify-actions">
-                            @foreach ($verificationTemplates[$section] as $vt)
-                                <a href="{{ route('ops.cases.verification-email', [$order, $entry->id, 'template' => $vt->id]) }}" class="btn btn-sm"><x-icon name="mail" /> {{ $vt->name }}</a>
-                            @endforeach
+                            {{-- One button per entry; with several templates, the email page lets you switch between them. --}}
+                            @php $vts = $verificationTemplates[$section]; @endphp
+                            <a href="{{ route('ops.cases.verification-email', [$order, $entry->id]) }}" class="btn btn-sm" @if ($vts->count() > 1) title="{{ $vts->count() }} templates: choose one on the next page" @endif><x-icon name="mail" /> {{ $vts->count() === 1 ? $vts->first()->name : 'Send Verification Email' }}</a>
                         </div>
                     @endif
                     </div>
