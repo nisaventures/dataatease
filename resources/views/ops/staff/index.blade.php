@@ -43,7 +43,6 @@
                     </x-field>
                     <x-field name="password" label="Password" type="password" autocomplete="new-password" hint="At least 12 characters with upper- and lowercase letters, a number and a symbol. Leave it empty to have a strong password made for you." />
                 </div>
-                <p class="small muted mb-0">No email is sent. The password is shown once after you add them: pass it on by phone or in person. If their role requires two-step login, they set up an authenticator app at their first sign-in.</p>
             </div>
             <div class="card-footer text-right"><button type="submit" class="btn btn-primary"><x-icon name="plus" /> Add Team Member</button></div>
         </form>
