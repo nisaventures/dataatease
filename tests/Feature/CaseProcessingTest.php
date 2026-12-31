@@ -532,4 +532,21 @@ class CaseProcessingTest extends TestCase
         $this->actingAs($this->client, 'client')->get("/portal/orders/{$order->uuid}")->assertSee('data-preview="pdf"', false);
         $this->assertStringStartsWith('inline', $this->get("/portal/orders/{$order->uuid}/documents/{$pdf->uuid}?inline=1")->headers->get('Content-Disposition'));
     }
+
+    public function test_work_queue_shows_order_id_and_finds_a_persons_cases_and_searches(): void
+    {
+        $byCase = $this->requestedCase();
+        $bySearch = $this->requestedCase([5]);
+        $other = $this->requestedCase([5]);
+        $megha = StaffUser::factory()->create(['name' => 'Megha Shah']);
+        $megha->assignRole('Operations');
+        $byCase->update(['assigned_to' => $megha->id]);
+        $bySearch->searches()->first()->update(['assigned_to' => $megha->id]);
+
+        $page = $this->get('/ops/cases?queue=all')->assertOk()->assertSee('<th>Order ID</th>', false)->assertSee('Report Assigned')->assertSee('Search Assigned');
+        $page->assertSee('data-assigned="search">Megha Shah</span>', false);
+
+        // "Anyone" set to a person: their cases and the cases where any search is theirs.
+        $this->get("/ops/cases?queue=all&assignee={$megha->id}")->assertSee($byCase->reference)->assertSee($bySearch->reference)->assertDontSee($other->reference);
+    }
 }

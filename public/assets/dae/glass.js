@@ -1910,3 +1910,32 @@ document.addEventListener('submit', function (e) {
     box.querySelector('[data-lightbox-close]').focus();
   });
 }());
+
+/* Work Queues (round 25): the Assigned column shows the report's assignee or the searches' assignees; the choice is remembered. */
+(function () {
+  var table = document.querySelector('.col-assigned') && document.querySelector('.col-assigned').closest('.table-wrap');
+  if (!table) { return; }
+  function apply(mode) {
+    table.setAttribute('data-assigned-mode', mode);
+    var label = table.querySelector('[data-assigned-label]');
+    if (label) { label.textContent = mode === 'search' ? 'Search Assigned' : 'Report Assigned'; }
+    table.querySelectorAll('[data-assigned-view]').forEach(function (b) { b.setAttribute('aria-checked', b.getAttribute('data-assigned-view') === mode ? 'true' : 'false'); });
+  }
+  var saved = 'report';
+  try { saved = localStorage.getItem('dae-assigned-view') || 'report'; } catch (e) { /* private mode */ }
+  apply(saved);
+  // The list refreshes in place (live search): keep the chosen view.
+  var results = table.querySelector('#cases-results');
+  if (results && window.MutationObserver) {
+    new MutationObserver(function () { apply(table.getAttribute('data-assigned-mode') || 'report'); }).observe(results, { childList: true });
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-assigned-view]');
+    if (!b) { return; }
+    var mode = b.getAttribute('data-assigned-view');
+    try { localStorage.setItem('dae-assigned-view', mode); } catch (err) { /* private mode */ }
+    apply(mode);
+    var dd = b.closest('.dropdown');
+    if (dd) { dd.classList.remove('is-open'); }
+  });
+}());

@@ -67,23 +67,37 @@
             <table class="table">
                 <thead><tr>
                     @can('cases.manage')<th class="col-check"><label class="check"><input type="checkbox" data-check-all="bulk"><span class="sr-only">Select all</span></label></th>@endcan
-                    <th>Applicant</th><th>Client</th><th>Searches</th><th>Status</th><th>Days</th><th>Assigned</th><th>Submitted</th>
+                    <th>Order ID</th><th>Applicant</th><th>Client</th><th>Searches</th><th>Status</th><th>Days</th>
+                    <th class="col-assigned">
+                        <div class="dropdown assigned-view">
+                            <button type="button" class="th-toggle" data-dropdown-toggle aria-haspopup="menu" aria-expanded="false" title="Choose which assignment to show">
+                                <span data-assigned-label>Report Assigned</span><x-icon name="chevron-down" class="icon" />
+                            </button>
+                            <div class="menu glass glass-strong" role="menu">
+                                <button type="button" class="menu-item" role="menuitemradio" data-assigned-view="report">Report Assigned<span class="xsmall muted d-block">Who owns the whole case</span></button>
+                                <button type="button" class="menu-item" role="menuitemradio" data-assigned-view="search">Search Assigned<span class="xsmall muted d-block">Who is assigned to its searches</span></button>
+                            </div>
+                        </div>
+                    </th>
+                    <th>Submitted</th>
                 </tr></thead>
                 <tbody>
                 @forelse ($orders as $order)
                     @php $done = $order->searches->where('status', 'completed')->count(); $total = $order->searches->count(); @endphp
                     <tr>
                         @can('cases.manage')<td class="col-check"><label class="check"><input type="checkbox" name="orders[]" value="{{ $order->uuid }}" form="bulk-form" data-check-group="bulk"><span class="sr-only">Select {{ $order->applicant->fullName() }}</span></label></td>@endcan
-                        <td class="cell-primary"><a href="{{ route('ops.cases.show', $order) }}">{{ $order->applicant->fullName() }}</a><span class="cell-sub">{{ $order->reference }}</span></td>
+                        <td class="nowrap"><a href="{{ route('ops.cases.show', $order) }}" class="order-ref">{{ $order->reference }}</a></td>
+                        <td class="cell-primary"><a href="{{ route('ops.cases.show', $order) }}">{{ $order->applicant->fullName() }}</a></td>
                         <td>{{ $order->company->name }}</td>
                         <td class="nowrap">{{ $done }}/{{ $total }} done @if ($order->hasRecordFound())<span class="flag"><x-icon name="flag" class="icon" /> Record Found</span>@endif</td>
                         <td><x-status-badge :status="$order->status" /></td>
                         <td><x-days-badge :order="$order" /></td>
-                        <td>{{ $order->assignee?->name ?? '—' }}</td>
+                        @php $searchPeople = $order->searches->pluck('assignee.name')->filter()->unique()->values(); @endphp
+                        <td class="col-assigned"><span data-assigned="report">{{ $order->assignee?->name ?? '—' }}</span><span data-assigned="search">{{ $searchPeople->isNotEmpty() ? $searchPeople->implode(', ') : '—' }}</span></td>
                         <td class="nowrap">{{ $order->requested_at?->appDate() ?? '—' }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="8"><div class="empty"><x-icon name="inbox" /><p>Nothing in this queue.</p></div></td></tr>
+                    <tr><td colspan="9"><div class="empty"><x-icon name="inbox" /><p>Nothing in this queue.</p></div></td></tr>
                 @endforelse
                 </tbody>
             </table>

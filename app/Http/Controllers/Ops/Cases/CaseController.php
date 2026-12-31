@@ -54,9 +54,10 @@ class CaseController extends Controller
         $orderedUntil = DateFormat::toIso((string) $request->query('ordered_until'));
         $sort = array_key_exists((string) $request->query('sort'), OrderSort::OPS) ? $request->query('sort') : 'queue';
 
-        $query = Order::query()->with(['company', 'applicant', 'searches.product', 'assignee'])
+        $query = Order::query()->with(['company', 'applicant', 'searches.product', 'searches.assignee', 'assignee'])
             ->when($request->integer('client'), fn ($q, $id) => $q->where('company_id', $id))
-            ->when($request->integer('assignee'), fn ($q, $id) => $q->where('assigned_to', $id))
+            // A person's work: cases assigned to them and cases with any search assigned to them (round 25).
+            ->when($request->integer('assignee'), fn ($q, $id) => $q->where(fn ($w) => $w->where('assigned_to', $id)->orWhereHas('searches', fn ($s) => $s->where('assigned_to', $id))))
             ->when($records, fn ($q) => $q->whereHas('searches', fn ($s) => $records->searches($s)))
             ->when(preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $orderedFrom), fn ($q) => $q->whereDate('created_at', '>=', $orderedFrom))
             ->when(preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $orderedUntil), fn ($q) => $q->whereDate('created_at', '<=', $orderedUntil))
