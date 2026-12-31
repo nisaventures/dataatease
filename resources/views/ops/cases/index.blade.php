@@ -89,7 +89,7 @@
                         <td class="nowrap"><a href="{{ route('ops.cases.show', $order) }}" class="order-ref">{{ $order->reference }}</a></td>
                         <td class="cell-primary"><a href="{{ route('ops.cases.show', $order) }}">{{ $order->applicant->fullName() }}</a></td>
                         <td>{{ $order->company->name }}</td>
-                        <td class="nowrap">{{ $done }}/{{ $total }} done @if ($order->hasRecordFound())<span class="flag"><x-icon name="flag" class="icon" /> Record Found</span>@endif</td>
+                        <td class="nowrap"><span class="search-progress"><span>{{ $done }}/{{ $total }} done</span>@if ($order->hasRecordFound())<span class="flag"><x-icon name="flag" class="icon" /> Record Found</span>@endif</span></td>
                         <td><x-status-badge :status="$order->status" /></td>
                         <td><x-days-badge :order="$order" /></td>
                         @php $searchPeople = $order->searches->pluck('assignee.name')->filter()->unique()->values(); @endphp

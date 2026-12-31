@@ -448,6 +448,9 @@ button.nav-link { border: 0; background: transparent; font-family: inherit; curs
 .badge-info { background: var(--info-soft); color: var(--info); border-color: rgba(155, 39, 176, .3); }
 .badge-accent { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
 .flag { display: inline-flex; align-items: center; gap: 5px; color: var(--danger); font-weight: 600; font-size: 13px; }
+.search-progress { display: inline-flex; align-items: center; gap: 12px; line-height: 20px; vertical-align: middle; }
+.search-progress .flag { font-size: inherit; line-height: 20px; }
+.search-progress .flag .icon { width: 16px; height: 16px; }
 
 /* ============================================================ 12. Tables (solid surface for readability) */
 .table-wrap { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
