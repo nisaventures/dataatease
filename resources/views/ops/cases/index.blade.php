@@ -73,7 +73,7 @@
                             <button type="button" class="th-toggle" data-dropdown-toggle aria-haspopup="menu" aria-expanded="false" title="Choose which assignment to show">
                                 <span data-assigned-label>Report Assigned</span><x-icon name="chevron-down" class="icon" />
                             </button>
-                            <div class="menu glass glass-strong" role="menu">
+                            <div class="menu glass glass-strong assigned-view-menu" role="menu">
                                 <button type="button" class="menu-item" role="menuitemradio" data-assigned-view="report">Report Assigned<span class="xsmall muted d-block">Who owns the whole case</span></button>
                                 <button type="button" class="menu-item" role="menuitemradio" data-assigned-view="search">Search Assigned<span class="xsmall muted d-block">Who is assigned to its searches</span></button>
                             </div>

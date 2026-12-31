@@ -71,7 +71,31 @@
   });
 
   // ------------------------------------------------------------ Dropdown menus
+  // A menu inside a scrolling table is moved to the page body while open, so the table
+  // never clips it and a closed menu never makes a short table scroll.
+  var floating = null;
+  var floatOpenedAt = 0;
+  function restoreFloating() {
+    if (!floating) { return; }
+    var f = floating;
+    floating = null;
+    f.menu.classList.remove('is-floating');
+    f.menu.style.top = '';
+    f.menu.style.left = '';
+    f.home.insertBefore(f.menu, f.next);
+  }
+  function floatMenu(dd, toggle, menu) {
+    floating = { menu: menu, home: menu.parentNode, next: menu.nextSibling };
+    document.body.appendChild(menu);
+    menu.classList.add('is-floating');
+    var r = toggle.getBoundingClientRect();
+    var left = Math.max(16, Math.min(r.right - menu.offsetWidth, document.documentElement.clientWidth - menu.offsetWidth - 16));
+    menu.style.top = Math.round(r.bottom + 8 + window.scrollY) + 'px';
+    menu.style.left = Math.round(left + window.scrollX) + 'px';
+    floatOpenedAt = Date.now();
+  }
   function closeDropdowns(except) {
+    if (!except || !floating || floating.home.closest('.dropdown') !== except) { restoreFloating(); }
     document.querySelectorAll('.dropdown.is-open').forEach(function (d) {
       if (d !== except) {
         d.classList.remove('is-open');
@@ -80,19 +104,31 @@
       }
     });
   }
+  window.daeCloseMenus = function () { closeDropdowns(null); };
   document.addEventListener('click', function (e) {
     var toggle = e.target.closest('[data-dropdown-toggle]');
     if (toggle) {
       var dd = toggle.closest('.dropdown');
       var willOpen = !dd.classList.contains('is-open');
-      closeDropdowns(dd);
+      closeDropdowns(willOpen ? null : dd);
+      if (!willOpen) { restoreFloating(); }
       dd.classList.toggle('is-open', willOpen);
       toggle.setAttribute('aria-expanded', String(willOpen));
-      if (willOpen) { var first = dd.querySelector('[data-menu-filter]') || dd.querySelector('.menu-item, [role=menuitem]'); if (first) { first.focus(); } }
+      var menu = dd.querySelector(':scope > .menu');
+      if (willOpen && menu && dd.closest('.table-scroll')) { floatMenu(dd, toggle, menu); }
+      if (willOpen && menu) { var first = menu.querySelector('[data-menu-filter]') || menu.querySelector('.menu-item, [role=menuitem]'); if (first) { first.focus({ preventScroll: true }); } }
       return;
     }
     // Outside a menu, or on a link inside one (e.g. it opened a new tab): close the menus.
     if (!e.target.closest('.menu') || e.target.closest('.menu a[href]')) { closeDropdowns(null); }
+  });
+  // A floating menu would drift from its button when the table or window moves: close it instead.
+  ['scroll', 'resize'].forEach(function (ev) {
+    window.addEventListener(ev, function (e) {
+      if (!floating || (e.target && e.target.closest && e.target.closest('.menu'))) { return; }
+      if (Date.now() - floatOpenedAt < 300) { return; }
+      closeDropdowns(null);
+    }, true);
   });
 
   // ------------------------------------------------------------ Modals (native <dialog>)
@@ -1939,7 +1975,7 @@ document.addEventListener('submit', function (e) {
     table.setAttribute('data-assigned-mode', mode);
     var label = table.querySelector('[data-assigned-label]');
     if (label) { label.textContent = mode === 'search' ? 'Search Assigned' : 'Report Assigned'; }
-    table.querySelectorAll('[data-assigned-view]').forEach(function (b) { b.setAttribute('aria-checked', b.getAttribute('data-assigned-view') === mode ? 'true' : 'false'); });
+    document.querySelectorAll('[data-assigned-view]').forEach(function (b) { b.setAttribute('aria-checked', b.getAttribute('data-assigned-view') === mode ? 'true' : 'false'); });
   }
   var saved = 'report';
   try { saved = localStorage.getItem('dae-assigned-view') || 'report'; } catch (e) { /* private mode */ }
@@ -1955,8 +1991,7 @@ document.addEventListener('submit', function (e) {
     var mode = b.getAttribute('data-assigned-view');
     try { localStorage.setItem('dae-assigned-view', mode); } catch (err) { /* private mode */ }
     apply(mode);
-    var dd = b.closest('.dropdown');
-    if (dd) { dd.classList.remove('is-open'); }
+    if (window.daeCloseMenus) { window.daeCloseMenus(); }
   });
 }());
 

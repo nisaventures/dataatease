@@ -502,7 +502,9 @@ button.nav-link { border: 0; background: transparent; font-family: inherit; curs
 .menu-sep { height: 1px; background: var(--line); margin: 5px 4px; }
 .menu-clock { display: flex; align-items: center; gap: 10px; padding: 9px 10px; color: var(--ink-2); font: 450 14px var(--font-sans); font-variant-numeric: tabular-nums; white-space: nowrap; cursor: default; }
 .menu-clock .icon { width: 16px; height: 16px; }
-.menu-clock-zone { margin-left: auto; padding-left: 12px; font-size: 12px; color: var(--muted); }
+.menu-clock-zone { margin-left: auto; padding-left: 8px; font-size: 12px; color: var(--muted); }
+/* The account menu grows to fit the clock line, so "Atlanta" is never cut off. */
+.menu:has(> .menu-clock) { width: max-content; min-width: 260px; max-width: calc(100vw - 24px); }
 .menu-header { padding: 9px 10px 7px; }
 .menu-header strong { display: block; font-size: 14px; }
 .menu-header span { font-size: 13px; color: var(--muted); }
@@ -1143,7 +1145,9 @@ a.hbar-name:hover { color: var(--accent); }
 /* Badges never shrink or get cut off in lists; the text beside them wraps instead. */
 .badge, .days-badge { flex-shrink: 0; }
 .page-list > li > .w-full { flex: 1 1 0; min-width: 0; }
-.days-badge { height: 24px; padding: 0 9px; }
+.days-badge { height: 24px; padding: 0 9px; box-sizing: border-box; width: max-content; min-width: max-content; }
+.days-badge .icon { flex: none; }
+.days-badge-text { white-space: nowrap; line-height: 1; }
 .label .label-note { text-transform: none; letter-spacing: 0; }
 .form-grid .field-choice .choice-row { min-height: 36px; }
 @media (max-width: 640px) {
@@ -1615,8 +1619,11 @@ body.has-lightbox { overflow: hidden; }
 .th-toggle { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; padding: 0; border: 0; background: none; font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
 .th-toggle .icon { width: 13px; height: 13px; }
 .th-toggle:hover, .th-toggle:focus-visible { color: var(--accent); }
-.assigned-view .menu { right: 0; left: auto; min-width: 240px; text-transform: none; letter-spacing: normal; font-weight: 400; }
-.assigned-view .menu-item { flex-direction: column; align-items: flex-start; }
+.assigned-view .menu, .assigned-view-menu { right: 0; left: auto; min-width: 240px; text-transform: none; letter-spacing: normal; font-weight: 400; }
+.assigned-view .menu-item, .assigned-view-menu .menu-item { flex-direction: column; align-items: flex-start; }
+/* Closed menus inside a scrolling table take no space (no needless scrollbar); open, they float (glass.js). */
+.table-scroll .dropdown:not(.is-open) .menu { display: none; }
+.menu.is-floating { position: absolute; right: auto; z-index: 80; opacity: 1; transform: none; pointer-events: auto; visibility: visible; transition: none; }
 /* Widget title that switches the widget's view (Who Is Off / PTO Balance). */
 .widget-switch .th-toggle { gap: 6px; font-weight: inherit; }
 .widget-switch .th-toggle .icon { width: 16px; height: 16px; }
