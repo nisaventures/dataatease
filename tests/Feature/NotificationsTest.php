@@ -203,6 +203,15 @@ class NotificationsTest extends TestCase
         $this->get("/portal/notifications/{$id}")->assertRedirect("/portal/orders/{$order->uuid}");
         $this->assertNotNull($this->creator->notifications()->first()->read_at);
 
+        // Read notifications leave the New list (the default) and stay under All; Mark All As Read empties New.
+        $this->get('/portal/notifications')->assertOk()->assertSee('You are all caught up')->assertDontSee('submitted the Employment Screening form');
+        $this->get('/portal/notifications?show=all')->assertOk()->assertSee('submitted the Employment Screening form');
+        app(Notifier::class)->formSubmitted($order);
+        $this->get('/portal/notifications')->assertSee('submitted the Employment Screening form')->assertSee('Mark All As Read');
+        $this->post('/portal/notifications/read-all')->assertRedirect('/portal/notifications');
+        $this->get('/portal/notifications')->assertSee('You are all caught up')->assertDontSee('Mark All As Read');
+        $this->assertSame(0, $this->creator->unreadNotifications()->count());
+
         $this->actingAs($this->colleague, 'client')->get("/portal/notifications/{$id}")->assertNotFound();
 
         $this->actingAs($this->creator, 'client')->get('/portal/notifications/settings')->assertOk()->assertSee('Order Completed');

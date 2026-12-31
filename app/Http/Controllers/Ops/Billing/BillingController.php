@@ -11,6 +11,7 @@ use App\Models\Payment;
 use App\Models\SystemSetting;
 use App\Services\Billing;
 use App\Services\Notifier;
+use App\Services\Reports;
 use App\Support\Audit;
 use App\Support\DateFormat;
 use App\Support\Money;
@@ -225,7 +226,7 @@ class BillingController extends Controller
     /** The invoice as a PDF download: the uploaded original, or the one generated from its lines. */
     public static function download(Invoice $invoice): Response
     {
-        if ($doc = $invoice->uploadedPdf) {
+        if (($doc = $invoice->uploadedPdf) && $doc->fileExists()) {
             return Storage::disk($doc->disk)->download($doc->path, self::fileName($invoice), ['Content-Type' => 'application/pdf', 'X-Content-Type-Options' => 'nosniff']);
         }
 
@@ -285,6 +286,7 @@ class BillingController extends Controller
     public static function renderPdf(Invoice $invoice)
     {
         $invoice->load(['company', 'lines', 'payments', 'creditFor', 'creditNotes' => fn ($q) => $q->issued()]);
+        Reports::roomForPdf();
         $pdf = Pdf::loadView('reports.invoice', ['invoice' => $invoice, 'profile' => Billing::profile(), 'generatedAt' => now()])
             ->setPaper('letter')->setOption(['isRemoteEnabled' => false, 'chroot' => base_path(), 'defaultFont' => 'DejaVu Sans', 'isPhpEnabled' => false, 'isFontSubsettingEnabled' => true]);
         $pdf->render();

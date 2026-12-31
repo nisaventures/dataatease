@@ -27,10 +27,16 @@ class NotificationController extends Controller
     public function index(Request $request): View
     {
         $area = $request->route('area');
+        $user = $this->user($request);
+        // New (unread, the default) or All: once everything is read, the New list is empty.
+        $show = $request->query('show') === 'all' ? 'all' : 'new';
+        $query = $show === 'all' ? $user->notifications() : $user->unreadNotifications();
 
         return view('notifications.index', [
             'area' => $area,
-            'notifications' => $this->user($request)->notifications()->latest()->paginate(25),
+            'show' => $show,
+            'unreadCount' => $user->unreadNotifications()->count(),
+            'notifications' => $query->latest()->paginate(25)->withQueryString(),
         ]);
     }
 
@@ -48,7 +54,7 @@ class NotificationController extends Controller
     {
         $this->user($request)->unreadNotifications->markAsRead();
 
-        return back()->with('status', 'All notifications marked as read.');
+        return redirect()->route($request->route('area').'.notifications.index')->with('status', 'All notifications marked as read.');
     }
 
     public function preferences(Request $request): View

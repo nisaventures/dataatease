@@ -200,6 +200,25 @@
     });
   });
 
+  // ------------------------------------------------------------ Edit an internal note (case Notes tab)
+  document.addEventListener('click', function (e) {
+    var edit = e.target.closest('[data-note-edit]');
+    var cancel = e.target.closest('[data-note-edit-cancel]');
+    var item = (edit || cancel) ? (edit || cancel).closest('li') : null;
+    if (!item) { return; }
+    var form = item.querySelector('form.note-edit');
+    var body = item.querySelector('.message-body');
+    var btn = item.querySelector('[data-note-edit]');
+    if (!form) { return; }
+    var open = !!edit;
+    form.hidden = !open;
+    if (body) { body.hidden = open; }
+    if (btn) { btn.hidden = open; }
+    var area = form.querySelector('textarea');
+    if (open && area) { area.focus(); area.setSelectionRange(area.value.length, area.value.length); }
+    if (!open && area && body) { area.value = body.textContent; var err = form.querySelector('.field-error'); if (err) { err.remove(); } }
+  });
+
   // ------------------------------------------------------------ Reveal recovery-code form
   document.addEventListener('click', function (e) {
     var btn = e.target.closest('[data-reveal]');

@@ -260,6 +260,20 @@ class CaseController extends Controller
         return redirect(route('ops.cases.show', [$order, 'tab' => 'notes']))->with('status', 'Note added.');
     }
 
+    /** The author edits their own note (round 25). The earlier text is kept in the audit history; notes cannot be deleted. */
+    public function updateNote(Request $request, string $order, int $note): RedirectResponse
+    {
+        $case = self::find($order);
+        $item = $case->notes()->findOrFail($note);
+        abort_unless($item->staff_user_id === $request->user('staff')->id, 403, 'Only the person who wrote a note can edit it.');
+        $body = $request->validateWithBag('note'.$item->id, ['body' => ['required', 'string', 'max:5000']])['body'];
+        if (trim($body) !== trim($item->body)) {
+            $item->update(['body' => $body, 'edited_at' => now()]);
+        }
+
+        return redirect(route('ops.cases.show', [$order, 'tab' => 'notes']).'#note-'.$item->id)->with('status', 'Note updated.');
+    }
+
     public function message(Request $request, string $order): RedirectResponse
     {
         abort_unless(Features::clientMessages(), 404);

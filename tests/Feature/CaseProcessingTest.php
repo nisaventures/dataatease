@@ -340,6 +340,29 @@ class CaseProcessingTest extends TestCase
             ->assertSee('Please confirm the second employer phone.')->assertDontSee('Internal: call the county clerk')->assertDontSee($this->staff->name);
     }
 
+    public function test_the_author_can_edit_an_internal_note_but_not_delete_it(): void
+    {
+        $order = $this->requestedCase();
+        $this->post("/ops/cases/{$order->uuid}/notes", ['body' => 'Called the cuonty clerk']);
+        $note = $order->notes()->first();
+        $this->get("/ops/cases/{$order->uuid}?tab=notes")->assertSee('Called the cuonty clerk')->assertSee('data-note-edit=', false)->assertDontSee('>Edited<', false);
+
+        $this->put("/ops/cases/{$order->uuid}/notes/{$note->id}", ['body' => ''])->assertSessionHasErrors('body', null, 'note'.$note->id);
+        $this->put("/ops/cases/{$order->uuid}/notes/{$note->id}", ['body' => 'Called the county clerk'])->assertRedirect();
+        $this->assertSame('Called the county clerk', $note->fresh()->body);
+        $this->assertNotNull($note->fresh()->edited_at);
+        $this->get("/ops/cases/{$order->uuid}?tab=notes")->assertSee('Called the county clerk')->assertSee('>Edited<', false);
+        // The earlier text stays in the audit history.
+        $this->assertDatabaseHas('audit_logs', ['event' => 'updated', 'auditable_type' => $note->getMorphClass(), 'auditable_id' => $note->id]);
+
+        // Someone else cannot edit it, and sees no Edit button; there is no delete route.
+        $other = $this->signInStaff('Operations');
+        $this->get("/ops/cases/{$order->uuid}?tab=notes")->assertSee('Called the county clerk')->assertDontSee('data-note-edit=', false);
+        $this->put("/ops/cases/{$order->uuid}/notes/{$note->id}", ['body' => 'Changed by someone else'])->assertForbidden();
+        $this->delete("/ops/cases/{$order->uuid}/notes/{$note->id}")->assertStatus(405);
+        $this->assertSame('Called the county clerk', $note->fresh()->body);
+    }
+
     public function test_attempts_fees_and_attribution_stay_internal(): void
     {
         $order = $this->requestedCase();
@@ -382,6 +405,13 @@ class CaseProcessingTest extends TestCase
         $uploaded = $this->actingAs($this->client, 'client')->get("/portal/orders/{$order->uuid}/report")->assertOk();
         $this->assertStringContainsString('uploaded version', $uploaded->streamedContent());
         $this->assertDatabaseHas('audit_logs', ['event' => 'report_downloaded', 'actor_type' => 'client']);
+
+        // The uploaded file went missing on the server (e.g. an update replaced the storage folder):
+        // the client gets the automatic report instead of a server error.
+        $upload = $order->reportUploads()->first();
+        Storage::disk($upload->disk)->delete($upload->path);
+        $fallback = $this->actingAs($this->client, 'client')->get("/portal/orders/{$order->uuid}/report")->assertOk();
+        $this->assertStringStartsWith('%PDF', $fallback->getContent());
 
         // Another client can never download it.
         $intruder = ClientUser::factory()->create();

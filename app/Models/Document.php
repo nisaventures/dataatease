@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -129,6 +130,26 @@ class Document extends Model
     public function readableSize(): string
     {
         return $this->size >= 1048576 ? round($this->size / 1048576, 1).' MB' : max(1, round($this->size / 1024)).' KB';
+    }
+
+    /**
+     * Whether the stored file is really on the server. A record can outlive its file
+     * (for example when an update replaced the storage folder); log that once per request.
+     */
+    public function fileExists(): bool
+    {
+        $exists = $this->path && Storage::disk($this->disk)->exists($this->path);
+        if (! $exists) {
+            Log::warning('Stored file is missing on the server', ['document' => $this->uuid, 'category' => $this->category, 'path' => $this->path]);
+        }
+
+        return $exists;
+    }
+
+    /** Stop with "file not found" (404) instead of a server error when the stored file is missing. */
+    public function abortIfMissing(): void
+    {
+        abort_unless($this->fileExists(), 404, 'This file could not be found on the server. Please contact Data At Ease.');
     }
 
     public function contents(): ?string

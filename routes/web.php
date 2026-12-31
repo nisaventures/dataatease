@@ -94,6 +94,7 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
                     Route::post('ongoing', [Cases\CaseController::class, 'moveToOngoing'])->name('ongoing');
                     Route::put('assign', [Cases\CaseController::class, 'assign'])->name('assign');
                     Route::post('notes', [Cases\CaseController::class, 'note'])->name('notes');
+                    Route::put('notes/{note}', [Cases\CaseController::class, 'updateNote'])->whereNumber('note')->name('notes.update');
                     Route::post('email', [Cases\CandidateEmailController::class, 'send'])->middleware('throttle:20,1')->name('email');
                     Route::post('document-requests', [Cases\DocumentRequestController::class, 'store'])->middleware('throttle:20,1')->name('document-requests.store');
                     Route::post('messages', [Cases\CaseController::class, 'message'])->name('messages');

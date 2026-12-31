@@ -80,14 +80,20 @@ class Reports
         ])->download($this->fileName($order, 'Employment Screening Progress Report'));
     }
 
+    /** The uploaded PDF for a search, if its file is on the server (otherwise the automatic report is used). */
     public function searchUpload(OrderSearch $search): ?Document
     {
-        return $search->uploads()->first();
+        $doc = $search->uploads()->first();
+
+        return $doc && $doc->fileExists() ? $doc : null;
     }
 
+    /** The uploaded full report, if its file is on the server (otherwise the automatic report is used). */
     public function fullUpload(Order $order): ?Document
     {
-        return $order->reportUploads()->first();
+        $doc = $order->reportUploads()->first();
+
+        return $doc && $doc->fileExists() ? $doc : null;
     }
 
     /** Download for a client: the uploaded PDF if there is one, otherwise the automatic report. */
@@ -293,6 +299,7 @@ class Reports
     {
         $data['reports'] = $this;
         $data['generatedAt'] = now();
+        self::roomForPdf();
 
         $pdf = Pdf::loadView($view, $data)
             ->setPaper('letter')
@@ -307,8 +314,28 @@ class Reports
         return $pdf;
     }
 
+    /**
+     * Building a PDF with images can need more memory and time than a shared host's
+     * default (often 64 MB and 30 seconds): raise both for this request when lower.
+     */
+    public static function roomForPdf(): void
+    {
+        $limit = (string) ini_get('memory_limit');
+        $bytes = match (strtoupper(substr($limit, -1))) {
+            'G' => (int) $limit * 1073741824, 'M' => (int) $limit * 1048576, 'K' => (int) $limit * 1024, default => (int) $limit,
+        };
+        if ($limit !== '-1' && $bytes < 268435456) {
+            @ini_set('memory_limit', '256M');
+        }
+        if (function_exists('set_time_limit')) {
+            @set_time_limit(120);
+        }
+    }
+
     private function stream(Document $doc, string $name): Response
     {
+        $doc->abortIfMissing();
+
         return Storage::disk($doc->disk)->download($doc->path, $name, ['Content-Type' => 'application/pdf', 'X-Content-Type-Options' => 'nosniff']);
     }
 

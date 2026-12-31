@@ -32,6 +32,7 @@ final class FilePreview
     /** The file shown in the page when $inline and it can be, otherwise downloaded. */
     public static function response(Document $doc, bool $inline, ?string $name = null): StreamedResponse
     {
+        $doc->abortIfMissing();
         $inline = $inline && self::canShow($doc);
         $headers = ['Content-Type' => $doc->mime ?: 'application/octet-stream', 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, max-age=3600'];
         if ($inline) {

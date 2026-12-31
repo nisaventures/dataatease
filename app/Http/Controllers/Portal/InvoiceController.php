@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Ops\Billing\BillingController;
 use App\Models\Invoice;
 use App\Services\Billing;
+use App\Services\Reports;
 use App\Support\Audit;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -50,6 +51,8 @@ class InvoiceController extends Controller
         $company = $request->user('client')->company;
         $invoices = Invoice::where('company_id', $company->id)->issued()->with('payments')->where('issue_date', '>=', now()->subYear())->orderBy('issue_date')->get();
         Audit::event('statement_downloaded', $company, [], actor: $request->user('client'));
+
+        Reports::roomForPdf();
 
         return Pdf::loadView('reports.statement', ['company' => $company, 'invoices' => $invoices, 'profile' => Billing::profile(), 'generatedAt' => now(),
             'ageing' => app(Billing::class)->ageing($company)->first()])

@@ -4,7 +4,26 @@
         <div class="card-body">
             <ul class="messages">
                 @forelse ($order->notes as $note)
-                    <li class="message from-us"><div class="message-meta"><strong>{{ $note->staff?->name ?? 'Staff' }}</strong> · {{ $note->created_at->appDateTime() }}</div><div class="message-body">{{ $note->body }}</div></li>
+                    @php $mine = $note->staff_user_id === auth('staff')->id(); $bag = $errors->getBag('note'.$note->id); @endphp
+                    <li class="message from-us" id="note-{{ $note->id }}">
+                        <div class="message-meta note-meta">
+                            <span><strong>{{ $note->staff?->name ?? 'Staff' }}</strong> · {{ $note->created_at->appDateTime() }}@if ($note->edited_at) · <span class="chat-edited" title="Edited {{ $note->edited_at->appDateTime() }}">Edited</span>@endif</span>
+                            @if ($mine)<button type="button" class="btn btn-ghost btn-sm note-edit-btn" data-note-edit="note-edit-{{ $note->id }}" @if ($bag->any()) hidden @endif><x-icon name="pencil" /> Edit</button>@endif
+                        </div>
+                        <div class="message-body" @if ($mine && $bag->any()) hidden @endif>{{ $note->body }}</div>
+                        @if ($mine)
+                            <form method="POST" action="{{ route('ops.cases.notes.update', [$order, $note->id]) }}" class="note-edit" id="note-edit-{{ $note->id }}" @unless ($bag->any()) hidden @endunless>
+                                @csrf @method('PUT')
+                                <label class="sr-only" for="note-edit-body-{{ $note->id }}">Edit your note</label>
+                                <textarea id="note-edit-body-{{ $note->id }}" name="body" rows="3" class="input" maxlength="5000" required>{{ $bag->any() ? old('body') : $note->body }}</textarea>
+                                @if ($bag->has('body'))<p class="field-error">{{ $bag->first('body') }}</p>@endif
+                                <div class="note-edit-actions">
+                                    <button type="button" class="btn btn-ghost btn-sm" data-note-edit-cancel>Cancel</button>
+                                    <button type="submit" class="btn btn-primary btn-sm"><x-icon name="check" /> Save</button>
+                                </div>
+                            </form>
+                        @endif
+                    </li>
                 @empty
                     <li class="small muted">No notes yet.</li>
                 @endforelse
