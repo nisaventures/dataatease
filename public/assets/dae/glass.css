@@ -448,7 +448,8 @@ button.nav-link { border: 0; background: transparent; font-family: inherit; curs
 .badge-info { background: var(--info-soft); color: var(--info); border-color: rgba(155, 39, 176, .3); }
 .badge-accent { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
 .flag { display: inline-flex; align-items: center; gap: 5px; color: var(--danger); font-weight: 600; font-size: 13px; }
-.search-progress { display: inline-flex; align-items: center; gap: 12px; line-height: 20px; vertical-align: middle; }
+.search-progress { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; line-height: 20px; vertical-align: middle; }
+.search-progress > * { white-space: nowrap; }
 .search-progress .flag { font-size: inherit; line-height: 20px; }
 .search-progress .flag .icon { width: 16px; height: 16px; }
 
@@ -1597,7 +1598,7 @@ body.has-lightbox { overflow: hidden; }
 
 /* Work Queues (round 25): Order ID column; Assigned column shows the report's or the searches' assignees. */
 .order-ref { font-weight: 600; font-variant-numeric: tabular-nums; }
-.th-toggle { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+.th-toggle { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; padding: 0; border: 0; background: none; font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
 .th-toggle .icon { width: 13px; height: 13px; }
 .th-toggle:hover, .th-toggle:focus-visible { color: var(--accent); }
 .assigned-view .menu { right: 0; left: auto; min-width: 240px; text-transform: none; letter-spacing: normal; font-weight: 400; }
@@ -1628,3 +1629,8 @@ td.col-assigned [data-assigned="search"] { display: none; }
 .case-dates .case-submitted .badge { margin-top: 0; }
 /* Case > Documents: the "Release uploaded" note sits lower in the Consents card, using its spare space. */
 .release-note { position: relative; top: 13px; }
+/* Column headings may wrap onto two lines instead of pushing a table a few pixels past its card (no needless scrollbar). */
+.table thead th { white-space: normal; }
+.table thead th:not(:empty) { min-width: 9ch; }
+/* Medium screens (sidebar plus content): slightly tighter cells so tables fit their cards. */
+@media (min-width: 601px) and (max-width: 1280px) { .table th, .table td { padding-left: 13px; padding-right: 13px; } .table th { letter-spacing: .04em; } }
