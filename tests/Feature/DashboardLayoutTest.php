@@ -55,13 +55,14 @@ class DashboardLayoutTest extends TestCase
     {
         $this->signInStaff();
         $company = ClientUser::factory()->create()->company;
+        // Only Sign In acts (it asks for a user and a reason); the client name is not a link.
         $this->get('/ops')->assertOk()->assertSee('View As Client')
-            ->assertSee(route('ops.clients.preview', $company), false)
+            ->assertDontSee(route('ops.clients.preview', $company), false)
             ->assertSee(route('ops.clients.show', [$company, 'sign-in' => 1]), false);
 
         // Operations staff may not view as a client: no menu.
         $this->signInStaff('Operations');
-        $this->get('/ops')->assertOk()->assertDontSee('View As Client')->assertDontSee(route('ops.clients.preview', $company), false);
+        $this->get('/ops')->assertOk()->assertDontSee('View As Client')->assertDontSee(route('ops.clients.show', [$company, 'sign-in' => 1]), false);
     }
 
     public function test_client_dashboard_has_its_own_widgets_and_layout(): void

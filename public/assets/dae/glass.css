@@ -1655,7 +1655,7 @@ td.col-assigned [data-assigned="search"] { display: none; }
 .client-switch-list { max-height: min(360px, 55vh); overflow-y: auto; }
 .client-switch-row { display: flex; align-items: center; gap: 6px; }
 .client-switch-row[hidden] { display: none; }
-.client-switch-row .menu-item { flex: 1 1 auto; min-width: 0; justify-content: space-between; }
+.client-switch-name { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 10px; font-size: 14px; color: var(--ink); overflow-wrap: anywhere; cursor: default; }
 .client-switch-signin { flex: none; font-size: 12.5px; font-weight: 600; padding: 6px 10px; border-radius: 7px; color: var(--accent); text-decoration: none; }
 .client-switch-signin:hover { background: var(--accent-soft); }
 .client-switch-empty { padding: 9px 10px; margin: 0; }

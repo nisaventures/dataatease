@@ -88,7 +88,7 @@
       closeDropdowns(dd);
       dd.classList.toggle('is-open', willOpen);
       toggle.setAttribute('aria-expanded', String(willOpen));
-      if (willOpen) { var first = dd.querySelector('[data-menu-filter]') || dd.querySelector('.menu-item'); if (first) { first.focus(); } }
+      if (willOpen) { var first = dd.querySelector('[data-menu-filter]') || dd.querySelector('.menu-item, [role=menuitem]'); if (first) { first.focus(); } }
       return;
     }
     // Outside a menu, or on a link inside one (e.g. it opened a new tab): close the menus.
