@@ -1473,31 +1473,24 @@ a.hbar-name:hover { color: var(--accent); }
 .widget .widget-head-tools { margin-left: auto; }
 .widget .widget-grip { margin-left: -8px; }
 
-/* Client Portal top bar at medium widths (round 25): items keep their size instead of overlapping.
-   1181–1360 px: the menu drops its icons; 1180 px and below: the menu moves behind the menu button. */
+/* Client Portal top bar at medium widths (round 25): items keep their size instead of overlapping,
+   and the menu stays visible down to phone size (the menu button only appears at 900 px and below).
+   1360 px and below: labels only (no icons). 1100 px and below: tighter spacing; only the avatar in the top-right corner. */
 .portal-shell .topnav > .brand, .portal-shell .topnav .topnav-links, .portal-shell .topnav .topnav-links .nav-link,
 .portal-shell .topnav .bell, .portal-shell .topnav .dropdown, .portal-shell .topnav .theme-switch { flex: none; }
-@media (max-width: 1360px) and (min-width: 1181px) {
+@media (max-width: 1360px) and (min-width: 901px) {
   .portal-shell .topnav { gap: 16px; }
   .portal-shell .topnav-links .nav-link { padding: 8px 10px; gap: 0; }
   .portal-shell .topnav-links .nav-link .icon { display: none; }
   .portal-shell .topnav-links .nav-link[aria-current="page"]::before { left: 10px; right: 10px; }
 }
-@media (max-width: 1180px) {
-  .portal-shell .topnav { gap: 12px; }
-  .portal-shell .topnav-links { display: none; }
-  .portal-shell .topnav [data-topnav-toggle] { display: inline-flex; }
-  .portal-shell .topnav[data-open="true"] .topnav-links { display: flex; flex-direction: column; position: absolute; top: 68px; left: 0; right: 0; padding: 12px var(--gutter) 20px; background: var(--glass-nav-solid); border-bottom: 1px solid var(--line); box-shadow: var(--shadow-lg, 0 12px 32px rgba(0,0,0,.12)); }
-  .portal-shell .topnav-links .nav-link { font-size: 17px; padding: 12px; }
-  .portal-shell .topnav-links .nav-link[aria-current="page"]::before { display: none; }
+@media (max-width: 1100px) and (min-width: 901px) {
+  .portal-shell .topnav { gap: 10px; padding-left: 20px; padding-right: 20px; }
+  .portal-shell .topnav-links { gap: 0; }
+  .portal-shell .topnav-links .nav-link { padding: 8px 8px; font-size: 13.5px; }
+  .portal-shell .topnav-links .nav-link[aria-current="page"]::before { left: 8px; right: 8px; }
+  .portal-shell .topnav .avatar-name { display: none !important; }
 }
-
-/* Work Queues tabs centered (round 25); auto margins keep the first tab reachable when the row scrolls. */
-.tabs-center > :first-child { margin-left: auto; }
-.tabs-center > :last-child { margin-right: auto; }
-/* Tables: a column holding only tags (status, days…) is centered under its heading (set by glass.js). */
-.table th.col-center, .table td.col-center { text-align: center; }
-.table td.col-center > .badge, .table td.col-center > .days-badge { margin-left: auto; margin-right: auto; }
 @media (max-width: 600px) {
   .portal-shell .topnav { gap: 8px; }
   .portal-shell .topnav > .brand { flex: 0 1 auto; min-width: 0; overflow: hidden; }
@@ -1587,3 +1580,8 @@ body.has-lightbox { overflow: hidden; }
 .dash-grid > .widget.is-collapsed { align-self: start; }
 /* A short note or link (Searches per person, Activity Explorer) stays on the title row, on the right. */
 .widget .widget-head-tools:not(:has(.segmented, .widget-tools)) { flex: 0 1 auto; margin-left: auto; order: 0; }
+/* A long company name under the logo shortens with "…" instead of pushing the menu (round 25). */
+.portal-shell .topnav > .brand { flex: 0 1 auto; min-width: 0; }
+.portal-shell .topnav > .brand .brand-text { min-width: 0; }
+.portal-shell .topnav > .brand .brand-sub { display: block; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1100px) { .portal-shell .topnav > .brand .brand-sub { max-width: 150px; } }
