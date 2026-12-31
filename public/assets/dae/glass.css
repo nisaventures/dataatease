@@ -226,7 +226,9 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
 }
 .sidebar-brand { padding: 4px 8px 18px; }
 .nav { display: flex; flex-direction: column; gap: 2px; overflow-y: auto; flex: 1; margin: 0 -4px; padding: 0 4px; scrollbar-width: thin; }
-.nav-section { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; color: var(--faint); padding: 16px 10px 6px; white-space: nowrap; }
+.nav-section { display: flex; align-items: center; gap: 10px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--accent); padding: 16px 10px 6px; white-space: nowrap; }
+/* Section headings: brand color with a fading gradient rule after the text. */
+.nav-section::after { content: ""; flex: 1 1 auto; min-width: 12px; height: 1px; background: linear-gradient(90deg, rgba(212, 65, 142, .45), rgba(155, 39, 176, 0)); }
 .nav-link {
   display: flex; align-items: center; gap: 11px; padding: 9px 10px; border-radius: var(--r-sm);
   color: var(--muted); font-size: 14px; font-weight: 450; white-space: nowrap; position: relative;
@@ -256,10 +258,15 @@ button.nav-link { border: 0; background: transparent; font-family: inherit; curs
   background: var(--glass-nav); -webkit-backdrop-filter: var(--blur-nav); backdrop-filter: var(--blur-nav);
   border-bottom: 1px solid var(--line);
 }
-.topbar-title { font-weight: 600; font-size: 15px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar-title { display: flex; align-items: center; gap: 10px; min-width: 0; font-weight: 700; font-size: 15px; color: var(--ink); }
+.topbar-title > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The same gradient bar as the dashboard widget titles. */
+.topbar-title::before { content: ""; flex: none; width: 4px; height: 18px; border-radius: 2px; background: linear-gradient(180deg, #FF5757, #D4418E 55%, #9B27B0); }
 .topbar-spacer { flex: 1; }
 .content { padding: 32px var(--gutter) 64px; width: 100%; max-width: 1440px; margin: 0 auto; }
 .page-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; margin-bottom: 28px; }
+/* A menu opened in the page header (View As Client) sits above the cards below it, under the sticky top bar. */
+.page-header:has(.dropdown.is-open) { position: relative; z-index: 15; }
 .page-header p { color: var(--muted); margin: 8px 0 0; font-size: 16px; }
 .page-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .breadcrumbs { display: flex; gap: 6px; font-size: 13px; color: var(--faint); margin-bottom: 10px; }
@@ -1634,3 +1641,16 @@ td.col-assigned [data-assigned="search"] { display: none; }
 .table thead th:not(:empty) { min-width: 9ch; }
 /* Medium screens (sidebar plus content): slightly tighter cells so tables fit their cards. */
 @media (min-width: 601px) and (max-width: 1280px) { .table th, .table td { padding-left: 13px; padding-right: 13px; } .table th { letter-spacing: .04em; } }
+/* Dashboard: View As Client menu. */
+.client-switch > .btn .icon:last-child { width: 14px; height: 14px; margin-left: 2px; }
+.client-switch .menu { right: 0; left: auto; width: min(340px, calc(100vw - 32px)); padding: 8px; background: var(--surface-2); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.client-switch-find { min-height: 40px; padding: 9px 12px; font-size: 14px; margin-bottom: 6px; }
+.client-switch-list { max-height: min(360px, 55vh); overflow-y: auto; }
+.client-switch-row { display: flex; align-items: center; gap: 6px; }
+.client-switch-row[hidden] { display: none; }
+.client-switch-row .menu-item { flex: 1 1 auto; min-width: 0; justify-content: space-between; }
+.client-switch-signin { flex: none; font-size: 12.5px; font-weight: 600; padding: 6px 10px; border-radius: 7px; color: var(--accent); text-decoration: none; }
+.client-switch-signin:hover { background: var(--accent-soft); }
+.client-switch-empty { padding: 9px 10px; margin: 0; }
+.client-switch .client-switch-note { margin: 6px 0 0; padding: 8px 10px 2px; border-top: 1px solid var(--line); font-size: 12px; line-height: 1.45; }
+@media (max-width: 600px) { .client-switch .menu { left: 0; right: auto; } }

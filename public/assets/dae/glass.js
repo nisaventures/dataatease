@@ -88,10 +88,11 @@
       closeDropdowns(dd);
       dd.classList.toggle('is-open', willOpen);
       toggle.setAttribute('aria-expanded', String(willOpen));
-      if (willOpen) { var first = dd.querySelector('.menu-item'); if (first) { first.focus(); } }
+      if (willOpen) { var first = dd.querySelector('[data-menu-filter]') || dd.querySelector('.menu-item'); if (first) { first.focus(); } }
       return;
     }
-    if (!e.target.closest('.menu')) { closeDropdowns(null); }
+    // Outside a menu, or on a link inside one (e.g. it opened a new tab): close the menus.
+    if (!e.target.closest('.menu') || e.target.closest('.menu a[href]')) { closeDropdowns(null); }
   });
 
   // ------------------------------------------------------------ Modals (native <dialog>)
@@ -1954,3 +1955,19 @@ document.addEventListener('submit', function (e) {
   tick();
   setInterval(tick, 15000);
 }());
+
+// Filter a menu's list as you type (round 25: View As Client on the dashboard).
+document.addEventListener('input', function (e) {
+  var box = e.target.closest('[data-menu-filter]');
+  if (!box) { return; }
+  var menu = box.closest('.menu');
+  var q = box.value.trim().toLowerCase();
+  var shown = 0;
+  menu.querySelectorAll('[data-menu-filter-item]').forEach(function (row) {
+    var match = !q || row.getAttribute('data-menu-filter-item').indexOf(q) !== -1;
+    row.hidden = !match;
+    if (match) { shown++; }
+  });
+  var none = menu.querySelector('[data-menu-filter-empty]');
+  if (none) { none.hidden = shown > 0; }
+});

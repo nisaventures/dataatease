@@ -51,6 +51,19 @@ class DashboardLayoutTest extends TestCase
         $this->assertSame(array_keys(DashboardLayout::WIDGETS['ops']), array_column(DashboardLayout::for('ops', $me), 'key'));
     }
 
+    public function test_view_as_client_menu_on_the_operations_dashboard(): void
+    {
+        $this->signInStaff();
+        $company = ClientUser::factory()->create()->company;
+        $this->get('/ops')->assertOk()->assertSee('View As Client')
+            ->assertSee(route('ops.clients.preview', $company), false)
+            ->assertSee(route('ops.clients.show', [$company, 'sign-in' => 1]), false);
+
+        // Operations staff may not view as a client: no menu.
+        $this->signInStaff('Operations');
+        $this->get('/ops')->assertOk()->assertDontSee('View As Client')->assertDontSee(route('ops.clients.preview', $company), false);
+    }
+
     public function test_client_dashboard_has_its_own_widgets_and_layout(): void
     {
         $client = ClientUser::factory()->create();

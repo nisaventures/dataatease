@@ -89,7 +89,7 @@
     <div class="main">
         <header class="topbar glass">
             <button type="button" class="btn btn-ghost btn-icon only-mobile menu-toggle" data-mobile-nav-toggle aria-label="Open navigation"><x-icon name="menu" /><span class="menu-dot" data-chat-dot @if (! (isset($chatUnread) ? $chatUnread : 0)) hidden @endif aria-hidden="true"></span></button>
-            <div class="topbar-title">{{ $heading ?? $title }}</div>
+            <div class="topbar-title"><span>{{ $heading ?? $title }}</span></div>
             <div class="topbar-spacer"></div>
             @if ($staff->can('cases.view'))
                 <form method="GET" action="{{ route('ops.search') }}" class="global-search only-desktop" role="search" data-no-loading>
