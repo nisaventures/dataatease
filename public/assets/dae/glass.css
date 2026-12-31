@@ -1678,3 +1678,14 @@ td.col-assigned [data-assigned="search"] { display: none; }
    An open calendar inside a table may spill out of it. */
 .table-scroll { overflow-y: hidden; }
 .table-scroll:has(.calendar-pop) { overflow: visible; }
+/* Resizable columns (glass.js): a grip on the right edge of each heading. */
+.table thead th { position: relative; }
+.col-resizer { position: absolute; top: 0; right: 0; width: 9px; height: 100%; cursor: col-resize; z-index: 2; touch-action: none; }
+.col-resizer::after { content: ""; position: absolute; top: 25%; bottom: 25%; left: 8px; width: 1px; background: var(--line); transition: background var(--dur-fast) var(--ease); }
+.table thead th:hover .col-resizer::after { background: var(--line-strong, var(--muted)); }
+.col-resizer:hover::after, .is-col-resizing .col-resizer::after { left: 6px; width: 3px; border-radius: 2px; background: var(--grad); }
+.is-col-resizing, .is-col-resizing * { cursor: col-resize !important; user-select: none !important; }
+.table.is-resized { table-layout: fixed; }
+.table.is-resized th, .table.is-resized td { overflow-wrap: break-word; overflow: hidden; }
+.table.is-resized .cell-sub { white-space: normal; }
+@media (max-width: 600px) { .col-resizer { display: none; } }

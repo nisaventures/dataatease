@@ -2046,3 +2046,123 @@ document.addEventListener('input', function (e) {
   var none = menu.querySelector('[data-menu-filter-empty]');
   if (none) { none.hidden = shown > 0; }
 });
+
+/* Resizable table columns (round 26): drag the right edge of a column heading in a list table.
+   Widths are remembered per page and table on this device; double-click an edge to reset. */
+(function () {
+  'use strict';
+  var MIN = 56;
+  function key(table) {
+    var heads = Array.prototype.map.call(table.tHead.rows[0].cells, function (th) { return th.textContent.trim().toLowerCase().replace(/\s+/g, ' '); });
+    return 'dae-cols:' + location.pathname + ':' + heads.join('|');
+  }
+  function cells(table) { return Array.prototype.slice.call(table.tHead.rows[0].cells); }
+  function read(table) { try { return JSON.parse(localStorage.getItem(key(table)) || 'null'); } catch (e) { return null; } }
+  function save(table) {
+    try { localStorage.setItem(key(table), JSON.stringify(cells(table).map(function (th) { return Math.round(th.getBoundingClientRect().width); }))); } catch (e) { /* private mode */ }
+  }
+  function apply(table, widths) {
+    var total = 0;
+    cells(table).forEach(function (th, i) { var w = Math.max(MIN, widths[i] || th.getBoundingClientRect().width); th.style.width = w + 'px'; total += w; });
+    table.style.width = total + 'px';
+    table.style.minWidth = '100%';
+    table.classList.add('is-resized');
+  }
+  function reset(table) {
+    try { localStorage.removeItem(key(table)); } catch (e) { /* private mode */ }
+    cells(table).forEach(function (th) { th.style.width = ''; });
+    table.style.width = '';
+    table.style.minWidth = '';
+    table.classList.remove('is-resized');
+  }
+  function init(table) {
+    if (table.dataset.colsReady || !table.tHead || !table.tHead.rows.length) { return; }
+    var heads = cells(table);
+    if (heads.length < 3 || heads.some(function (th) { return th.colSpan > 1; })) { return; }
+    table.dataset.colsReady = '1';
+    heads.forEach(function (th, i) {
+      if (i === heads.length - 1 || th.querySelector('input[type="checkbox"]')) { return; }
+      var grip = document.createElement('span');
+      grip.className = 'col-resizer';
+      grip.setAttribute('aria-hidden', 'true');
+      grip.title = 'Drag to resize. Double-click to reset.';
+      th.appendChild(grip);
+    });
+    var saved = read(table);
+    if (saved && saved.length === heads.length && window.matchMedia('(min-width: 601px)').matches) { apply(table, saved); }
+  }
+  function initAll(root) {
+    if (!window.matchMedia('(min-width: 601px)').matches) { return; }
+    (root || document).querySelectorAll('.table-scroll > table.table:not(.matrix):not(.prefs-table):not([data-no-resize])').forEach(init);
+  }
+
+  // The narrowest each column can be without cutting off a badge or button (its min-content width).
+  function minWidths(table) {
+    var keep = [table.style.width, table.style.minWidth, table.style.tableLayout], had = table.classList.contains('is-resized');
+    table.classList.add('is-resized');
+    var heads = cells(table), olds = heads.map(function (th) { return th.style.width; });
+    heads.forEach(function (th) { th.style.width = ''; });
+    table.style.width = '1px'; table.style.minWidth = '0'; table.style.tableLayout = 'auto';
+    var mins = heads.map(function (th) { return Math.max(MIN, Math.ceil(th.getBoundingClientRect().width)); });
+    heads.forEach(function (th, i) { th.style.width = olds[i]; });
+    table.style.width = keep[0]; table.style.minWidth = keep[1]; table.style.tableLayout = keep[2];
+    if (!had) { table.classList.remove('is-resized'); }
+    return mins;
+  }
+
+  // Dragging moves the edge between two columns: the columns to its right give up (or take) the
+  // space, so the table keeps the width of the page; it only grows when they are all at their narrowest.
+  var drag = null;
+  document.addEventListener('pointerdown', function (e) {
+    var grip = e.target.closest('.col-resizer');
+    if (!grip || e.button !== 0) { return; }
+    e.preventDefault();
+    var th = grip.parentElement, table = th.closest('table'), heads = cells(table);
+    var widths = heads.map(function (c) { return c.getBoundingClientRect().width; });
+    var mins = minWidths(table);
+    apply(table, widths);
+    drag = { table: table, heads: heads, i: heads.indexOf(th), x: e.clientX, widths: widths, mins: mins, moved: false };
+    grip.setPointerCapture(e.pointerId);
+    document.documentElement.classList.add('is-col-resizing');
+  });
+  document.addEventListener('pointermove', function (e) {
+    if (!drag) { return; }
+    var d = drag, w = d.widths.slice(), i = d.i;
+    w[i] = Math.max(d.mins[i], d.widths[i] + e.clientX - d.x);
+    var delta = w[i] - d.widths[i];
+    if (delta > 0) {
+      for (var j = i + 1; j < w.length && delta > 0; j++) { var take = Math.min(delta, w[j] - d.mins[j]); if (take > 0) { w[j] -= take; delta -= take; } }
+    } else if (i + 1 < w.length) {
+      w[i + 1] -= delta;
+    }
+    var total = 0;
+    d.heads.forEach(function (th, k) { th.style.width = Math.round(w[k]) + 'px'; total += Math.round(w[k]); });
+    d.table.style.width = total + 'px';
+    d.moved = true;
+  });
+  function end() {
+    if (!drag) { return; }
+    if (drag.moved) { save(drag.table); }
+    drag = null;
+    document.documentElement.classList.remove('is-col-resizing');
+  }
+  document.addEventListener('pointerup', end);
+  document.addEventListener('pointercancel', end);
+  // A drag that ends over a sortable heading must not also sort the column.
+  document.addEventListener('click', function (e) { if (e.target.closest('.col-resizer')) { e.preventDefault(); e.stopPropagation(); } }, true);
+  document.addEventListener('dblclick', function (e) {
+    var grip = e.target.closest('.col-resizer');
+    if (grip) { e.preventDefault(); reset(grip.closest('table')); }
+  });
+
+  initAll();
+  // Lists that refresh in place (live search) bring a new table.
+  if (window.MutationObserver) {
+    var pending = false;
+    new MutationObserver(function () {
+      if (pending) { return; }
+      pending = true;
+      requestAnimationFrame(function () { pending = false; initAll(); });
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+}());
