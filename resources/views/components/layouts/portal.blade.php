@@ -71,7 +71,7 @@
             </div>
             <div class="menu-sep"></div>
             @if (! $preview && ! $signedInAs)
-                <a href="{{ route('portal.notifications.preferences') }}" class="menu-item" role="menuitem"><x-icon name="bell" /> My notifications</a>
+                <a href="{{ route('portal.notifications.preferences') }}" class="menu-item" role="menuitem"><x-icon name="bell" /> My Notifications</a>
             @endif
             @if (! $preview && $client->can('company.edit'))
                 <a href="{{ route('portal.company.edit') }}" class="menu-item" role="menuitem"><x-icon name="building" /> Company profile</a>

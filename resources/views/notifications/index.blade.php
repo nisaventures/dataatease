@@ -2,7 +2,7 @@
     <div class="page-header">
         <div>
             <h1>Notifications</h1>
-            <p>Updates about your {{ $area === 'ops' ? 'cases' : 'orders' }}. Choose what you receive under <a href="{{ route($area.'.notifications.preferences') }}">My notifications</a>.</p>
+            <p>Updates about your {{ $area === 'ops' ? 'cases' : 'orders' }}. Choose what you receive under <a href="{{ route($area.'.notifications.preferences') }}">My Notifications</a>.</p>
         </div>
         <div class="page-actions">
             <form method="POST" action="{{ route($area.'.notifications.read-all') }}">@csrf<button type="submit" class="btn"><x-icon name="check" /> Mark All As Read</button></form>

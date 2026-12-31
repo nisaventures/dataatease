@@ -111,7 +111,8 @@
                         <span>{{ $staff->email }} · {{ $staff->getRoleNames()->implode(', ') ?: 'No role' }}</span>
                     </div>
                     <div class="menu-sep"></div>
-                    <a href="{{ route('ops.notifications.preferences') }}" class="menu-item" role="menuitem"><x-icon name="bell" /> My notifications</a>
+                    <div class="menu-clock" aria-label="Atlanta time"><x-icon name="clock" /><time data-atlanta-clock datetime="{{ now()->toIso8601String() }}">{{ now()->format('D, m/d, g:i A') }}</time><span class="menu-clock-zone">Atlanta</span></div>
+                    <a href="{{ route('ops.notifications.preferences') }}" class="menu-item" role="menuitem"><x-icon name="bell" /> My Notifications</a>
                     <button type="button" class="menu-item only-desktop" role="menuitem" data-modal-open="shortcuts-help"><x-icon name="keyboard" /> Keyboard Shortcuts</button>
                     <div class="only-mobile menu-header row-between"><span class="small">Appearance</span>@include('partials.theme-switch')</div>
                     <form method="POST" action="{{ route('ops.logout') }}">

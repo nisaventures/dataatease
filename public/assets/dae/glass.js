@@ -1939,3 +1939,18 @@ document.addEventListener('submit', function (e) {
     if (dd) { dd.classList.remove('is-open'); }
   });
 }());
+
+// Atlanta clock in the Operations Console account menu (round 25): Tue, 12/31, 9:05 AM.
+(function () {
+  var els = document.querySelectorAll('[data-atlanta-clock]');
+  if (!els.length || !window.Intl) { return; }
+  var fmt = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', month: '2-digit', day: '2-digit', hour: 'numeric', minute: '2-digit', hour12: true });
+  function tick() {
+    var p = {};
+    fmt.formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+    var text = p.weekday + ', ' + p.month + '/' + p.day + ', ' + p.hour + ':' + p.minute + ' ' + (p.dayPeriod || '').toUpperCase();
+    els.forEach(function (el) { el.textContent = text; });
+  }
+  tick();
+  setInterval(tick, 15000);
+}());
