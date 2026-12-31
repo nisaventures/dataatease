@@ -10,7 +10,7 @@
     <div class="page-header">
         <div>
             <h1>{{ $me->can('staff-quality.view') ? 'Staff Quality' : 'Time Off' }}</h1>
-            <p>Request time off and follow its review.@if ($reviewer) Approve or reject requests, and see the days each employee has taken by month or for the year.@endif Sundays and holidays are not counted as days off; Saturdays are.</p>
+            <p>Request time off and follow its review.@if ($reviewer) Approve or reject requests, and see the days each employee has taken by month or for the year.@endif Sundays are not counted as days off.</p>
         </div>
     </div>
     @can('staff-quality.view')@include('ops.insights._tabs')@endcan

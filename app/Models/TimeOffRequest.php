@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
-use App\Support\BusinessDays;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Carbon\CarbonPeriod;
@@ -60,16 +59,15 @@ class TimeOffRequest extends Model
     }
 
     /**
-     * A working day for time off: Monday to Saturday, except holidays. Data At Ease
-     * works on Saturdays, so only Sundays and holidays are not counted (round 23).
-     * Case turnaround (BusinessDays) is unchanged.
+     * A working day for time off: Monday to Saturday. Only Sundays are not counted;
+     * holidays count like any other day (round 25). Case turnaround (BusinessDays) is unchanged.
      */
     public static function isWorkingDay(CarbonInterface $day): bool
     {
-        return ! $day->isSunday() && ! BusinessDays::isHoliday($day);
+        return ! $day->isSunday();
     }
 
-    /** Working days in a range: Sundays and holidays are not counted; a half day counts 0.5. */
+    /** Working days in a range: Sundays are not counted; a half day counts 0.5. */
     public static function workingDays(string $start, string $end, string $duration): float
     {
         $days = 0;

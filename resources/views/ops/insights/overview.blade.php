@@ -10,7 +10,7 @@
     <div class="page-header">
         <div>
             <h1>Insights</h1>
-            <p>Orders, value and turnaround by client, search type and month. Turnaround is in business days from the applicant's submission (weekends and holidays excluded). Staff only — never shown to clients.</p>
+            <p>Orders, value and turnaround by client, search type and month. Turnaround is in business days from the applicant's submission (weekends and holidays excluded).</p>
         </div>
     </div>
     @include('ops.insights._tabs')

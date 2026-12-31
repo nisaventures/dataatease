@@ -154,7 +154,7 @@ class TimeOffController extends Controller
         }
         $days = TimeOffRequest::workingDays($data['start_date'], $data['end_date'], $data['duration']);
         if ($days <= 0) {
-            return back()->withInput()->withErrors(['start_date' => 'These dates fall on Sundays or holidays only, so no time off is needed.']);
+            return back()->withInput()->withErrors(['start_date' => 'These dates fall on Sundays only, so no time off is needed.']);
         }
 
         $timeOff = TimeOffRequest::create($data + ['staff_user_id' => $request->user('staff')->id, 'days' => $days, 'status' => 'pending']);

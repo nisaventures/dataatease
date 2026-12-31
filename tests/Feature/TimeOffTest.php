@@ -52,13 +52,14 @@ class TimeOffTest extends TestCase
         // Mon 2027-01-04 to Sun 2027-01-10: Saturday counts, Sunday does not = 6 days.
         $this->assertSame(6.0, TimeOffRequest::workingDays('2027-01-04', '2027-01-10', 'full_day'));
         $this->assertSame(1.0, TimeOffRequest::workingDays('2027-01-09', '2027-01-09', 'full_day'));
+        // Holidays count like any other day: only Sundays are excluded.
         Holiday::create(['date' => '2027-01-08', 'name' => 'Office closed']);
-        $this->assertSame(5.0, TimeOffRequest::workingDays('2027-01-04', '2027-01-10', 'full_day'));
+        $this->assertSame(6.0, TimeOffRequest::workingDays('2027-01-04', '2027-01-10', 'full_day'));
 
         // Only Vacation, Sick and Other are offered; an older "Personal" request still shows by name and counts as Other.
         $this->get('/ops/time-off')->assertOk()->assertSee('<option value="vacation"', false)->assertSee('<option value="sick"', false)
             ->assertSee('<option value="other"', false)->assertDontSee('<option value="personal"', false)->assertDontSee('Bereavement')
-            ->assertSee('Sundays and holidays are not counted');
+            ->assertSee('Sundays are not counted as days off.')->assertDontSee('Saturdays are');
         $this->post('/ops/time-off', ['type' => 'personal', 'start_date' => '01/04/2027', 'duration' => 'full_day'])->assertSessionHasErrors('type');
 
         $year = now()->year;

@@ -6,7 +6,7 @@
     <div class="page-header">
         <div>
             <h1>Staff Quality</h1>
-            <p>Searches each staff member completed, by type; how many were later reopened or had their findings corrected; and the average business days from the applicant's submission to completion. Never shown to clients.</p>
+            <p>Searches each staff member completed, by type; how many were later reopened or had their findings corrected; and the average business days from the applicant's submission to completion.</p>
         </div>
         <div class="page-actions"><a href="{{ route('ops.insights.staff.export', $q) }}" class="btn"><x-icon name="download" /> Export CSV</a></div>
     </div>
