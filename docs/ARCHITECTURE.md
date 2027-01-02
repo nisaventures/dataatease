@@ -181,3 +181,7 @@ In the PDF reports (`reports/_search-detail.blade.php`), each employment, educat
 ## Ready to Bill period (round 26)
 
 Ready to Bill and the draft invoices it creates include only work completed between "Billing Period From" and "Completed Up To" (before round 26, the From date was ignored and all older unbilled work was included). Unbilled work completed before the period is counted in a reminder (`Billing::unbilledBefore()`) with a link that widens the period. The table lists Applicant first and groups each applicant's searches (also the order of invoice lines).
+
+## Editing issued invoices and the due date (round 26)
+
+An issued (generated) invoice can be corrected: **Edit Invoice** (reason required, audited as `invoice_reopened`) returns it to draft status with its number, invoice date and payments kept; it shows the **Editing** badge and is hidden from the Client Portal until **Issue Again** (`Billing::reissue()`, audited as `invoice_reissued`). A reopened invoice cannot be discarded. Uploaded invoices keep their own Edit Invoice form. Staff choose the due date with the calendar when issuing; the payment terms only suggest it. Issuing an invoice sends the client an in-app notification only; no email.

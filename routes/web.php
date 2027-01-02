@@ -159,6 +159,7 @@ Route::prefix('ops')->name('ops.')->group(function () use ($authRoutes) {
                 Route::delete('invoices/{invoice}/lines/{line}', [Billing\BillingController::class, 'removeLine'])->name('invoice.line.remove');
                 Route::post('invoices/{invoice}/adjustments', [Billing\BillingController::class, 'addAdjustment'])->name('invoice.adjustment');
                 Route::post('invoices/{invoice}/issue', [Billing\BillingController::class, 'issue'])->name('invoice.issue');
+                Route::post('invoices/{invoice}/reopen', [Billing\BillingController::class, 'reopen'])->name('invoice.reopen');
                 Route::delete('invoices/{invoice}', [Billing\BillingController::class, 'discard'])->name('invoice.discard');
                 Route::post('invoices/{invoice}/credit', [Billing\BillingController::class, 'credit'])->name('invoice.credit');
                 Route::post('invoices/{invoice}/payments', [Billing\BillingController::class, 'payment'])->name('invoice.payment');

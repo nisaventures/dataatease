@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AuditLog;
 use App\Models\Bundle;
 use App\Models\ClientUser;
 use App\Models\Invoice;
@@ -90,7 +91,7 @@ class BillingTest extends TestCase
         $this->get("/ops/billing/invoices/{$invoice->id}")->assertOk();
         $this->get("/ops/billing/invoices/{$invoice->id}/pdf")->assertOk()->assertHeader('content-type', 'application/pdf');
 
-        $this->post("/ops/billing/invoices/{$invoice->id}/issue")->assertSessionHas('status');
+        $this->post("/ops/billing/invoices/{$invoice->id}/issue", ['due_date' => today()->addDays(30)->format('m/d/Y')])->assertSessionHas('status');
         $invoice->refresh();
         $this->assertSame('INV-'.now()->year.'-0001', $invoice->number);
         $this->assertSame('issued', $invoice->status);
@@ -106,7 +107,7 @@ class BillingTest extends TestCase
         $this->completedCase([8]);
         $this->post('/ops/billing/drafts', ['companies' => [$this->client->company_id], 'from' => today()->toDateString(), 'until' => today()->toDateString()]);
         $second = Invoice::where('status', 'draft')->firstOrFail();
-        $this->post("/ops/billing/invoices/{$second->id}/issue");
+        $this->post("/ops/billing/invoices/{$second->id}/issue", ['due_date' => today()->addDays(30)->format('m/d/Y')]);
         $this->assertSame('INV-'.now()->year.'-0002', $second->fresh()->number);
     }
 
@@ -240,7 +241,7 @@ class BillingTest extends TestCase
         // A credit memo for the rest settles it.
         $this->post("/ops/billing/invoices/{$invoice->id}/credit", ['amount' => '15', 'reason' => 'Goodwill credit'])->assertRedirect();
         $credit = Invoice::where('type', 'credit_note')->firstOrFail();
-        $this->post("/ops/billing/invoices/{$credit->id}/issue");
+        $this->post("/ops/billing/invoices/{$credit->id}/issue", ['due_date' => today()->addDays(30)->format('m/d/Y')]);
         $this->assertSame('CN-'.now()->year.'-0001', $credit->fresh()->number);
         $this->assertSame('paid', $invoice->fresh()->status);
         $this->assertSame('0.00', $invoice->fresh()->balance());
@@ -391,5 +392,47 @@ class BillingTest extends TestCase
         $this->assertSame(1, substr_count($html, '<h3>Billing</h3>'));
         $this->assertStringNotContainsString('<h3>Third-Party Fee</h3>', $html);
         $this->assertStringContainsString('<h4 class="billing-sub">Third-Party Fee</h4>', $html);
+    }
+
+    public function test_issued_invoice_can_be_edited_and_issued_again_with_a_chosen_due_date_and_no_email(): void
+    {
+        $order = $this->completedCase();
+        $this->post('/ops/billing/drafts', ['companies' => [$this->client->company_id], 'from' => today()->toDateString(), 'until' => today()->toDateString()]);
+        $invoice = Invoice::firstOrFail();
+
+        // The due date is chosen, not assumed; the modal never says the client is emailed.
+        $this->get("/ops/billing/invoices/{$invoice->id}")->assertOk()->assertSee('data-modal-open="issue-invoice"', false)->assertDontSee('is emailed');
+        $this->post("/ops/billing/invoices/{$invoice->id}/issue")->assertSessionHasErrors('due_date');
+        $this->post("/ops/billing/invoices/{$invoice->id}/issue", ['due_date' => today()->subDay()->format('m/d/Y')])->assertSessionHas('warning');
+        $due = today()->addDays(12);
+        $this->post("/ops/billing/invoices/{$invoice->id}/issue", ['due_date' => $due->format('m/d/Y')])->assertSessionHas('status');
+        $invoice->refresh();
+        $number = $invoice->number;
+        $this->assertSame('issued', $invoice->status);
+        $this->assertSame($due->toDateString(), $invoice->due_date->toDateString());
+        Notification::assertSentTo($this->client, PlatformNotification::class, fn ($n, $channels) => $n->event === 'invoice_issued' && $channels === ['database']);
+
+        // Reopen for editing (reason required): it leaves the portal until issued again.
+        $this->get("/ops/billing/invoices/{$invoice->id}")->assertSee('data-modal-open="reopen-invoice"', false);
+        $this->post("/ops/billing/invoices/{$invoice->id}/reopen")->assertSessionHasErrors('reason');
+        $this->post("/ops/billing/invoices/{$invoice->id}/reopen", ['reason' => 'A search was missed'])->assertSessionHas('status');
+        $this->assertSame('draft', $invoice->fresh()->status);
+        $this->assertSame($number, $invoice->fresh()->number);
+        $this->get("/ops/billing/invoices/{$invoice->id}")->assertSee('Issue Again')->assertDontSee('Discard Draft');
+        $this->assertTrue(AuditLog::where('event', 'invoice_reopened')->exists());
+
+        // Correct a price and add an adjustment, then issue again with the same number and date.
+        $line = $invoice->lines()->where('kind', 'search')->first();
+        $this->put("/ops/billing/invoices/{$invoice->id}/lines/{$line->id}", ['quantity' => 2, 'unit_price' => '10.00', 'reason' => 'Two counties searched'])->assertSessionHas('status');
+        $this->post("/ops/billing/invoices/{$invoice->id}/adjustments", ['description' => 'Missed courier fee', 'amount' => '4', 'reason' => 'Missed on first issue']);
+        $total = $invoice->fresh()->total;
+        $this->post("/ops/billing/invoices/{$invoice->id}/issue", ['due_date' => today()->addDays(20)->format('m/d/Y')])->assertSessionHas('status');
+        $invoice->refresh();
+        $this->assertSame('issued', $invoice->status);
+        $this->assertSame($number, $invoice->number);
+        $this->assertSame($total, $invoice->total);
+        $this->assertSame(today()->addDays(20)->toDateString(), $invoice->due_date->toDateString());
+        $this->assertSame(['invoiced'], $order->searches()->pluck('billing_status')->unique()->values()->all());
+        $this->assertSame(1, Invoice::count());
     }
 }

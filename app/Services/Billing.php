@@ -209,6 +209,9 @@ class Billing
     public function discardDraft(Invoice $invoice, StaffUser $staff): void
     {
         $this->assertDraft($invoice);
+        if ($invoice->number) {
+            throw new RuntimeException('This invoice was reopened for editing: issue it again when you are done. It cannot be discarded.');
+        }
         DB::transaction(function () use ($invoice, $staff) {
             foreach ($invoice->lines()->get() as $line) {
                 $this->removeLine($line, $staff);
@@ -219,15 +222,25 @@ class Billing
 
     // ------------------------------------------------------------------ issue, credit, pay
 
-    public function issue(Invoice $invoice, StaffUser $staff): Invoice
+    /**
+     * Issue a draft, or issue again an invoice reopened for editing (round 26: it keeps its number and
+     * invoice date, and its payments). The due date is chosen by staff; without one, the payment terms apply.
+     */
+    public function issue(Invoice $invoice, StaffUser $staff, ?CarbonInterface $dueDate = null): Invoice
     {
         $this->assertDraft($invoice);
         if ($invoice->lines()->count() === 0) {
             throw new RuntimeException('An invoice needs at least one line.');
         }
         $profile = self::profile();
+        if ($invoice->number) {
+            return $this->reissue($invoice, $staff, $dueDate);
+        }
+        if ($dueDate && ! $invoice->isCredit() && $dueDate->lt(today())) {
+            throw new RuntimeException('The due date cannot be before today.');
+        }
 
-        DB::transaction(function () use ($invoice, $staff, $profile) {
+        DB::transaction(function () use ($invoice, $staff, $profile, $dueDate) {
             $invoice->recalculate();
             $prefix = $invoice->isCredit() ? $profile['credit_prefix'] : $profile['invoice_prefix'];
             $year = now()->format('Y');
@@ -237,7 +250,7 @@ class Billing
             $invoice->forceFill([
                 'number' => sprintf('%s-%s-%04d', $prefix, $year, $last + 1),
                 'status' => 'issued', 'issue_date' => today(), 'issued_at' => now(), 'issued_by' => $staff->id,
-                'due_date' => $invoice->isCredit() ? today() : today()->addDays((int) $profile['payment_terms_days']),
+                'due_date' => $invoice->isCredit() ? today() : ($dueDate ?? today()->addDays((int) $profile['payment_terms_days'])),
             ])->save();
 
             if (! $invoice->isCredit()) {
@@ -251,6 +264,40 @@ class Billing
 
         $invoice = $invoice->fresh();
         $invoice->isCredit() ? $this->settleAfterCredit($invoice) : app(Notifier::class)->invoiceIssued($invoice);
+
+        return $invoice->fresh();
+    }
+
+    /**
+     * Reopen an issued invoice to correct it (round 26, like reopening a report): it becomes editable
+     * again (lines, prices, adjustments) and keeps its number, invoice date and payments. The client
+     * does not see it until it is issued again.
+     */
+    public function reopenForEditing(Invoice $invoice, StaffUser $staff, string $reason): void
+    {
+        if ($invoice->isDraft() || $invoice->isCredit() || $invoice->isUploaded() || $invoice->status === 'void') {
+            throw new RuntimeException('Only an issued invoice can be reopened for editing.');
+        }
+        Audit::withReason($reason, fn () => $invoice->forceFill(['status' => 'draft'])->save());
+        Audit::event('invoice_reopened', $invoice, ['number' => $invoice->number], actor: $staff, reason: $reason);
+    }
+
+    private function reissue(Invoice $invoice, StaffUser $staff, ?CarbonInterface $dueDate): Invoice
+    {
+        $due = $dueDate ?? $invoice->due_date;
+        if ($due && $invoice->issue_date && $due->lt($invoice->issue_date)) {
+            throw new RuntimeException('The due date cannot be before the invoice date.');
+        }
+        DB::transaction(function () use ($invoice, $staff, $due) {
+            $invoice->recalculate();
+            $invoice->forceFill(['status' => 'issued', 'due_date' => $due])->save();
+            foreach ($invoice->lines()->whereNotNull('order_search_id')->pluck('order_search_id')->unique() as $id) {
+                OrderSearch::whereKey($id)->update(['billing_status' => 'invoiced']);
+            }
+            Order::whereIn('id', $invoice->lines()->where('kind', 'package')->pluck('order_id'))->update(['bundle_billing_status' => 'invoiced']);
+            $this->refreshPaid($invoice);
+            Audit::event('invoice_reissued', $invoice, ['number' => $invoice->number, 'total' => $invoice->fresh()->total], actor: $staff);
+        });
 
         return $invoice->fresh();
     }

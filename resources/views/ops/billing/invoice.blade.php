@@ -1,6 +1,10 @@
 @php use App\Support\Money; $manage = auth('staff')->user()->can('billing.manage');
     $editable = $manage && $invoice->uploadedPdf && ! $invoice->isDraft() && ! $invoice->isCredit() && $invoice->status !== 'void';
-    $editing = old('_form') === 'edit-invoice'; @endphp
+    $editing = old('_form') === 'edit-invoice';
+    // Round 26: generated invoices can be reopened to correct them, then issued again (same number and date).
+    $reopenable = $manage && ! $invoice->uploadedPdf && ! $invoice->isDraft() && ! $invoice->isCredit() && $invoice->status !== 'void';
+    $reopened = $invoice->isDraft() && $invoice->number;
+    $suggestedDue = $invoice->due_date ?? today()->addDays((int) \App\Services\Billing::profile()['payment_terms_days']); @endphp
 <x-layouts.ops :title="$invoice->label()">
     <div class="page-header">
         <div>
@@ -12,21 +16,30 @@
         </div>
         <div class="page-actions">
             @if ($editable)<button type="button" class="btn" data-modal-open="edit-invoice"><x-icon name="pencil" /> Edit Invoice</button>@endif
-            <a href="{{ route('ops.billing.invoice.pdf', $invoice) }}" class="btn"><x-icon name="download" /> PDF{{ $invoice->isDraft() ? ' preview' : '' }}</a>
+            @if ($reopenable)<button type="button" class="btn" data-modal-open="reopen-invoice"><x-icon name="pencil" /> Edit Invoice</button>@endif
+            <a href="{{ route('ops.billing.invoice.pdf', $invoice) }}" class="btn"><x-icon name="download" /> PDF{{ $invoice->isDraft() ? ' Preview' : '' }}</a>
             @if ($invoice->isDraft() && $manage)
-                <form method="POST" action="{{ route('ops.billing.invoice.discard', $invoice) }}" data-confirm="Discard this draft? Its work returns to Ready to bill.">@csrf @method('DELETE')<button type="submit" class="btn btn-ghost"><x-icon name="trash" /> Discard Draft</button></form>
-                <form method="POST" action="{{ route('ops.billing.invoice.issue', $invoice) }}" data-confirm="Issue this {{ $invoice->isCredit() ? 'credit memo' : 'invoice' }}? It gets its number and can no longer be edited.{{ $invoice->isCredit() ? '' : ' The client is emailed.' }}">@csrf<button type="submit" class="btn btn-primary"><x-icon name="check" /> Issue</button></form>
+                @unless ($reopened)<form method="POST" action="{{ route('ops.billing.invoice.discard', $invoice) }}" data-confirm="Discard this draft? Its work returns to Ready to Bill.">@csrf @method('DELETE')<button type="submit" class="btn btn-ghost"><x-icon name="trash" /> Discard Draft</button></form>@endunless
+                @if ($invoice->isCredit())
+                    <form method="POST" action="{{ route('ops.billing.invoice.issue', $invoice) }}" data-confirm="Issue this credit memo? It gets its number and is applied to invoice {{ $invoice->creditFor?->number }}.">@csrf<button type="submit" class="btn btn-primary"><x-icon name="check" /> Issue</button></form>
+                @else
+                    <button type="button" class="btn btn-primary" data-modal-open="issue-invoice"><x-icon name="check" /> {{ $reopened ? 'Issue Again' : 'Issue' }}</button>
+                @endif
             @endif
         </div>
     </div>
 
     @if ($invoice->isDraft())
-        <div class="alert alert-info"><x-icon name="info" /><span>Draft: review the lines, change quantities or prices (with a reason), add adjustments, then issue. The client cannot see drafts.</span></div>
+        @if ($reopened)
+            <div class="alert alert-warning"><x-icon name="pencil" /><span>Editing issued invoice {{ $invoice->number }}: change lines, quantities, prices or adjustments, then choose Issue Again. It keeps its number, invoice date and payments. The client cannot see it until it is issued again.</span></div>
+        @else
+            <div class="alert alert-info"><x-icon name="info" /><span>Draft: review the lines, change quantities or prices (with a reason), add adjustments, then issue. The client cannot see drafts.</span></div>
+        @endif
     @else
         @if ($invoice->uploadedPdf)
             <div class="alert alert-info"><x-icon name="file" /><span>Uploaded invoice: the PDF is the original. Download it with the PDF button.@if ($editable) Attached the wrong file or typed a wrong amount, number or date? Use Edit Invoice.@endif</span></div>
         @else
-            <div class="alert alert-info"><x-icon name="lock" /><span>Issued {{ $invoice->issued_at?->appDateTime() }}. Issued invoices are locked: correct them with a credit memo or an adjustment on the next invoice.</span></div>
+            <div class="alert alert-info"><x-icon name="lock" /><span>Issued {{ $invoice->issued_at?->appDateTime() }}.@if ($reopenable) Missed something? Use Edit Invoice to correct it and issue it again.@endif</span></div>
         @endif
     @endif
 
@@ -46,7 +59,7 @@
                                 @if ($invoice->isDraft() && $manage)
                                     <td class="text-right nowrap">
                                         <button type="button" class="btn btn-sm btn-ghost btn-icon" data-modal-open="line-{{ $line->id }}" aria-label="Edit line"><x-icon name="pencil" /></button>
-                                        <form method="POST" action="{{ route('ops.billing.invoice.line.remove', [$invoice, $line]) }}" class="inline-form" data-confirm="Remove this line? Its work returns to Ready to bill.">@csrf @method('DELETE')<button type="submit" class="btn btn-sm btn-ghost btn-icon" aria-label="Remove line"><x-icon name="trash" /></button></form>
+                                        <form method="POST" action="{{ route('ops.billing.invoice.line.remove', [$invoice, $line]) }}" class="inline-form" data-confirm="Remove this line? Its work returns to Ready to Bill.">@csrf @method('DELETE')<button type="submit" class="btn btn-sm btn-ghost btn-icon" aria-label="Remove line"><x-icon name="trash" /></button></form>
                                     </td>
                                 @endif
                             </tr>
@@ -135,7 +148,7 @@
                 <div class="card-body small">
                     <dl class="kv">
                         <dt>Issue Date</dt><dd>{{ $invoice->issue_date?->appDate() ?? 'On issue' }}</dd>
-                        <dt>Due Date</dt><dd>{{ $invoice->due_date?->appDate() ?? 'On issue' }}</dd>
+                        <dt>Due Date</dt><dd>{{ $invoice->due_date?->appDate() ?? 'Chosen on issue' }}</dd>
                         @if ($invoice->notes)<dt>Note</dt><dd>{{ $invoice->notes }}</dd>@endif
                     </dl>
                 </div>
@@ -161,6 +174,36 @@
                 </form>
             </dialog>
         @endforeach
+    @endif
+    @if ($invoice->isDraft() && $manage && ! $invoice->isCredit())
+        @php $issuing = old('_form') === 'issue-invoice'; @endphp
+        <dialog class="modal" id="issue-invoice" aria-labelledby="issue-invoice-title" @if ($issuing && $errors->any()) data-open-on-load @endif>
+            <form method="POST" action="{{ route('ops.billing.invoice.issue', $invoice) }}">
+                @csrf
+                <input type="hidden" name="_form" value="issue-invoice">
+                <div class="modal-header"><h3 id="issue-invoice-title">{{ $reopened ? 'Issue Invoice '.$invoice->number.' Again' : 'Issue Invoice' }}</h3><button type="button" class="btn btn-ghost btn-icon" data-modal-close aria-label="Close"><x-icon name="x" /></button></div>
+                <div class="modal-body stack">
+                    <p class="small muted mt-0">{{ $reopened ? 'The client sees the corrected invoice in the Client Portal. Its number, invoice date and payments stay the same.' : 'The invoice gets its number and today as its invoice date. The client sees it in the Client Portal.' }}</p>
+                    <x-field name="due_date" label="Due Date" id="issue-due-date" type="date" required :value="$issuing ? old('due_date') : $suggestedDue->toDateString()" />
+                </div>
+                <div class="modal-footer"><button type="button" class="btn" data-modal-close>Cancel</button><button type="submit" class="btn btn-primary"><x-icon name="check" /> {{ $reopened ? 'Issue Again' : 'Issue Invoice' }}</button></div>
+            </form>
+        </dialog>
+    @endif
+    @if ($reopenable)
+        @php $reopening = old('_form') === 'reopen-invoice'; @endphp
+        <dialog class="modal" id="reopen-invoice" aria-labelledby="reopen-invoice-title" @if ($reopening && $errors->any()) data-open-on-load @endif>
+            <form method="POST" action="{{ route('ops.billing.invoice.reopen', $invoice) }}">
+                @csrf
+                <input type="hidden" name="_form" value="reopen-invoice">
+                <div class="modal-header"><h3 id="reopen-invoice-title">Edit Invoice {{ $invoice->number }}</h3><button type="button" class="btn btn-ghost btn-icon" data-modal-close aria-label="Close"><x-icon name="x" /></button></div>
+                <div class="modal-body stack">
+                    <p class="small muted mt-0">The invoice opens for editing: change lines, quantities, prices or adjustments, then issue it again. It keeps its number, invoice date and payments. The client cannot see it while you edit it.</p>
+                    <x-field name="reason" label="Reason for the Change" id="reopen-reason" required maxlength="500" hint="For example: a search was missed." :value="$reopening ? old('reason') : ''" />
+                </div>
+                <div class="modal-footer"><button type="button" class="btn" data-modal-close>Cancel</button><button type="submit" class="btn btn-primary"><x-icon name="pencil" /> Edit Invoice</button></div>
+            </form>
+        </dialog>
     @endif
     @if ($editable)
         @php $paidBefore = $invoice->payments->where('note', \App\Services\Billing::PAID_BEFORE_UPLOAD)->sum(fn ($p) => Money::cents($p->amount));

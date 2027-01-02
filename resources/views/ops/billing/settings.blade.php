@@ -14,7 +14,7 @@
             <div class="grid grid-4">
                 <x-field name="invoice_prefix" label="Invoice Prefix" :value="$profile['invoice_prefix']" required hint="INV-2027-0001" />
                 <x-field name="credit_prefix" label="Credit Memo Prefix" :value="$profile['credit_prefix']" required />
-                <x-field name="payment_terms_days" label="Payment Terms (Days)" type="number" min="0" :value="$profile['payment_terms_days']" required />
+                <x-field name="payment_terms_days" label="Payment Terms (Days)" type="number" min="0" :value="$profile['payment_terms_days']" required hint="Suggests the due date when an invoice is issued. You choose the final date." />
                 <x-field name="tax_rate" label="Default tax rate (%)" type="number" step="0.01" min="0" :value="$profile['tax_rate']" required hint="Usually 0 for screening services; check with your accountant." />
             </div>
             <x-field name="payment_instructions" label="How to Pay" type="textarea" rows="3" :value="$profile['payment_instructions']" hint="Bank or ACH details, check address. Printed on every invoice." />

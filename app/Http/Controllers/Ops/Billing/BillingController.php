@@ -143,7 +143,7 @@ class BillingController extends Controller
 
     public function removeLine(Request $request, Invoice $invoice, InvoiceLine $line): RedirectResponse
     {
-        return $this->attempt(fn () => $this->billing->removeLine($line, $request->user('staff'), $request->input('reason')), 'Line removed. The work is back in Ready to bill.');
+        return $this->attempt(fn () => $this->billing->removeLine($line, $request->user('staff'), $request->input('reason')), 'Line removed. The work is back in Ready to Bill.');
     }
 
     public function addAdjustment(Request $request, Invoice $invoice): RedirectResponse
@@ -165,7 +165,26 @@ class BillingController extends Controller
 
     public function issue(Request $request, Invoice $invoice): RedirectResponse
     {
-        return $this->attempt(fn () => $this->billing->issue($invoice, $request->user('staff')), fn () => ($invoice->fresh()->isCredit() ? 'Credit memo ' : 'Invoice ').$invoice->fresh()->number.' issued'.($invoice->fresh()->isCredit() ? '.' : ' and the client notified.'));
+        // Round 26: staff choose the due date with the calendar; nothing is emailed.
+        $request->validate(['due_date' => [Rule::requiredIf(! $invoice->isCredit()), 'nullable', 'string', 'max:20']],
+            ['due_date.required' => 'Choose the due date.']);
+        $due = $this->date($request->input('due_date'));
+        if (! $invoice->isCredit() && ! $due) {
+            return back()->withErrors(['due_date' => 'Enter the due date as MM/DD/YYYY.'])->withInput();
+        }
+        $again = (bool) $invoice->number;
+
+        return $this->attempt(fn () => $this->billing->issue($invoice, $request->user('staff'), $due),
+            fn () => ($invoice->fresh()->isCredit() ? 'Credit memo ' : 'Invoice ').$invoice->fresh()->number.($again ? ' issued again with your changes.' : ' issued. The client sees it in the Client Portal.'));
+    }
+
+    /** Round 26: reopen an issued invoice to correct its lines and prices; it is issued again when done. */
+    public function reopen(Request $request, Invoice $invoice): RedirectResponse
+    {
+        $data = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:500']]);
+
+        return $this->attempt(fn () => $this->billing->reopenForEditing($invoice, $request->user('staff'), $data['reason']),
+            'Invoice '.$invoice->number.' is open for editing. Issue it again when you are done.');
     }
 
     public function discard(Request $request, Invoice $invoice): RedirectResponse
@@ -176,7 +195,7 @@ class BillingController extends Controller
             return back()->with('warning', $e->getMessage());
         }
 
-        return to_route('ops.billing.invoices')->with('status', 'Draft discarded. The work is back in Ready to bill.');
+        return to_route('ops.billing.invoices')->with('status', 'Draft discarded. The work is back in Ready to Bill.');
     }
 
     public function credit(Request $request, Invoice $invoice): RedirectResponse

@@ -73,7 +73,7 @@ class Invoice extends Model
 
     public function label(): string
     {
-        return $this->number ?? ($this->isCredit() ? 'Draft credit memo' : 'Draft invoice').' #'.$this->id;
+        return $this->number ?? ($this->isCredit() ? 'Draft Credit Memo' : 'Draft Invoice').' #'.$this->id;
     }
 
     /** Amount still owed (credit memos applied against this invoice reduce it). */

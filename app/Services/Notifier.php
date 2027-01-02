@@ -235,14 +235,16 @@ class Notifier
         $vars = ['number' => $invoice->number, 'amount' => Money::format($event === 'invoice_overdue' ? $invoice->balance() : $invoice->total, $invoice->currency),
             'due' => $invoice->due_date?->appDate() ?? '', 'client' => $company->name];
         [$subject, $body, $action] = $this->render($event, $company, $vars);
-        $notification = new PlatformNotification($event, $subject, $body, $action, route('portal.invoices.show', $invoice));
+        // Round 26: invoices are not emailed when issued; the client sees them (and a bell notification) in the portal.
+        $inAppOnly = $event === 'invoice_issued';
+        $notification = new PlatformNotification($event, $subject, $body, $action, route('portal.invoices.show', $invoice), $inAppOnly ? ['database'] : ['database', 'mail']);
 
         $ok = true;
         $users = $company->users()->where('is_active', true)->get()->filter(fn (ClientUser $u) => $u->can('invoices.view'));
         foreach ($users as $user) {
             $ok = $this->deliver(fn () => $user->notify($notification), null, $event) && $ok;
         }
-        if ($company->email && ! $users->contains(fn ($u) => strcasecmp($u->email, $company->email) === 0)) {
+        if (! $inAppOnly && $company->email && ! $users->contains(fn ($u) => strcasecmp($u->email, $company->email) === 0)) {
             $ok = $this->deliver(fn () => Notification::route('mail', $company->email)->notify($notification), null, $event) && $ok;
         }
 
