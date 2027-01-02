@@ -1722,9 +1722,7 @@ td.col-assigned [data-assigned="search"] { display: none; }
 .chat-read[hidden] { display: none; }
 .chat-read .icon { width: 13px; height: 13px; color: var(--accent); }
 .table-toolbar .search-box.sales-search { min-width: min(360px, 100%); }
-/* Completed findings the role may not change (round 26): a notice and a grayed-out, read-only form. */
-.alert-muted { background: var(--glass); color: var(--ink-2); border-color: var(--line); }
-.findings-locked strong { display: block; color: var(--ink); margin-bottom: 2px; }
+/* Completed findings the role may not change (round 26): a grayed-out, read-only form. */
 form.is-locked fieldset { opacity: .6; cursor: not-allowed; }
 form.is-locked fieldset * { cursor: not-allowed; }
 form.is-locked .input, form.is-locked .select, form.is-locked .textarea { background: var(--glass); }

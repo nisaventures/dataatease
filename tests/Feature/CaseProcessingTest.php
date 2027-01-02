@@ -626,12 +626,12 @@ class CaseProcessingTest extends TestCase
 
         // A draft (saved, not completed) can be changed again and again.
         $this->post("$url/results", ['save' => 'ongoing', 'fields' => ['record_found' => 'yes']])->assertRedirect();
-        $this->get($url)->assertOk()->assertDontSee('Completed Findings Are Locked');
+        $this->get($url)->assertOk()->assertDontSee('is-locked');
         $this->post("$url/results", ['save' => 'complete', 'fields' => ['record_found' => 'no']])->assertRedirect();
         $this->assertTrue($oig->fresh()->isCompleted());
 
         // Once completed: locked, grayed out, and the server refuses a change.
-        $this->get($url)->assertOk()->assertSee('Completed Findings Are Locked')->assertSee('is-locked')
+        $this->get($url)->assertOk()->assertDontSee('Completed Findings Are Locked')->assertSee('is-locked')
             ->assertDontSee('Reason for Changing Completed Findings')->assertDontSee('Save &amp; Complete', false);
         $this->post("$url/results", ['save' => 'ongoing', 'fields' => ['record_found' => 'yes'], 'reason' => 'Trying to change it'])->assertForbidden();
         $this->assertSame('no', $oig->fresh()->results->first()->data['record_found']);
@@ -639,6 +639,6 @@ class CaseProcessingTest extends TestCase
         // With the permission back, the change is allowed (with a reason).
         Role::findByName('Operations', 'staff')->givePermissionTo('results.edit');
         app(PermissionRegistrar::class)->forgetCachedPermissions();
-        $this->get($url)->assertOk()->assertDontSee('Completed Findings Are Locked')->assertSee('Reason for Changing Completed Findings');
+        $this->get($url)->assertOk()->assertDontSee('is-locked')->assertSee('Reason for Changing Completed Findings');
     }
 }

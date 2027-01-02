@@ -8,9 +8,7 @@
     $locked = $search->isCompleted() && $result && ! auth('staff')->user()->can('results.edit');
     $canSave = auth('staff')->user()->can('results.enter') && ! $locked;
 @endphp
-@if ($locked)
-    <div class="alert alert-muted findings-locked"><x-icon name="lock" /><span><strong>Completed Findings Are Locked</strong> Your role cannot change findings after a search is completed. An Owner can allow it under Staff &amp; Roles (Edit completed findings).</span></div>
-@endif
+{{-- Round 26: completed findings the role may not change show as a grayed-out, read-only form (no notice). --}}
 <form method="POST" action="{{ route('ops.cases.search.save', [$order, $search->id]) }}" novalidate @class(['is-locked' => $locked])>
     @csrf
     @if ($entry)<input type="hidden" name="entry_id" value="{{ $entry->id }}">@endif
