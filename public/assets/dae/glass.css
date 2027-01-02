@@ -1728,3 +1728,4 @@ td.col-assigned [data-assigned="search"] { display: none; }
 form.is-locked fieldset { opacity: .6; cursor: not-allowed; }
 form.is-locked fieldset * { cursor: not-allowed; }
 form.is-locked .input, form.is-locked .select, form.is-locked .textarea { background: var(--glass); }
+.tab .tab-count { margin-left: 6px; box-shadow: none; vertical-align: 1px; }

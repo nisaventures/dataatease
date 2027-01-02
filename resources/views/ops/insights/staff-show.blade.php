@@ -4,7 +4,7 @@
     $d = $detail;
 @endphp
 <x-layouts.ops :title="$member->name.' – Staff quality'">
-    <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{{ route('ops.insights.staff', $q) }}">Staff Quality</a><span aria-hidden="true">/</span><span>{{ $member->name }}</span></nav>
+    <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{{ route('ops.insights.staff', $q) }}">Team Management</a><span aria-hidden="true">/</span><span>{{ $member->name }}</span></nav>
     <div class="page-header">
         <div><h1>{{ $member->name }}</h1><p>Quality and productivity for the chosen period.</p></div>
         <div class="page-actions">@can('audit.view')<a href="{{ route('ops.activity.index', ['actor' => 'staff:'.$member->id, 'from' => $from->toDateString(), 'until' => $until->toDateString()]) }}" class="btn"><x-icon name="activity" /> Their Activity</a>@endcan</div>

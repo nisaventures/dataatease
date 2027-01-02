@@ -78,7 +78,7 @@ class NotificationsTest extends TestCase
         $this->assertSame(['form_submitted_staff'], $this->sentEvents($this->staff));
 
         Notification::assertSentTo($this->creator, PlatformNotification::class, function (PlatformNotification $n, array $channels) use ($order) {
-            return $channels === ['mail', 'database'] && str_contains($n->url, "/portal/orders/{$order->uuid}") && ! str_contains($n->body, '6789');
+            return $channels === ['database', 'mail'] && str_contains($n->url, "/portal/orders/{$order->uuid}") && ! str_contains($n->body, '6789');
         });
     }
 
@@ -247,7 +247,7 @@ class NotificationsTest extends TestCase
         $assigned = Notification::sent($ops, PlatformNotification::class)->firstWhere('event', 'case_assigned');
         $this->assertNotNull($assigned);
         $this->assertStringContainsString('assigned you the case', $assigned->body);
-        $this->assertSame(['mail', 'database'], $assigned->via($ops));
+        $this->assertSame(['database', 'mail'], $assigned->via($ops));
         $this->assertNotContains('case_assigned', $this->sentEvents($owner));
 
         // Owner completes the search: the assignee gets a team update in the bell only (email is off by default).

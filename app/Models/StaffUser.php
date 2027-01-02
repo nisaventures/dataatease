@@ -93,6 +93,18 @@ class StaffUser extends Authenticatable
         return $roles->contains(fn ($role) => (bool) ($policy[$role] ?? true));
     }
 
+    /** Owners do not request or take time off (round 26): they are left out of every time off list. */
+    public function takesTimeOff(): bool
+    {
+        return ! $this->hasRole('Owner', 'staff');
+    }
+
+    /** Staff who take time off: everyone except Owners. */
+    public function scopeWhoTakeTimeOff($query)
+    {
+        return $query->whereDoesntHave('roles', fn ($q) => $q->where('name', 'Owner')->where('guard_name', 'staff'));
+    }
+
     /** Staff are asked for a code only when their role requires it (even if they set one up earlier). */
     public function asksForTwoFactor(): bool
     {

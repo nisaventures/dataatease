@@ -110,4 +110,16 @@ class TimeOffRequest extends Model
 
         return $this->start_date->isSameDay($this->end_date) ? $from : $from.' – '.$this->end_date->appDate();
     }
+
+    /** Requests by staff who take time off (Owners are left out, round 26). */
+    public function scopeFromEmployees($query)
+    {
+        return $query->whereHas('staff', fn ($q) => $q->whoTakeTimeOff());
+    }
+
+    /** Pending requests an approver still has to review (the sidebar badge). */
+    public static function waitingForReview(): int
+    {
+        return static::where('status', 'pending')->fromEmployees()->count();
+    }
 }

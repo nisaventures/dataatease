@@ -22,8 +22,8 @@
             ['Billing', 'receipt', 'ops.billing.overview', null, 'billing.view'],
             ['Sales', 'globe', 'ops.sales.index', null, 'sales.manage'],
             ['Insights', 'chart', 'ops.insights.overview', null, 'insights.view'],
-            ['Staff Quality', 'trending', 'ops.insights.staff', null, 'staff-quality.view', ['ops.time-off.*']],
-            ['Time Off', 'calendar', 'ops.time-off.index', null, null, [], 'staff-quality.view'], // for staff who do not see Staff Quality
+            ['Team Management', 'trending', 'ops.insights.staff', null, 'staff-quality.view', ['ops.time-off.*']],
+            ['Time Off', 'calendar', 'ops.time-off.index', null, null, [], 'staff-quality.view'], // for staff who do not see Team Management
             ['Activity Explorer', 'activity', 'ops.activity.index', null, 'audit.view'],
         ],
         'Administration' => [
@@ -65,6 +65,9 @@
                         @endphp
                         <a href="{{ route($route) }}" class="nav-link" @if ($active) aria-current="page" @endif title="{{ $label }}" @isset($hotkeys[$route]) data-hotkey="g {{ $hotkeys[$route] }}" aria-keyshortcuts="G {{ strtoupper($hotkeys[$route]) }}" @endisset>
                             <x-icon :name="$icon" /><span class="nav-label">{{ $label }}</span>
+                            @if (in_array($route, ['ops.insights.staff', 'ops.time-off.index'], true) && $staff->can('time-off.review') && ($toReview = \App\Models\TimeOffRequest::waitingForReview()))
+                                <span class="nav-count nav-count-alert" aria-label="{{ $toReview }} time off {{ str('request')->plural($toReview) }} waiting for review">{{ $toReview > 99 ? '99+' : $toReview }}</span>
+                            @endif
                             @if ($route === 'ops.chat.index')
                                 @php $chatUnread = app(\App\Services\TeamChat::class)->unreadTotal($staff); @endphp
                                 <span class="nav-count nav-count-alert" data-chat-badge data-url="{{ route('ops.chat.unread') }}" @if (! $chatUnread) hidden @endif aria-label="{{ $chatUnread }} unread {{ str('message')->plural($chatUnread) }}">{{ $chatUnread > 99 ? '99+' : ($chatUnread ?: '') }}</span>

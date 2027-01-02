@@ -100,7 +100,7 @@ return [
             'label' => 'Time Off Requested', 'audience' => 'staff', 'permission' => 'time-off.review', 'scope' => 'Requests to review',
             'description' => 'A staff member requested time off and it is waiting for review (reviewers only).',
             'subject' => 'Time off request: {staff} ({period})',
-            'body' => '{staff} requested {type} for {period} ({days}). Please approve or reject it under Staff Quality > Time Off.',
+            'body' => '{staff} requested {type} for {period} ({days}). Please approve or reject it under Team Management > Time Off.',
             'action' => 'Review the request',
         ],
         'time_off_reviewed' => [

@@ -19,7 +19,9 @@ class PlatformNotification extends Notification
         public readonly string $body,
         public readonly string $action,
         public readonly string $url,
-        public readonly array $channels = ['mail', 'database'],
+        // In-app first: if the email then fails (mail server down or misconfigured), the in-app
+        // notification and the bell badge are already saved (round 26).
+        public readonly array $channels = ['database', 'mail'],
     ) {}
 
     public function via(object $notifiable): array

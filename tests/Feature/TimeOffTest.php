@@ -96,13 +96,50 @@ class TimeOffTest extends TestCase
         $row = $page->viewData('ptoBalance')->firstWhere('staff.id', $employee->id);
         $this->assertSame(1.0, $row['types']['sick']);
         $this->assertSame(1.0, $row['total']);
-        $this->assertNotNull($page->viewData('ptoBalance')->firstWhere('staff.id', $owner->id), 'Everyone is listed, also with no days.');
+        $this->assertNull($page->viewData('ptoBalance')->firstWhere('staff.id', $owner->id), 'Owners take no time off, so they are not listed (round 26).');
         $this->get('/ops?off=pto&pto=nonsense')->assertOk()->assertViewHas('ptoPeriod', 'month');
     }
 
     public function test_holidays_and_email_are_not_in_the_sidebar(): void
     {
         $this->signInStaff();
-        $this->get('/ops')->assertOk()->assertDontSee('>Holidays<', false)->assertDontSee('href="'.route('ops.email.index').'" class="nav-link"', false)->assertSee('Staff Quality');
+        $this->get('/ops')->assertOk()->assertDontSee('>Holidays<', false)->assertDontSee('href="'.route('ops.email.index').'" class="nav-link"', false)->assertSee('Team Management');
+    }
+
+    public function test_owner_sees_pending_requests_badge_and_takes_no_time_off_and_approved_cannot_be_canceled(): void
+    {
+        $owner = $this->signInStaff();
+        $employee = $this->signInStaff('Operations');
+        $this->post('/ops/time-off', ['type' => 'vacation', 'start_date' => '01/04/2027', 'end_date' => '01/05/2027', 'duration' => 'full_day'])->assertSessionHas('status');
+        $this->post('/ops/time-off', ['type' => 'sick', 'start_date' => '01/11/2027', 'duration' => 'full_day'])->assertSessionHas('status');
+        $this->assertSame(2, $owner->notifications()->count(), 'In-app notifications for the Owner (no fake: real delivery).');
+        // An old Owner request from before this change is ignored everywhere.
+        TimeOffRequest::create(['staff_user_id' => $owner->id, 'type' => 'vacation', 'start_date' => '2027-01-06', 'end_date' => '2027-01-06', 'duration' => 'full_day', 'days' => 1, 'status' => 'pending']);
+
+        $this->actingAs($owner, 'staff');
+        $this->assertSame(2, TimeOffRequest::waitingForReview());
+        $page = $this->get('/ops/time-off?year=2027')->assertOk()
+            ->assertDontSee('Request Time Off')->assertDontSee('My Requests')->assertDontSee('My Days Off')
+            ->assertSee('Team Management')->assertSee('2 time off requests waiting for review');
+        $this->assertCount(2, $page->viewData('pending'));
+        $this->assertSame([$employee->id], collect($page->viewData('summary'))->pluck('staff.id')->all());
+        $this->assertFalse($page->viewData('staffList')->contains('id', $owner->id));
+        $this->post('/ops/time-off', ['type' => 'vacation', 'start_date' => '02/01/2027', 'duration' => 'full_day'])->assertForbidden();
+        $this->get('/ops')->assertOk()->assertSee('2 time off requests waiting for review');
+
+        $vacation = TimeOffRequest::where('staff_user_id', $employee->id)->where('type', 'vacation')->first();
+        $this->put("/ops/time-off/{$vacation->id}/review", ['decision' => 'approved']);
+        $this->get('/ops')->assertSee('1 time off request waiting for review');
+
+        // The employee cannot cancel approved time off (no button, and the server refuses); a pending one can be withdrawn.
+        $this->actingAs($employee, 'staff');
+        $this->get('/ops/time-off')->assertOk()->assertSee('My Requests')->assertDontSee('time off requests waiting');
+        $page = $this->get('/ops/time-off')->getContent();
+        $this->assertStringNotContainsString(route('ops.time-off.cancel', $vacation->id).'"', $page);
+        $this->post(route('ops.time-off.cancel', $vacation->id))->assertSessionHas('warning');
+        $this->assertSame('approved', $vacation->fresh()->status);
+        $sick = TimeOffRequest::where('staff_user_id', $employee->id)->where('type', 'sick')->first();
+        $this->post(route('ops.time-off.cancel', $sick->id))->assertSessionHas('status');
+        $this->assertSame('canceled', $sick->fresh()->status);
     }
 }

@@ -62,7 +62,7 @@ class DashboardController extends Controller
             'offView' => $offView = ($request->query('off') === 'pto' && $request->user('staff')->can('time-off.review')) ? 'pto' : 'who',
             'ptoPeriod' => $ptoPeriod = $request->query('pto') === 'year' ? 'year' : 'month',
             'ptoBalance' => $offView === 'pto' ? self::ptoBalance($ptoPeriod) : collect(),
-            'timeOff' => TimeOffRequest::where('status', 'approved')->whereDate('end_date', '>=', today())->whereDate('start_date', '<=', today()->addDays(7))
+            'timeOff' => TimeOffRequest::where('status', 'approved')->fromEmployees()->whereDate('end_date', '>=', today())->whereDate('start_date', '<=', today()->addDays(7))
                 ->with('staff')->orderBy('start_date')->limit(10)->get(),
         ]);
     }
@@ -77,7 +77,7 @@ class DashboardController extends Controller
     {
         $from = $period === 'year' ? now()->startOfYear() : now()->startOfMonth();
         $until = $period === 'year' ? now()->endOfYear() : now()->endOfMonth();
-        $rows = StaffUser::where('is_active', true)->orderBy('name')->get(['id', 'name'])
+        $rows = StaffUser::where('is_active', true)->whoTakeTimeOff()->orderBy('name')->get(['id', 'name'])
             ->mapWithKeys(fn (StaffUser $s) => [$s->id => ['staff' => $s, 'types' => array_fill_keys(array_keys(TimeOffRequest::TYPES), 0.0), 'total' => 0.0]])->all();
         $requests = TimeOffRequest::where('status', 'approved')->whereIn('staff_user_id', array_keys($rows))
             ->whereDate('start_date', '<=', $until)->whereDate('end_date', '>=', $from)->get();

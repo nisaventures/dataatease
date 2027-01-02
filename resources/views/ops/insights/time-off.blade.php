@@ -9,12 +9,13 @@
 <x-layouts.ops title="Time Off">
     <div class="page-header">
         <div>
-            <h1>{{ $me->can('staff-quality.view') ? 'Staff Quality' : 'Time Off' }}</h1>
-            <p>Request time off and follow its review.@if ($reviewer) Approve or reject requests, and see the days each employee has taken by month or for the year.@endif Sundays are not counted as days off.</p>
+            <h1>{{ $me->can('staff-quality.view') ? 'Team Management' : 'Time Off' }}</h1>
+            <p>@if ($takes)Request time off and follow its review.@endif @if ($reviewer)Approve or reject requests, and see the days each employee has taken by month or for the year.@endif Sundays are not counted as days off.</p>
         </div>
     </div>
     @can('staff-quality.view')@include('ops.insights._tabs')@endcan
 
+    @if ($takes)
     <div class="grid grid-2">
         <section class="card" id="request">
             <div class="card-header"><h3>Request Time Off</h3></div>
@@ -47,7 +48,7 @@
                                 @if ($r->review_note)<span class="xsmall muted"><br>Note: {{ $r->review_note }}</span>@endif</span>
                             <span class="row nowrap">
                                 <span class="badge {{ $badge[$r->status] }}">{{ T::STATUSES[$r->status] }}</span>
-                                @if (in_array($r->status, ['pending', 'approved'], true) && $r->end_date->gte(today()))
+                                @if ($r->status === 'pending')
                                     <form method="POST" action="{{ route('ops.time-off.cancel', $r->id) }}" data-confirm="Cancel this time off request?">@csrf<button class="btn btn-sm btn-ghost">Cancel</button></form>
                                 @endif
                             </span>
@@ -92,9 +93,10 @@
             @endif
         </div>
     </section>
+    @endif
 
     @if ($reviewer)
-        <section class="card mt-2" id="review">
+        <section class="card {{ $takes ? 'mt-2' : '' }}" id="review">
             <div class="card-header"><h3>Waiting for Review</h3>@if ($pending->isNotEmpty())<span class="badge badge-accent no-dot">{{ $pending->count() }}</span>@endif</div>
             <div class="card-body">
                 @forelse ($pending as $r)

@@ -162,3 +162,10 @@ On cPanel the web folder (`public_html/data`, `public_path()`) is separate from 
 ## Editing findings (round 26)
 
 Anyone with `results.enter` can enter and change findings while a search is not completed (drafts). `results.edit` ("Edit completed findings") controls only changes to a completed search's findings (with a reason) and the Edit Report screen. Without it, a completed search shows a "Completed Findings Are Locked" notice and a grayed-out, read-only form, and the server refuses the change (403).
+
+## Time off and notifications (round 26)
+
+- Owners do not take time off: `StaffUser::takesTimeOff()` / scope `whoTakeTimeOff()` and `TimeOffRequest::fromEmployees()` leave them out of the request form, My Requests, My Days Off, the review list, the reports, the employee filter and the dashboard widgets.
+- Only a pending request can be canceled; approved time off stays.
+- Reviewers see a red count of pending requests on the Team Management (formerly Staff Quality) menu item and on the Time Off tab.
+- `PlatformNotification` sends in-app first, then email: an email that fails no longer costs the in-app notification and the bell badge.
