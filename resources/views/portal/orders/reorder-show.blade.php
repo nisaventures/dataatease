@@ -31,6 +31,7 @@
                     <span class="label">Reused From {{ $source->reference }}</span>
                     @if ($onFileList->isNotEmpty())
                         <div class="type-list">@foreach ($onFileList as $label)<span class="type-chip"><x-icon name="check" /> {{ $label }}</span>@endforeach</div>
+                        @if ($covered->isNotEmpty())<p class="small muted mt-0 mb-0">Covers: {{ $covered->implode(', ') }}.</p>@endif
                     @else
                         <p class="small muted mt-0 mb-0">The earlier form was not filled in, so the details are asked for as on a new order.</p>
                     @endif

@@ -10,6 +10,7 @@ use App\Services\OrderPlacement;
 use App\Services\Reorder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use RuntimeException;
@@ -45,13 +46,15 @@ class ReorderController extends Controller
         $source = $this->source($request, $order);
         $available = Product::active()->pluck('id')->all();
         $previous = $source->searches->pluck('product_id')->all();
+        $onFile = $source->entries()->get()->groupBy('section_key')->map->count();
 
         return view('portal.orders.reorder-show', [
             'source' => $source,
             'products' => ProductCategory::group(Product::active()->ordered()->get()),
             'selected' => array_values(array_intersect($previous, $available)),
             'unavailable' => $source->searches->reject(fn ($s) => in_array($s->product_id, $available, true))->map(fn ($s) => $s->product?->name)->filter()->values(),
-            'onFile' => $source->entries()->get()->groupBy('section_key')->map->count(),
+            'onFile' => $onFile,
+            'covered' => $this->coveredSearches($source, $onFile),
         ]);
     }
 
@@ -84,6 +87,26 @@ class ReorderController extends Controller
 
         return redirect()->route('portal.orders.show', $new)->with($result['sent'] ? 'status' : 'warning',
             "Order {$new->reference} created from {$source->reference}. The applicant fills in only what is missing and signs the new authorization. ".$result['message']);
+    }
+
+    /**
+     * Searches of the earlier order whose details are all on file (round 27), named under the reused
+     * details so a search without a form section of its own (e.g., OIG: personal details only) is listed too.
+     *
+     * @param  Collection<string, int>  $onFile
+     * @return Collection<int, string>
+     */
+    private function coveredSearches(Order $source, $onFile)
+    {
+        $person = $source->applicant;
+        if (! $person->date_of_birth && ! $person->national_id_last4) {
+            return collect(); // every search needs the personal details
+        }
+
+        return $source->searches()->with('product.requirements')->get()
+            ->filter(fn ($s) => $s->product && $s->product->requirements->every(
+                fn ($r) => $r->section_key === 'identity' || ($onFile[$r->section_key] ?? 0) >= max(1, (int) $r->min_entries)))
+            ->map(fn ($s) => $s->product->name)->unique()->values();
     }
 
     private function source(Request $request, string $uuid): Order

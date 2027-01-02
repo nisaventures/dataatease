@@ -84,6 +84,7 @@ class ReorderTest extends TestCase
 
         $this->get(route('portal.orders.reorder.show', $old))->assertOk()
             ->assertSee('Reorder for Jamie Rivera')->assertSee('Personal Details')->assertSee('Employment History (1)')
+            ->assertSee('Covers: ')->assertSee('Employment Verification, ')->assertSee(Product::where('legacy_id', 5)->value('name').'.')
             ->assertSee('value="'.$this->products(3)[0].'" checked', false)
             ->assertDontSee('123-45-6789');
 
