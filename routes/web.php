@@ -372,6 +372,7 @@ Route::prefix('portal')->name('portal.')->group(function () use ($authRoutes) {
 
         // Orders (Part 3 minimum: place, invite or fill on behalf, follow the form). Part 4 completes this area.
         Route::middleware('permission:orders.view,client')->group(function () {
+            Route::get('search', [Portal\SearchController::class, 'index'])->middleware('throttle:240,1')->name('search');
             Route::get('orders', [Portal\OrderController::class, 'index'])->name('orders.index');
             Route::get('orders/new', [Portal\OrderController::class, 'create'])->middleware('permission:orders.create,client')->name('orders.create');
             Route::post('orders', [Portal\OrderController::class, 'store'])->middleware('permission:orders.create,client')->name('orders.store');

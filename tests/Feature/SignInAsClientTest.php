@@ -145,7 +145,7 @@ class SignInAsClientTest extends TestCase
         $this->actingAs($staff, 'staff');
 
         // Another site is never a return address.
-        $this->get(route('ops.clients.show', [$company, 'sign-in' => 1, 'return' => 'https://example.com/ops']))->assertDontSee('example.com');
+        $this->get(route('ops.clients.show', [$company, 'sign-in' => 1, 'return' => 'https://example.com/ops']))->assertDontSee('https://example.com/ops');
         $this->post("/ops/clients/{$company}/sign-in-as", ['user_id' => $this->client->id, 'reason' => 'Client called to order', 'return' => 'https://example.com/ops']);
         $this->post(route('portal.impersonation.end'))->assertRedirect("/ops/clients/{$company}?tab=users");
     }

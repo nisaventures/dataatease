@@ -56,3 +56,4 @@ portal/orders/39182d5a-fb13-4f61-b930-58b246732f6f
 portal/orders/reorder/39182d5a-fb13-4f61-b930-58b246732f6f
 ops/cases/39182d5a-fb13-4f61-b930-58b246732f6f/searches/15
 ops/billing/invoices/1
+portal/search?q=sam

@@ -1778,3 +1778,25 @@ dialog.modal.modal-notice { width: min(400px, calc(100% - 32px)); text-align: ce
 /* Round 27: a collapsible card's title with a short line under it (never squeezed side by side). */
 .summary-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .summary-sub { font-size: 13px; font-weight: 400; color: var(--muted); }
+
+/* Client Portal quick search (round 27) */
+.quick-search { position: relative; width: min(420px, 100%); }
+.quick-search .search-box { width: 100%; }
+.quick-search-panel { position: absolute; top: calc(100% + 8px); left: 0; right: 0; z-index: 40; border-radius: var(--r-lg); padding: 8px; max-height: min(70vh, 520px); overflow-y: auto; box-shadow: var(--glass-highlight), var(--shadow-lg); }
+.quick-search-panel[hidden] { display: none; }
+.quick-search-group + .quick-search-group { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+.quick-search-heading { display: block; padding: 6px 10px 4px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.quick-search-item { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: var(--r-md); color: var(--ink); text-decoration: none; }
+.quick-search-item:hover, .quick-search-item:focus-visible { background: var(--accent-soft); outline: none; }
+.quick-search-icon { flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--glass); border: 1px solid var(--line); color: var(--accent-strong); }
+.quick-search-icon svg { width: 16px; height: 16px; }
+.quick-search-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.quick-search-text strong { font-size: 14px; font-weight: 600; }
+.quick-search-text span { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.quick-search-item .badge { flex: none; }
+.quick-search-note { margin: 0; padding: 12px 10px; font-size: 14px; color: var(--muted); }
+.quick-search-all { display: block; margin-top: 6px; padding: 10px; border-top: 1px solid var(--line); font-size: 14px; font-weight: 600; text-align: center; color: var(--accent-strong); text-decoration: none; border-radius: 0 0 var(--r-md) var(--r-md); }
+.quick-search-all:hover, .quick-search-all:focus-visible { background: var(--accent-soft); outline: none; }
+.quick-search-page { padding: 0 12px 12px; }
+.quick-search-page .quick-search-group:first-child { border-top: 1px solid var(--line); padding-top: 8px; }
+@media (max-width: 900px) { .quick-search { width: 100%; } }

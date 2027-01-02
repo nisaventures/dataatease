@@ -73,8 +73,16 @@
             @if (! $preview && ! $signedInAs)
                 <a href="{{ route('portal.notifications.preferences') }}" class="menu-item" role="menuitem"><x-icon name="bell" /> My Notifications</a>
             @endif
+            @if (! $preview)
+                {{-- Round 27: moved here from the dashboard header. --}}
+                @if (request()->routeIs('portal.dashboard'))
+                    <button type="button" class="menu-item" role="menuitem" data-modal-open="customize-dashboard"><x-icon name="dashboard" /> Customize View</button>
+                @else
+                    <a href="{{ route('portal.dashboard', ['customize' => 1]) }}" class="menu-item" role="menuitem"><x-icon name="dashboard" /> Customize View</a>
+                @endif
+            @endif
             @if (! $preview && $client->can('company.edit'))
-                <a href="{{ route('portal.company.edit') }}" class="menu-item" role="menuitem"><x-icon name="building" /> Company profile</a>
+                <a href="{{ route('portal.company.edit') }}" class="menu-item" role="menuitem"><x-icon name="building" /> Company Profile</a>
             @endif
             <form method="POST" action="{{ route('portal.logout') }}">
                 @csrf

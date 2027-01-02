@@ -31,7 +31,7 @@
 </div>
 
 @if ($layoutUrl)
-    <dialog class="modal" id="customize-dashboard" aria-labelledby="customize-title">
+    <dialog class="modal" id="customize-dashboard" aria-labelledby="customize-title" @if (request()->boolean('customize')) data-open-on-load @endif>
         <form method="POST" action="{{ $layoutUrl }}">
             @csrf @method('PUT')
             <input type="hidden" name="customize" value="1">

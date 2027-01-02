@@ -2273,3 +2273,40 @@ document.querySelectorAll('dialog[data-close-href]').forEach(function (d) {
   d.addEventListener('submit', function () { submitting = true; });
   d.addEventListener('close', function () { if (!submitting) { location.href = d.getAttribute('data-close-href'); } });
 });
+
+/*
+ * Client Portal quick search (round 27): as you type, the top matching orders and actions appear under
+ * the box. Arrow keys move through them, Enter opens the chosen one (or all results), Escape closes.
+ */
+(function () {
+  document.querySelectorAll('form[data-quick-search]').forEach(function (form) {
+    var box = form.querySelector('[data-quick-search-input]');
+    var panel = form.querySelector('[data-quick-search-panel]');
+    if (!box || !panel || !window.fetch) { return; }
+    var timer = null, controller = null, last = '';
+    function items() { return Array.prototype.slice.call(panel.querySelectorAll('[data-quick-search-item]')); }
+    function close() { panel.hidden = true; box.setAttribute('aria-expanded', 'false'); }
+    function open() { panel.hidden = false; box.setAttribute('aria-expanded', 'true'); }
+    function run() {
+      var q = box.value.trim();
+      if (q.length < 2) { last = q; close(); return; }
+      if (q === last && !panel.hidden) { return; }
+      last = q;
+      if (controller) { controller.abort(); }
+      controller = new AbortController();
+      fetch(form.action + '?dropdown=1&q=' + encodeURIComponent(q), { headers: { 'X-Requested-With': 'fetch' }, credentials: 'same-origin', signal: controller.signal })
+        .then(function (r) { return r.ok ? r.text() : Promise.reject(r.status); })
+        .then(function (html) { panel.innerHTML = html; open(); })
+        .catch(function () {});
+    }
+    box.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 200); });
+    box.addEventListener('focus', function () { if (panel.innerHTML && box.value.trim().length >= 2) { open(); } });
+    form.addEventListener('keydown', function (e) {
+      var list = items(), i = list.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown' && list.length) { e.preventDefault(); if (panel.hidden) { open(); } (list[i + 1] || list[0]).focus(); }
+      else if (e.key === 'ArrowUp' && list.length) { e.preventDefault(); if (i <= 0) { box.focus(); } else { list[i - 1].focus(); } }
+      else if (e.key === 'Escape') { close(); box.focus(); }
+    });
+    document.addEventListener('click', function (e) { if (!form.contains(e.target)) { close(); } });
+  });
+}());

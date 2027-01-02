@@ -28,7 +28,6 @@
                     </div>
                 </div>
             @endif
-            <button type="button" class="btn" data-modal-open="customize-dashboard"><x-icon name="settings" /> Customize View</button>
         </div>
     </div>
     @php $link = fn (array $q, string $anchor) => route('ops.dashboard', array_merge(request()->only(['clients', 'trend', 'client', 'off', 'pto']), $q)).'#'.$anchor; @endphp

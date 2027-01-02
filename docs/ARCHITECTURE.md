@@ -215,3 +215,7 @@ Changing or clearing a value in saved (draft) findings needs a reason, like chan
 ### Text that fits (round 27)
 - `tools/ui-check/fit.js` checks every page at 1440, 1024 and 390px for inputs, selects and placeholders whose text is cut off, and for pages that scroll sideways. Run it before delivering UI changes.
 - Fixed from its first run: shorter placeholders (Team Chat "Search chats", top bar "Name, ID or client", Search page, Sales, Reorder, search picker); the top bar title no longer shrinks (the search box gives way); main-plus-side layouts keep the side column at least 270px wide; the payment and attempt forms stack their fields; client price boxes are wider; collapsible card titles put their note on a second line.
+
+### Client Portal search; Customize View in the account menu (round 27)
+- `Portal\SearchController` (`/portal/search`, route `portal.search`): the company's own orders (scoped with `Order::forCompany`) by applicant name (every word), email, Order ID or client reference, plus quick actions filtered by permission. `?dropdown=1` returns only the short list (`portal/search/_results`) that the dashboard box shows as you type (glass.js `form[data-quick-search]`); Enter opens the full page.
+- The portal dashboard header has the search box instead of the Customize View and New Order buttons (New Order is in the top navigation). Customize View is in the account menu in both areas; off the dashboard it links to the dashboard with `?customize=1`, which opens the dialog.
