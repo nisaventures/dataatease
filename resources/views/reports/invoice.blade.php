@@ -22,7 +22,8 @@
     .lines td { padding: 6px; border-bottom: 1px solid #e3e3e3; vertical-align: top; }
     .lines tr.group td { font-weight: bold; background: #faf3f7; border-bottom: 1px solid #e8cfdc; padding-top: 7px; }
     .lines td.indent { padding-left: 16px; }
-    .r { text-align: right; white-space: nowrap; }
+    .r, .lines th.r, .lines td.r { text-align: right; white-space: nowrap; } /* headings line up with their numbers (round 26) */
+    .lines .c-qty { width: 7%; } .lines .c-base { width: 14%; } .lines .c-fee { width: 17%; } .lines .c-total { width: 13%; }
     table.totals { border-collapse: collapse; }
     .totals td { padding: 4px 6px; }
     .totals .grand td { font-weight: bold; font-size: 11pt; border-top: 1.5px solid #1d1d24; }
@@ -56,18 +57,17 @@
     </td>
     <td>
         <table class="facts" style="float:right">
-            <tr><td class="muted">Issue date</td><td>{{ $invoice->issue_date?->appDate() ?? '—' }}</td></tr>
-            @unless ($invoice->isCredit())<tr><td class="muted">Due date</td><td>{{ $invoice->due_date?->appDate() ?? '—' }}</td></tr>@endunless
-            @if ($invoice->period_start)<tr><td class="muted">Service period</td><td>{{ $invoice->period_start->appDate() }} – {{ $invoice->period_end?->appDate() }}</td></tr>@endif
-            @if ($invoice->creditFor)<tr><td class="muted">For invoice</td><td>{{ $invoice->creditFor->number }}</td></tr>@endif
-            <tr><td class="muted">Currency</td><td>{{ $invoice->currency }}</td></tr>
+            <tr><td class="muted">Issue Date</td><td>{{ $invoice->issue_date?->appDate() ?? '—' }}</td></tr>
+            @unless ($invoice->isCredit())<tr><td class="muted">Due Date</td><td>{{ $invoice->due_date?->appDate() ?? '—' }}</td></tr>@endunless
+            @if ($invoice->period_start)<tr><td class="muted">Service Period</td><td>{{ $invoice->period_start->appDate() }} – {{ $invoice->period_end?->appDate() }}</td></tr>@endif
+            @if ($invoice->creditFor)<tr><td class="muted">For Invoice</td><td>{{ $invoice->creditFor->number }}</td></tr>@endif
         </table>
     </td>
 </tr></table>
 
 {{-- Round 25: grouped by Order ID and applicant; each search shows its base price and third-party fee, and the row total. --}}
 <table class="lines">
-    <thead><tr><th>Order ID · Applicant · Search</th><th class="r">Qty</th><th class="r">Base Price</th><th class="r">Third-Party Fee</th><th class="r">Total</th></tr></thead>
+    <thead><tr><th>Order ID · Applicant · Search</th><th class="r c-qty">Qty</th><th class="r c-base">Base Price</th><th class="r c-fee">Third-Party Fee</th><th class="r c-total">Total</th></tr></thead>
     <tbody>
     @foreach ($invoice->groupedLines() as $group)
         <tr class="group"><td colspan="5">{{ $group['title'] ?? 'Other' }}</td></tr>

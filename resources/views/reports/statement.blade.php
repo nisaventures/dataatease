@@ -8,7 +8,7 @@
     h1 { font-size: 15pt; margin: 14px 0 2px; } .muted { color: #666; }
     table { width: 100%; border-collapse: collapse; margin-top: 12px; }
     th { text-align: left; font-size: 7.5pt; text-transform: uppercase; color: #555; border-bottom: 1.5px solid #1d1d24; padding: 5px; }
-    td { padding: 5px; border-bottom: 1px solid #e3e3e3; } .r { text-align: right; white-space: nowrap; }
+    td { padding: 5px; border-bottom: 1px solid #e3e3e3; } .r, th.r { text-align: right; white-space: nowrap; }
     .sum td { font-weight: bold; border-top: 1.5px solid #1d1d24; }
 </style></head>
 <body>
@@ -26,7 +26,7 @@
         <tr><td colspan="6" class="muted">No invoices or credit memos in the last 12 months.</td></tr>
     @endif
     </tbody>
-    <tfoot><tr class="sum"><td colspan="5" class="r">Total outstanding</td><td class="r">{{ Money::format(Money::decimal($ageing['total'] ?? 0)) }}</td></tr></tfoot>
+    <tfoot><tr class="sum"><td colspan="5" class="r">Total Outstanding</td><td class="r">{{ Money::format(Money::decimal($ageing['total'] ?? 0)) }}</td></tr></tfoot>
 </table>
 @if ($ageing)
 <table style="width:60%">
