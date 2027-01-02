@@ -169,3 +169,7 @@ Anyone with `results.enter` can enter and change findings while a search is not 
 - Only a pending request can be canceled; approved time off stays.
 - Reviewers see a red count of pending requests on the Team Management (formerly Staff Quality) menu item and on the Time Off tab.
 - `PlatformNotification` sends in-app first, then email: an email that fails no longer costs the in-app notification and the bell badge.
+
+## Collapsible sidebar sections (round 26)
+
+In the Operations Console, each sidebar section heading (`[data-nav-section]`, a button with a chevron) shows or hides its group (`.nav-group`). Hidden sections are remembered in localStorage (`dae.nav.collapsed`); the section of the current page always opens on load; a hidden section with an unread count shows a red dot. The icon-only sidebar always shows every item. The Client Portal is unchanged.

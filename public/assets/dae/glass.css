@@ -1729,3 +1729,16 @@ form.is-locked fieldset { opacity: .6; cursor: not-allowed; }
 form.is-locked fieldset * { cursor: not-allowed; }
 form.is-locked .input, form.is-locked .select, form.is-locked .textarea { background: var(--glass); }
 .tab .tab-count { margin-left: 6px; box-shadow: none; vertical-align: 1px; }
+/* Collapsible sidebar sections (Operations Console, round 26): the heading is a button with a chevron. */
+button.nav-section { width: 100%; border: 0; background: none; font-family: inherit; cursor: pointer; text-align: left; border-radius: var(--r-sm); }
+button.nav-section:hover { color: var(--accent-strong, var(--accent)); }
+button.nav-section:hover .nav-section-chevron { opacity: 1; }
+button.nav-section:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.nav-section-chevron { order: 2; flex: none; width: 14px; height: 14px; opacity: .7; transition: transform var(--dur-fast) var(--ease), opacity var(--dur-fast) var(--ease); }
+.nav-section::after { order: 1; }
+.nav-section.is-collapsed .nav-section-chevron { transform: rotate(-90deg); }
+.nav-section.has-alert::before { content: ""; order: 0; width: 7px; height: 7px; border-radius: 50%; background: #D92D20; flex: none; margin-left: -4px; }
+.nav-group { display: flex; flex-direction: column; gap: 2px; }
+.nav-section.is-collapsed + .nav-group { display: none; }
+.app[data-sidebar="collapsed"] .nav-section + .nav-group { display: flex; }
+@media (prefers-reduced-motion: reduce) { .nav-section-chevron { transition: none; } }

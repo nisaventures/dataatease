@@ -51,7 +51,11 @@
         <nav class="nav">
             @foreach ($nav as $section => $items)
                 @continue(collect($items)->every(fn ($i) => (($i[4] ?? null) && ! $staff->can($i[4])) || (isset($i[6]) && $staff->can($i[6]))))
-                <div class="nav-section">{{ $section }}</div>
+                @php $sectionKey = \Illuminate\Support\Str::slug($section); @endphp
+                <button type="button" class="nav-section" data-nav-section="{{ $sectionKey }}" aria-expanded="true" aria-controls="nav-group-{{ $sectionKey }}" title="Show or hide {{ $section }}">
+                    <span>{{ $section }}</span><x-icon name="chevron-down" class="nav-section-chevron" />
+                </button>
+                <div class="nav-group" id="nav-group-{{ $sectionKey }}">
                 @foreach ($items as $item)
                     @php [$label, $icon, $route, $soon] = $item; $permission = $item[4] ?? null; @endphp
                     @continue($permission && ! $staff->can($permission))
@@ -80,6 +84,7 @@
                         </span>
                     @endif
                 @endforeach
+                </div>
             @endforeach
         </nav>
         <div class="sidebar-footer">

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\ClientUser;
 use App\Models\Holiday;
 use App\Models\TimeOffRequest;
 use App\Notifications\PlatformNotification;
@@ -141,5 +142,19 @@ class TimeOffTest extends TestCase
         $sick = TimeOffRequest::where('staff_user_id', $employee->id)->where('type', 'sick')->first();
         $this->post(route('ops.time-off.cancel', $sick->id))->assertSessionHas('status');
         $this->assertSame('canceled', $sick->fresh()->status);
+    }
+
+    public function test_operations_sidebar_sections_can_be_collapsed_but_the_portal_has_no_such_buttons(): void
+    {
+        $this->signInStaff();
+        $html = $this->get('/ops')->assertOk()->getContent();
+        foreach (['overview', 'screening', 'clients-catalog', 'finance-oversight', 'administration'] as $key) {
+            $this->assertStringContainsString('data-nav-section="'.$key.'" aria-expanded="true" aria-controls="nav-group-'.$key.'"', $html);
+            $this->assertStringContainsString('id="nav-group-'.$key.'"', $html);
+        }
+
+        $client = ClientUser::factory()->create();
+        $client->assignRole('Client Administrator');
+        $this->actingAs($client, 'client')->get('/portal')->assertOk()->assertDontSee('data-nav-section', false);
     }
 }

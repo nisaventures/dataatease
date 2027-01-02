@@ -70,6 +70,45 @@
     }
   });
 
+  // ------------------------------------------------------------ Collapsible sidebar sections (Operations Console)
+  // Each section heading shows or hides its items; the choice is remembered. The section of the
+  // page you are on always stays open, and a hidden section with an unread count shows a red dot.
+  (function () {
+    var heads = document.querySelectorAll('[data-nav-section]');
+    if (!heads.length) { return; }
+    var key = 'dae.nav.collapsed';
+    var saved = [];
+    try { saved = JSON.parse(store.get(key) || '[]') || []; } catch (err) { saved = []; }
+    function groupOf(head) { return document.getElementById(head.getAttribute('aria-controls')); }
+    function markAlert(head) {
+      var group = groupOf(head);
+      var alert = group && Array.prototype.some.call(group.querySelectorAll('.nav-count-alert'), function (b) { return !b.hidden && b.textContent.trim() !== ''; });
+      head.classList.toggle('has-alert', head.classList.contains('is-collapsed') && !!alert);
+    }
+    function set(head, collapsed) {
+      head.classList.toggle('is-collapsed', collapsed);
+      head.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      markAlert(head);
+    }
+    heads.forEach(function (head) {
+      var group = groupOf(head);
+      var current = group && group.querySelector('[aria-current="page"]');
+      set(head, saved.indexOf(head.getAttribute('data-nav-section')) !== -1 && !current);
+      head.addEventListener('click', function () {
+        var collapse = !head.classList.contains('is-collapsed');
+        set(head, collapse);
+        var name = head.getAttribute('data-nav-section');
+        saved = saved.filter(function (n) { return n !== name; });
+        if (collapse) { saved.push(name); }
+        store.set(key, JSON.stringify(saved));
+      });
+      // Keep the red dot in step with live counts (Team Chat unread).
+      if (group && window.MutationObserver) {
+        new MutationObserver(function () { markAlert(head); }).observe(group, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
+      }
+    });
+  })();
+
   // ------------------------------------------------------------ Dropdown menus
   // A menu inside a scrolling table is moved to the page body while open, so the table
   // never clips it and a closed menu never makes a short table scroll.
