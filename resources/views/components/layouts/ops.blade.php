@@ -22,9 +22,9 @@
             ['Billing', 'receipt', 'ops.billing.overview', null, 'billing.view'],
             ['Sales', 'globe', 'ops.sales.index', null, 'sales.manage'],
             ['Insights', 'chart', 'ops.insights.overview', null, 'insights.view'],
-            ['Team Management', 'trending', 'ops.insights.staff', null, 'staff-quality.view', ['ops.time-off.*']],
+            ['Team Management', 'trending', 'ops.insights.staff', null, 'staff-quality.view', ['ops.time-off.*', 'ops.activity.*']],
             ['Time Off', 'calendar', 'ops.time-off.index', null, null, [], 'staff-quality.view'], // for staff who do not see Team Management
-            ['Activity Explorer', 'activity', 'ops.activity.index', null, 'audit.view'],
+            ['Activity Explorer', 'activity', 'ops.activity.index', null, 'audit.view', [], 'staff-quality.view'], // a Team Management tab; listed only for staff who do not see Team Management
         ],
         'Administration' => [
             ['Staff & Roles', 'users', 'ops.staff.index', null, 'staff.manage'],

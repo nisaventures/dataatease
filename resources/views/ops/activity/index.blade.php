@@ -7,15 +7,14 @@
 <x-layouts.ops title="Activity Explorer">
     <div class="page-header">
         <div>
-            <h1>Activity Explorer</h1>
+            <h1>{{ auth('staff')->user()->can('staff-quality.view') ? 'Team Management' : 'Activity Explorer' }}</h1>
             <p>Every addition, edit, deletion, status change, view, and download across the system, showing who made the change, when, the old and new values, and the reason. Entries can never be changed or removed.</p>
         </div>
         <div class="page-actions">
             <a href="{{ route('ops.activity.export', request()->query()) }}" class="btn"><x-icon name="download" /> Export CSV</a>
         </div>
     </div>
-
-
+    @can('staff-quality.view')@include('ops.insights._tabs')@endcan
     <div class="table-wrap">
         <form class="table-toolbar" method="GET" action="{{ route('ops.activity.index') }}" data-no-loading data-live-search="#activity-results">
             <div class="row">

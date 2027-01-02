@@ -81,6 +81,12 @@ class InsightsTest extends TestCase
         $this->placeCase([5], 'Priya');
 
         $this->get('/ops/activity')->assertOk()->assertSee('Activity Explorer')->assertSee('Status changed');
+        // Round 26: a Team Management tab, not a second sidebar item; the sidebar keeps Team Management highlighted.
+        $page = $this->get('/ops/activity')->getContent();
+        $nav = substr($page, strpos($page, '<nav class="nav"'), strpos($page, '</nav>', strpos($page, '<nav class="nav"')) - strpos($page, '<nav class="nav"'));
+        $this->assertStringNotContainsString('Activity Explorer', $nav);
+        $this->assertStringContainsString('Team Management', $nav);
+        $this->assertMatchesRegularExpression('/aria-current="page"\s*>Activity Explorer/', $page);
 
         // By case, applicant, search type, person and kind of action.
         $this->get('/ops/activity?case='.$jamie->reference)->assertOk()->assertSee($jamie->reference)->assertDontSee('priya@example.com');
