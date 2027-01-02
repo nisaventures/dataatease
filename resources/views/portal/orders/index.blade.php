@@ -59,7 +59,7 @@
                 @forelse ($orders as $order)
                     <tr>
                         <td class="nowrap cell-primary"><a href="{{ route('portal.orders.show', $order) }}">{{ $order->reference }}</a>@if ($order->client_reference)<span class="cell-sub">Your Reference: {{ $order->client_reference }}</span>@endif</td>
-                        <td>{{ $order->applicant->fullName() }}<span class="cell-sub">{{ $order->applicant->email }}</span></td>
+                        <td class="cell-primary"><a href="{{ route('portal.orders.show', $order) }}">{{ $order->applicant->fullName() }}</a><span class="cell-sub">{{ $order->applicant->email }}</span></td>
                         <td><div class="type-list">@foreach ($order->searches as $s)<span class="type-chip">{{ $s->product->name }}</span>@endforeach</div></td>
                         <td class="nowrap">{{ $order->created_at->appDate() }}</td>
                         <td><x-status-badge :status="$order->status" /></td>

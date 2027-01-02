@@ -148,4 +148,13 @@ class ReorderTest extends TestCase
         $this->post(route('portal.orders.reorder.store', $old), ['products' => [], 'email' => 'jamie@example.com', 'fill_mode' => 'client'])->assertSessionHasErrors('products');
         $this->assertSame($before, Order::count());
     }
+
+    public function test_orders_list_opens_the_order_from_the_applicant_name_too(): void
+    {
+        $order = $this->earlierOrder();
+        $url = route('portal.orders.show', $order);
+        $this->get('/portal/orders')->assertOk()
+            ->assertSee('<a href="'.$url.'">'.$order->reference.'</a>', false)
+            ->assertSee('<a href="'.$url.'">Jamie Rivera</a>', false);
+    }
 }
