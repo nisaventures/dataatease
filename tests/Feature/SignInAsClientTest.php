@@ -118,4 +118,35 @@ class SignInAsClientTest extends TestCase
         $this->post($this->url(), ['reason' => 'Inactive user'])->assertSessionHas('warning');
         $this->get('/portal')->assertRedirect('/portal/login');
     }
+
+    public function test_signing_in_from_the_dashboard_returns_to_the_dashboard(): void
+    {
+        $staff = $this->signInStaff();
+        $company = $this->client->company_id;
+        $dashboard = url('/ops');
+        $link = route('ops.clients.show', [$company, 'sign-in' => 1, 'return' => $dashboard]);
+        $this->get('/ops')->assertSee(e($link), false);
+
+        // Closing the popup goes back to the dashboard; the sign-in remembers it too.
+        $this->get($link)->assertSee('data-close-href="'.$dashboard.'"', false)->assertSee('name="return" value="'.$dashboard.'"', false);
+        $this->post("/ops/clients/{$company}/sign-in-as", ['user_id' => $this->client->id, 'reason' => 'Client called to order', 'return' => $dashboard])->assertRedirect('/portal');
+        $this->post(route('portal.impersonation.end'))->assertRedirect($dashboard);
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($staff, 'staff');
+
+        // Started on the client page: closing does nothing special, and returning comes back to that page.
+        $here = url("/ops/clients/{$company}");
+        $this->get($here.'?sign-in=1')->assertDontSee('data-close-href', false)->assertSee('name="return" value="'.$here.'"', false);
+        $this->post("/ops/clients/{$company}/sign-in-as", ['user_id' => $this->client->id, 'reason' => 'Client called to order', 'return' => $here])->assertSessionHasNoErrors()->assertRedirect('/portal');
+        $this->post('/portal/logout')->assertRedirect($here);
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($staff, 'staff');
+
+        // Another site is never a return address.
+        $this->get(route('ops.clients.show', [$company, 'sign-in' => 1, 'return' => 'https://example.com/ops']))->assertDontSee('example.com');
+        $this->post("/ops/clients/{$company}/sign-in-as", ['user_id' => $this->client->id, 'reason' => 'Client called to order', 'return' => 'https://example.com/ops']);
+        $this->post(route('portal.impersonation.end'))->assertRedirect("/ops/clients/{$company}?tab=users");
+    }
 }

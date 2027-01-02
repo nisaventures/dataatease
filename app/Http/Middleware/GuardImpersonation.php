@@ -49,7 +49,8 @@ class GuardImpersonation
     private function backToOperations(array $current, string $message): Response
     {
         return auth('staff')->check()
-            ? redirect()->route('ops.clients.show', [$current['company_id'], 'tab' => 'users'])->with('status', $message)
+            // Round 27: back to the page the sign-in was started from, else the client's Users tab.
+            ? redirect()->to(Impersonation::safeReturn($current['return_to'] ?? null) ?? route('ops.clients.show', [$current['company_id'], 'tab' => 'users']))->with('status', $message)
             : redirect()->route('ops.login');
     }
 }

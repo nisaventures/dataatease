@@ -206,3 +206,8 @@ Changing or clearing a value in saved (draft) findings needs a reason, like chan
 - `App\Support\PermissionDenied` (registered in `bootstrap/app.php`): a 403 for a signed-in Operations Console or Client Portal user returns to the page they came from (same area, same site, never the refused page) with a "You Do Not Have Permission" popup (`partials/permission-denied`, included by `partials/flash`). Staff are told to contact management; clients, their company administrator.
 - With no page to return to (a typed or bookmarked address), JSON requests, applicants and signed-out visitors: the branded `errors/403` page with status 403. `errors/page` also serves 404, 419, 429, 500 and 503; it avoids session and sign-in lookups so it renders when those fail.
 - The Operations dashboard's View As Client menu and the preview banner's sign-in link now need every permission the Sign In link uses (`clients.view`, `clients.impersonate-view`, `clients.sign-in-as`), so they never lead to a refused page.
+
+### Sign In As: return to where you started (round 27)
+- The dashboard's View As Client links and the preview banner pass `return` (the page they are on). On the client page, a popup opened that way has `data-close-href`: closing it (X, Cancel, Escape) goes back there (`glass.js`).
+- Every sign-in form sends `return` (the page it was started from); `Impersonation::start()` stores it as `return_to`, and Return to Operations Console, signing out of the portal, or a portal sign-in ending brings you back there (`SignInAsController::end`, `GuardImpersonation`). Without one, the client's Users tab as before.
+- `Impersonation::safeReturn()` accepts only Operations Console addresses on this site.

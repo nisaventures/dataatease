@@ -2265,3 +2265,11 @@ document.addEventListener('click', function (e) {
   if (!e.target.closest('[data-history-back]')) { return; }
   if (history.length > 1 && document.referrer) { history.back(); } else { location.href = document.querySelector('.error-card a.btn') ? document.querySelector('.error-card a.btn').href : '/'; }
 });
+
+/* Round 27: a popup opened from another page (data-close-href) goes back there when it is closed
+   with X, Cancel or Escape. Submitting its form does not. */
+document.querySelectorAll('dialog[data-close-href]').forEach(function (d) {
+  var submitting = false;
+  d.addEventListener('submit', function () { submitting = true; });
+  d.addEventListener('close', function () { if (!submitting) { location.href = d.getAttribute('data-close-href'); } });
+});

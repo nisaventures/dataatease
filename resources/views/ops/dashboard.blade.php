@@ -18,7 +18,7 @@
                             @forelse ($viewClients as $vc)
                                 <div class="client-switch-row" data-menu-filter-item="{{ mb_strtolower($vc->name) }}">
                                     <span class="client-switch-name">{{ $vc->name }}@if ($vc->status && $vc->status !== 'active')<span class="xsmall muted">{{ ucfirst($vc->status) }}</span>@endif</span>
-                                    <a href="{{ route('ops.clients.show', [$vc, 'sign-in' => 1]) }}" class="client-switch-signin" role="menuitem" aria-label="Sign in as a user of {{ $vc->name }}">Sign In</a>
+                                    <a href="{{ route('ops.clients.show', [$vc, 'sign-in' => 1, 'return' => url()->full()]) }}" class="client-switch-signin" role="menuitem" aria-label="Sign in as a user of {{ $vc->name }}">Sign In</a>
                                 </div>
                             @empty
                                 <p class="small muted m-0 client-switch-empty">No clients yet.</p>

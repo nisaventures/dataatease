@@ -28,7 +28,8 @@ class Impersonation
         'portal.notifications.preferences.save', 'portal.preferences.theme',
     ];
 
-    public static function start(Request $request, StaffUser $staff, ClientUser $user, string $reason): void
+    /** @param  string|null  $returnTo  Operations Console page to go back to when the session ends (round 27) */
+    public static function start(Request $request, StaffUser $staff, ClientUser $user, string $reason, ?string $returnTo = null): void
     {
         $request->session()->regenerate();
         $request->session()->put(Auth::guard('client')->getName(), $user->getKey());
@@ -41,7 +42,23 @@ class Impersonation
             'company_name' => $user->company?->name,
             'started_at' => now()->getTimestamp(),
             'reason' => $reason,
+            'return_to' => self::safeReturn($returnTo),
         ]);
+    }
+
+    /**
+     * A page of the Operations Console on this site, or null. Never another host or area, so the
+     * value cannot be used to send someone elsewhere (round 27).
+     */
+    public static function safeReturn(?string $url): ?string
+    {
+        $url = trim((string) $url);
+        $root = url('ops');
+        if ($url === '' || ! ($url === $root || str_starts_with($url, $root.'/') || str_starts_with($url, $root.'?')) || preg_match('/[\r\n]/', $url)) {
+            return null;
+        }
+
+        return $url;
     }
 
     /** @return array<string, mixed>|null */

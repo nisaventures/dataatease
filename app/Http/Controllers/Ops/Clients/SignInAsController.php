@@ -34,7 +34,7 @@ class SignInAsController extends Controller
         }
 
         Audit::withReason($data['reason'], fn () => Audit::event('impersonation_started', $user, ['minutes' => Impersonation::MINUTES]));
-        Impersonation::start($request, $request->user('staff'), $user, $data['reason']);
+        Impersonation::start($request, $request->user('staff'), $user, $data['reason'], $request->input('return'));
 
         return redirect()->route('portal.dashboard')
             ->with('status', "You are signed in as {$user->name}. Everything you do is recorded under your name.");
@@ -56,8 +56,11 @@ class SignInAsController extends Controller
     {
         $current = Impersonation::end($request, 'returned');
 
+        // Back to the page the sign-in was started from (round 27), else the client's Users tab.
+        $back = Impersonation::safeReturn($current['return_to'] ?? null) ?? route('ops.clients.show', [$current['company_id'] ?? 0, 'tab' => 'users']);
+
         return $current && auth('staff')->check()
-            ? redirect()->route('ops.clients.show', [$current['company_id'], 'tab' => 'users'])->with('status', "You are no longer signed in as {$current['user_name']}.")
+            ? redirect()->to($back)->with('status', "You are no longer signed in as {$current['user_name']}.")
             : redirect()->route(auth('staff')->check() ? 'ops.dashboard' : 'ops.login');
     }
 }

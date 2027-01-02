@@ -26,14 +26,19 @@
             $signInUsers = $company->users()->where('is_active', true)->with('roles')->orderBy('name')->get();
             $defaultUser = old('user_id', $signInUsers->first(fn ($u) => $u->hasRole('Client Administrator'))?->id);
             $asErrors = $errors->getBag('signInAs');
+            // Round 27: opened from another page (the dashboard's View As Client): closing the popup goes back there,
+            // and so does Return to Operations Console. Otherwise both come back to this client page.
+            $asReturn = \App\Support\Impersonation::safeReturn(old('return', request()->query('return')));
+            $asHere = request()->fullUrlWithoutQuery(['sign-in', 'return']);
         @endphp
-        <dialog class="modal" id="sign-in-as" @if ($asErrors->any() || request()->boolean('sign-in')) data-open-on-load @endif aria-labelledby="sign-in-as-title">
+        <dialog class="modal" id="sign-in-as" @if ($asErrors->any() || request()->boolean('sign-in')) data-open-on-load @endif @if ($asReturn) data-close-href="{{ $asReturn }}" @endif aria-labelledby="sign-in-as-title">
             <div class="modal-header"><h3 id="sign-in-as-title">Sign In As {{ $company->name }}</h3><button type="button" class="btn btn-ghost btn-icon" data-modal-close aria-label="Close"><x-icon name="x" /></button></div>
             @if ($signInUsers->isEmpty())
                 <div class="modal-body"><p class="mb-0">This client has no active users. Add a user under the Users tab first.</p></div>
             @else
                 <form method="POST" action="{{ route('ops.clients.sign-in-as', $company) }}">
                     @csrf
+                    <input type="hidden" name="return" value="{{ $asReturn ?? $asHere }}">
                     <div class="modal-body stack">
                         <p class="small muted mt-0">Opens the Client Portal as the chosen user so you can set up packages, place orders and fill in forms for the client. No password is needed. Password, two-step login and team settings stay closed. The session ends after {{ \App\Support\Impersonation::MINUTES }} minutes, and every change is recorded under your name.</p>
                         @if ($asErrors->any())<div class="alert alert-danger" role="alert"><x-icon name="alert" /><span>{{ implode(' ', $asErrors->all()) }}</span></div>@endif
