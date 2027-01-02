@@ -117,10 +117,8 @@
                         @if ($manage && in_array($invoice->status, ['issued', 'partially_paid'], true))
                             <form method="POST" action="{{ route('ops.billing.invoice.payment', $invoice) }}" class="mt-2">
                                 @csrf
-                                <div class="grid grid-2">
-                                    <x-field name="amount" label="Amount" type="number" step="0.01" min="0.01" :value="$invoice->balance()" required />
-                                    <x-field name="paid_on" label="Received On" type="date" :value="today()->toDateString()" required />
-                                </div>
+                                <x-field name="amount" label="Amount" type="number" step="0.01" min="0.01" :value="$invoice->balance()" required />
+                                <x-field name="paid_on" label="Received On" type="date" :value="today()->toDateString()" required />
                                 <x-field name="method" label="Method" type="select">@foreach (\App\Models\Payment::METHODS as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</x-field>
                                 <x-field name="reference" label="Reference (Check or Transfer Number)" />
                                 <button type="submit" class="btn btn-sm btn-primary"><x-icon name="check" /> Record Payment</button>
@@ -130,7 +128,7 @@
                 </section>
                 @if ($manage)
                     <details class="card details-card">
-                        <summary>Credit memo <span class="small muted">to correct this invoice</span></summary>
+                        <summary><span class="summary-text">Credit Memo<span class="summary-sub">To correct this invoice</span></span></summary>
                         <form method="POST" action="{{ route('ops.billing.invoice.credit', $invoice) }}" class="card-body">
                             @csrf
                             <p class="small mt-0">Select the lines to credit, or enter an amount.</p>

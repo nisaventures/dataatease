@@ -116,10 +116,8 @@
                                         @foreach ($entries as $e)<option value="{{ $e->id }}">{{ (new \App\Services\Application\SectionSchema($e->section_key))->summary($e->data) }}</option>@endforeach
                                     </x-field>
                                 @endif
-                                <div class="grid grid-2">
-                                    <x-field name="method" label="Method" type="select" id="att-method">@foreach (\App\Models\SearchAttempt::METHODS as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</x-field>
-                                    <x-field name="outcome" label="Outcome" type="select" id="att-outcome">@foreach (\App\Models\SearchAttempt::OUTCOMES as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</x-field>
-                                </div>
+                                <x-field name="method" label="Method" type="select" id="att-method">@foreach (\App\Models\SearchAttempt::METHODS as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</x-field>
+                                <x-field name="outcome" label="Outcome" type="select" id="att-outcome">@foreach (\App\Models\SearchAttempt::OUTCOMES as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</x-field>
                                 <x-field name="contact" label="Contact (Name, Number or Address)" id="att-contact" />
                                 <x-field name="note" label="Note" type="textarea" rows="2" id="att-note" />
                                 <button type="submit" class="btn btn-sm">Log Attempt</button>

@@ -2,8 +2,8 @@
     <div class="page-header">
         <div>
             <h1>Search</h1>
-            <form method="GET" action="{{ route('ops.search') }}" class="row mt-1" data-no-loading>
-                <label class="search-box w-auto-grow"><span class="sr-only">Search</span><x-icon name="search" class="icon" /><input type="search" name="q" value="{{ $q }}" class="input" placeholder="Name, email, Order ID, SSN last 4, client" autofocus></label>
+            <form method="GET" action="{{ route('ops.search') }}" class="row mt-1 search-page-form" data-no-loading>
+                <label class="search-box w-auto-grow"><span class="sr-only">Search</span><x-icon name="search" class="icon" /><input type="search" name="q" value="{{ $q }}" class="input" placeholder="Name, ID or SSN last 4" autofocus></label>
                 <button type="submit" class="btn btn-primary">Search</button>
             </form>
         </div>

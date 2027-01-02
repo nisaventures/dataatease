@@ -258,7 +258,7 @@ button.nav-link { border: 0; background: transparent; font-family: inherit; curs
   background: var(--glass-nav); -webkit-backdrop-filter: var(--blur-nav); backdrop-filter: var(--blur-nav);
   border-bottom: 1px solid var(--line);
 }
-.topbar-title { display: flex; align-items: center; gap: 10px; min-width: 0; font-weight: 700; font-size: 15px; color: var(--ink); }
+.topbar-title { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 0 0 auto; max-width: 45%; font-weight: 700; font-size: 15px; color: var(--ink); }
 .topbar-title > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* The same gradient bar as the dashboard widget titles. */
 .topbar-title::before { content: ""; flex: none; width: 4px; height: 18px; border-radius: 2px; background: linear-gradient(180deg, #FF5757, #D4418E 55%, #9B27B0); }
@@ -658,7 +658,7 @@ body[data-preview-mode] form button[type="submit"], body[data-preview-mode] [dat
 .setting-row .setting-text { font-size: 14px; color: var(--ink-2); }
 .setting-row .setting-text strong { display: block; color: var(--ink); font-weight: 600; margin-bottom: 2px; }
 
-.input-money { max-width: 140px; text-align: right; font-variant-numeric: tabular-nums; }
+.input-money { min-width: 130px; max-width: 140px; text-align: right; font-variant-numeric: tabular-nums; }
 .num { font-variant-numeric: tabular-nums; }
 .diff { font-family: var(--font-mono); font-size: 12px; color: var(--muted); word-break: break-word; }
 .diff del { color: var(--danger); text-decoration: line-through; }
@@ -829,7 +829,8 @@ a.card { display: block; color: inherit; text-decoration: none; }
 .save-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
 .reveal { font-family: var(--font-mono); }
 .dup-warning a { font-weight: 600; }
-.global-search { width: min(360px, 40vw); }
+/* Round 27: the search gives way first, so the page title is not cut short at medium widths. */
+.global-search { flex: 0 1 360px; min-width: 200px; }
 .global-search .input { height: 38px; }
 .search-item { align-items: flex-start !important; }
 .pre-wrap { white-space: pre-wrap; }
@@ -1764,3 +1765,16 @@ dialog.modal.modal-notice { width: min(400px, calc(100% - 32px)); text-align: ce
 .error-card h1 { margin: 0; font-size: 24px; letter-spacing: -.02em; }
 .error-card p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.5; }
 .error-card .row { margin-top: 14px; justify-content: center; flex-wrap: wrap; }
+
+/* Round 27: the Search page's box uses the width of the page. */
+.page-header > div:has(> .search-page-form) { flex: 1; }
+.search-page-form { width: min(720px, 100%); }
+/* Round 27: main column plus side column (grid-3 whose first child is span-2). The side column keeps at least
+   270px, so its forms, dates and choice lists are not cut off at medium widths such as 1024px. */
+@media (min-width: 901px) {
+  .grid-3:has(> .span-2:first-child) { grid-template-columns: minmax(0, 2fr) minmax(270px, 1fr); }
+  .grid-3:has(> .span-2:first-child) > .span-2 { grid-column: auto; }
+}
+/* Round 27: a collapsible card's title with a short line under it (never squeezed side by side). */
+.summary-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.summary-sub { font-size: 13px; font-weight: 400; color: var(--muted); }

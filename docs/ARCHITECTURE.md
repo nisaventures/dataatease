@@ -211,3 +211,7 @@ Changing or clearing a value in saved (draft) findings needs a reason, like chan
 - The dashboard's View As Client links and the preview banner pass `return` (the page they are on). On the client page, a popup opened that way has `data-close-href`: closing it (X, Cancel, Escape) goes back there (`glass.js`).
 - Every sign-in form sends `return` (the page it was started from); `Impersonation::start()` stores it as `return_to`, and Return to Operations Console, signing out of the portal, or a portal sign-in ending brings you back there (`SignInAsController::end`, `GuardImpersonation`). Without one, the client's Users tab as before.
 - `Impersonation::safeReturn()` accepts only Operations Console addresses on this site.
+
+### Text that fits (round 27)
+- `tools/ui-check/fit.js` checks every page at 1440, 1024 and 390px for inputs, selects and placeholders whose text is cut off, and for pages that scroll sideways. Run it before delivering UI changes.
+- Fixed from its first run: shorter placeholders (Team Chat "Search chats", top bar "Name, ID or client", Search page, Sales, Reorder, search picker); the top bar title no longer shrinks (the search box gives way); main-plus-side layouts keep the side column at least 270px wide; the payment and attempt forms stack their fields; client price boxes are wider; collapsible card titles put their note on a second line.

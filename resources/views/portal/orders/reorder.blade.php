@@ -13,7 +13,7 @@
             <label class="search-box reorder-search">
                 <span class="sr-only">Find the Earlier Order</span>
                 <x-icon name="search" class="icon" />
-                <input type="search" name="q" value="{{ $search }}" class="input" placeholder="Start typing a name, email or Order ID" autocomplete="off" autofocus>
+                <input type="search" name="q" value="{{ $search }}" class="input" placeholder="Name, email or Order ID" autocomplete="off" autofocus>
             </label>
         </form>
         <div id="reorder-results" aria-live="polite">

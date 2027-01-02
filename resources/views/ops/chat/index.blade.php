@@ -5,7 +5,7 @@
             <div class="chat-search">
                 <form method="GET" action="{{ route('ops.chat.index') }}" role="search" data-no-loading>
                     <label class="search-box"><span class="sr-only">Find in Team Chat</span><x-icon name="search" class="icon" />
-                        <input type="search" name="q" value="{{ $q }}" class="input" placeholder="Find text, an Order ID or a name" autocomplete="off"></label>
+                        <input type="search" name="q" value="{{ $q }}" class="input" placeholder="Search chats" autocomplete="off"></label>
                 </form>
                 <button type="button" class="btn btn-primary btn-icon" data-modal-open="new-chat" title="New Chat"><x-icon name="plus" /><span class="sr-only">New Chat</span></button>
             </div>

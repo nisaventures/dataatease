@@ -61,7 +61,7 @@
                 </span></div>
                 @can('orders.edit-requested')
                     <details class="card details-card">
-                        <summary>Wrong email address? <span class="small muted">Change it and send a new link</span></summary>
+                        <summary><span class="summary-text">Wrong Email Address?<span class="summary-sub">Change it and send a new link</span></span></summary>
                         <form method="POST" action="{{ route('portal.orders.email', $order) }}" class="card-body row">
                             @csrf @method('PUT')
                             <label class="sr-only" for="new-email">Applicant's email</label>
