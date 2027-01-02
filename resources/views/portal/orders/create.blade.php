@@ -7,6 +7,7 @@
         </div>
         <div class="page-actions">
             <a href="{{ route('portal.orders.bulk') }}" class="btn"><x-icon name="upload" /> Batch Order</a>
+            <a href="{{ route('portal.orders.reorder') }}" class="btn"><x-icon name="refresh" /> Reorder</a>
         </div>
     </div>
 

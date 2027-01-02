@@ -127,7 +127,11 @@ class ApplicationController extends Controller
         $form->markComplete($current);
         Audit::event('form_page_completed', $order, ['page' => $current->key, 'by' => $ctx->role]);
 
+        // Pages already complete are passed over (round 26: after a Reorder, or after going back to change a page).
         $next = $form->next($current);
+        if ($next && $form->isComplete($next)) {
+            $next = $form->firstIncomplete();
+        }
 
         return redirect($ctx->route('page', ['page' => $next?->key ?? $current->key]));
     }

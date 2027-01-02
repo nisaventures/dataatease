@@ -1747,3 +1747,9 @@ button.nav-section:focus-visible { outline: 2px solid var(--accent); outline-off
 .review-change { display: flex; flex-direction: column; gap: 6px; min-width: 130px; }
 .review-decision { display: flex; flex-direction: column; gap: 8px; min-width: 190px; }
 .review-decision .row { flex-wrap: wrap; gap: 8px; }
+
+/* Reorder (round 26) */
+.table-toolbar .search-box.reorder-search { flex: 1 1 auto; min-width: min(420px, 100%); }
+.table-note { margin: 0; padding: 12px 20px 16px; }
+.reorder-onfile { display: flex; flex-direction: column; gap: 8px; }
+.reorder-onfile .type-chip .icon { width: 13px; height: 13px; color: var(--success, #1d7a45); vertical-align: -2px; }

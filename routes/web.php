@@ -377,6 +377,11 @@ Route::prefix('portal')->name('portal.')->group(function () use ($authRoutes) {
             Route::post('orders', [Portal\OrderController::class, 'store'])->middleware('permission:orders.create,client')->name('orders.store');
             Route::get('orders/export', [Portal\OrderController::class, 'export'])->name('orders.export');
             Route::middleware('permission:orders.create,client')->group(function () {
+                Route::get('orders/reorder', [Portal\ReorderController::class, 'index'])->name('orders.reorder');
+                Route::get('orders/reorder/{order}', [Portal\ReorderController::class, 'show'])->whereUuid('order')->name('orders.reorder.show');
+                Route::post('orders/reorder/{order}', [Portal\ReorderController::class, 'store'])->whereUuid('order')->middleware('throttle:20,1')->name('orders.reorder.store');
+            });
+            Route::middleware('permission:orders.create,client')->group(function () {
                 Route::get('orders/bulk', [Portal\BulkOrderController::class, 'create'])->name('orders.bulk');
                 Route::get('orders/bulk/template', [Portal\BulkOrderController::class, 'template'])->name('orders.bulk.template');
                 Route::get('orders/bulk/authorization', [Portal\BulkOrderController::class, 'release'])->name('orders.bulk.release');

@@ -193,3 +193,11 @@ Billing status `changed_after_invoice` marks an invoiced search whose third-part
 ## Reason for changing draft findings (round 26)
 
 Changing or clearing a value in saved (draft) findings needs a reason, like changing completed findings; filling in a field that was still empty does not (`SearchController::findingsChanged()`). The reason is kept with the audit entry and on the search's "Edited findings" activity, which only staff see; the Client Portal shows only the case status history (with reopen reasons).
+
+### Reorder (round 26)
+- Portal New Order has a **Reorder** button next to Batch Order (`portal.orders.reorder`). Start typing a name, email or Order ID; matches (company-scoped, canceled orders excluded) refresh as you type.
+- Choosing an order opens `portal.orders.reorder.show`: its searches are pre-checked (retired products are listed as not included) and can be unchecked or added to. The applicant's email can be corrected.
+- `App\Services\Reorder::place()` places a new order (channel "Reorder of DAE-…") with its own applicant record, copying name, phone, date of birth and SSN (encrypted) and only the form sections the new searches need. Pages the copied answers satisfy under the current section rules are marked complete; content pages too.
+- Consents, signatures, the signed authorization and uploaded documents are never copied: a new signed authorization is always required (uploaded or signed on screen when completed on the applicant's behalf, e-signed via the emailed link). Missing sections (e.g., Education added to an order that had none) are asked for.
+- After saving a page the form now skips pages that are already complete (`ApplicationController::save`).
+- Audit event `order_reordered` (from, pages carried). No database change.
