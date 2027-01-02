@@ -49,13 +49,12 @@
                 <div class="field {{ $errors->has('drawn_signature') ? 'has-error' : '' }}">
                     <span class="label" id="sign-pad-label">Applicant's Signature<span class="req" aria-hidden="true">*</span></span>
                     <div class="sign-pad" data-sign-pad>
-                        <canvas class="sign-canvas" aria-labelledby="sign-pad-label" aria-describedby="sign-pad-hint" role="img"></canvas>
+                        <canvas class="sign-canvas" aria-labelledby="sign-pad-label" role="img"></canvas>
                         <span class="sign-line" aria-hidden="true"></span>
                         <span class="sign-placeholder" aria-hidden="true">The applicant signs here</span>
                     </div>
                     <input type="hidden" name="drawn_signature" value="" data-sign-output>
-                    <div class="row-between mt-1">
-                        <span class="hint" id="sign-pad-hint">Hand the device to the applicant. The signature is added to the authorization above.</span>
+                    <div class="text-right mt-1">
                         <button type="button" class="btn btn-sm btn-ghost" data-sign-clear><x-icon name="refresh" /> Clear</button>
                     </div>
                     @error('drawn_signature')<span class="field-error">{{ $message }}</span>@enderror
