@@ -4,9 +4,14 @@
     $prefix = 'r'.($entry?->id ?? 0);
     $oldFor = (int) old('entry_id', -1) === ($entry?->id ?? 0) || (old('entry_id') === null && ! $entry);
     $value = fn ($key) => $oldFor && old('fields.'.$key) !== null ? old('fields.'.$key) : ($result?->data[$key] ?? null);
-    $canSave = auth('staff')->user()->can($result ? 'results.edit' : 'results.enter');
+    // Drafts are open to everyone who enters findings; completed findings need "Edit completed findings".
+    $locked = $search->isCompleted() && $result && ! auth('staff')->user()->can('results.edit');
+    $canSave = auth('staff')->user()->can('results.enter') && ! $locked;
 @endphp
-<form method="POST" action="{{ route('ops.cases.search.save', [$order, $search->id]) }}" novalidate>
+@if ($locked)
+    <div class="alert alert-muted findings-locked"><x-icon name="lock" /><span><strong>Completed Findings Are Locked</strong> Your role cannot change findings after a search is completed. An Owner can allow it under Staff &amp; Roles (Edit completed findings).</span></div>
+@endif
+<form method="POST" action="{{ route('ops.cases.search.save', [$order, $search->id]) }}" novalidate @class(['is-locked' => $locked])>
     @csrf
     @if ($entry)<input type="hidden" name="entry_id" value="{{ $entry->id }}">@endif
     <fieldset class="{{ $search->product->result_layout === 'questions' ? 'form-qa' : 'form-grid' }}" @disabled(! $canSave || $order->status === 'invited')>
@@ -89,7 +94,7 @@
                 @endswitch
             </div>
         @endforeach
-        @if ($search->isCompleted() && $result)
+        @if ($search->isCompleted() && $result && ! $locked)
             <div class="span-full"><x-field name="reason" label="Reason for Changing Completed Findings" :id="$prefix.'-reason'" required hint="Saving changes to a completed search is recorded with this reason." /></div>
         @endif
     </fieldset>

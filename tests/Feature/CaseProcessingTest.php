@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 class CaseProcessingTest extends TestCase
@@ -609,5 +610,35 @@ class CaseProcessingTest extends TestCase
         // Never in the Client Portal, and the SSN itself is never printed.
         $page->assertDontSee('123-45-6789');
         $this->actingAs($this->client, 'client')->get("/portal/orders/{$case->uuid}")->assertOk()->assertDontSee('Possibly screened')->assertDontSee($sameSsn->reference);
+    }
+
+    public function test_without_edit_completed_findings_drafts_stay_editable_but_completed_findings_are_locked(): void
+    {
+        Role::findByName('Operations', 'staff')->revokePermissionTo('results.edit');
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        $ops = $this->signInStaff('Operations');
+        $this->assertFalse($ops->fresh()->can('results.edit'));
+
+        $order = $this->requestedCase([5]);
+        $this->post("/ops/cases/{$order->uuid}/ongoing");
+        $oig = $this->search($order, 5);
+        $url = "/ops/cases/{$order->uuid}/searches/{$oig->id}";
+
+        // A draft (saved, not completed) can be changed again and again.
+        $this->post("$url/results", ['save' => 'ongoing', 'fields' => ['record_found' => 'yes']])->assertRedirect();
+        $this->get($url)->assertOk()->assertDontSee('Completed Findings Are Locked');
+        $this->post("$url/results", ['save' => 'complete', 'fields' => ['record_found' => 'no']])->assertRedirect();
+        $this->assertTrue($oig->fresh()->isCompleted());
+
+        // Once completed: locked, grayed out, and the server refuses a change.
+        $this->get($url)->assertOk()->assertSee('Completed Findings Are Locked')->assertSee('is-locked')
+            ->assertDontSee('Reason for Changing Completed Findings')->assertDontSee('Save &amp; Complete', false);
+        $this->post("$url/results", ['save' => 'ongoing', 'fields' => ['record_found' => 'yes'], 'reason' => 'Trying to change it'])->assertForbidden();
+        $this->assertSame('no', $oig->fresh()->results->first()->data['record_found']);
+
+        // With the permission back, the change is allowed (with a reason).
+        Role::findByName('Operations', 'staff')->givePermissionTo('results.edit');
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        $this->get($url)->assertOk()->assertDontSee('Completed Findings Are Locked')->assertSee('Reason for Changing Completed Findings');
     }
 }

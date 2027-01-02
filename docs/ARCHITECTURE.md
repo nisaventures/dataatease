@@ -158,3 +158,7 @@ On cPanel the web folder (`public_html/data`, `public_path()`) is separate from 
 ## Possibly screened before (round 26)
 
 `App\Services\DuplicateApplicants` (Operations Console case page only; it looks across every client, so the Client Portal never uses it) flags earlier applicants that match by the same full SSN (any name, any time), the same name and date of birth (any time), or the same name and SSN last four within 180 days (unless both full SSNs are known and differ). SSN and date of birth are encrypted, so candidates are narrowed by `national_id_last4` or name first, and only those are decrypted and compared. The SSN is never shown in the notice, only the reason.
+
+## Editing findings (round 26)
+
+Anyone with `results.enter` can enter and change findings while a search is not completed (drafts). `results.edit` ("Edit completed findings") controls only changes to a completed search's findings (with a reason) and the Edit Report screen. Without it, a completed search shows a "Completed Findings Are Locked" notice and a grayed-out, read-only form, and the server refuses the change (403).

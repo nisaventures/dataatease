@@ -59,7 +59,10 @@ class SearchController extends Controller
         abort_if($request->filled('entry_id') && ! $entry, 404);
 
         $existing = $item->results->firstWhere('applicant_entry_id', $entry?->id);
-        abort_unless($staff->can($existing ? 'results.edit' : 'results.enter'), 403);
+        // Findings can be entered and changed by anyone who enters findings until the search is completed;
+        // changing completed findings needs "Edit completed findings" (results.edit, round 26).
+        abort_unless($staff->can('results.enter'), 403);
+        abort_if($item->isCompleted() && $existing && ! $staff->can('results.edit'), 403, 'Your role cannot change completed findings.');
 
         // Changing findings of a completed search needs a reason (it returns to Ongoing unless completed again).
         $reason = null;

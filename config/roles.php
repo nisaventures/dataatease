@@ -19,7 +19,7 @@ return [
     /* Plain-language labels shown in the role matrix. */
     'labels' => [
         'cases.view' => 'View cases', 'cases.manage' => 'Work on cases', 'cases.reopen' => 'Reopen searches and cases',
-        'results.enter' => 'Enter findings', 'results.edit' => 'Edit findings', 'results.delete' => 'Delete findings',
+        'results.enter' => 'Enter findings', 'results.edit' => 'Edit completed findings', 'results.delete' => 'Delete findings',
         'applicants.edit' => 'Edit applicant information', 'reports.upload' => 'Upload report PDFs',
         'clients.view' => 'View clients', 'clients.manage' => 'Manage clients and their users', 'clients.impersonate-view' => 'View as client', 'clients.sign-in-as' => 'Sign in as a client user',
         'products.manage' => 'Manage product catalog', 'forms.manage' => 'Manage forms and consent texts',
