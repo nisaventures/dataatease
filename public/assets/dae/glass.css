@@ -1742,3 +1742,5 @@ button.nav-section:focus-visible { outline: 2px solid var(--accent); outline-off
 .nav-section.is-collapsed + .nav-group { display: none; }
 .app[data-sidebar="collapsed"] .nav-section + .nav-group { display: flex; }
 @media (prefers-reduced-motion: reduce) { .nav-section-chevron { transition: none; } }
+.billing-fee.stack .billing-sub { margin: 0; }
+#billing form.stack .field { margin-bottom: 0; }

@@ -172,6 +172,29 @@ class BillingTest extends TestCase
         $this->put($url, ['quantity' => 5, 'unit_price' => '20.00', 'reason' => 'More counties'])->assertSessionHas('warning');
     }
 
+    public function test_one_save_button_stores_price_and_third_party_fee_together(): void
+    {
+        $order = $this->completedCase([18]);
+        $search = $order->searches()->first();
+        $url = "/ops/cases/{$order->uuid}/searches/{$search->id}/fee";
+        $this->get("/ops/cases/{$order->uuid}/searches/{$search->id}")->assertOk()->assertSee('Save Billing')
+            ->assertDontSee('Save Quantity and Price')->assertDontSee('>Save Fee<', false);
+
+        // Only the fee changes: no reason needed.
+        $this->put($url, ['quantity' => $search->quantity, 'unit_price' => $search->unit_price, 'no_charge' => 0, 'third_party_fee' => '7.50', 'third_party_note' => 'County court'])->assertSessionHas('status');
+        $this->assertSame('7.50', (string) $search->fresh()->third_party_fee);
+
+        // Price changes without a reason: nothing is saved.
+        $this->put($url, ['quantity' => 2, 'unit_price' => '20.00', 'no_charge' => 0, 'third_party_fee' => '9.00', 'third_party_note' => 'County court'])->assertSessionHasErrors('reason');
+        $this->assertSame(1, $search->fresh()->quantity);
+        $this->assertSame('7.50', (string) $search->fresh()->third_party_fee);
+
+        // Everything at once with a reason.
+        $this->put($url, ['quantity' => 2, 'unit_price' => '20.00', 'no_charge' => 0, 'reason' => 'Two counties', 'third_party_fee' => '9.00', 'third_party_note' => 'Two county courts'])->assertSessionHas('status');
+        $fresh = $search->fresh();
+        $this->assertSame([2, '20.00', '9.00', 'Two county courts'], [$fresh->quantity, (string) $fresh->unit_price, (string) $fresh->third_party_fee, $fresh->third_party_note]);
+    }
+
     public function test_payments_credit_notes_ageing_and_overdue_reminder(): void
     {
         $this->completedCase([5, 18]); // 35.00

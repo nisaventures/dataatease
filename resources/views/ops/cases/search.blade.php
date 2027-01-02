@@ -135,31 +135,30 @@
                 <div class="card-header"><h3>Billing</h3><span class="badge no-dot">{{ \App\Services\Billing::STATUS_LABELS[$search->billing_status] ?? $search->billing_status }}</span></div>
                 <div class="card-body small stack">
                     @if ($search->in_package)<p class="mt-0 mb-0">Billed through the package's fixed price on this order.</p>@endif
-                    @can('pricing.manage')
-                        <form method="POST" action="{{ route('ops.cases.search.billing', [$order, $search->id]) }}">
-                            @csrf @method('PUT')
-                            <fieldset @disabled(in_array($search->billing_status, ['draft', 'invoiced'], true))>
+                    @php $billLocked = in_array($search->billing_status, ['draft', 'invoiced'], true); @endphp
+                    <form method="POST" action="{{ route('ops.cases.search.fee', [$order, $search->id]) }}" class="stack" novalidate>
+                        @csrf @method('PUT')
+                        @can('pricing.manage')
+                            <fieldset class="stack" @disabled($billLocked)>
                                 <div class="grid grid-2">
                                     <x-field name="quantity" label="Quantity" type="number" min="1" max="999" :value="$search->quantity" id="bill-qty" hint="For example, the number of counties searched." />
                                     <x-field name="unit_price" label="Base Price ({{ config('screening.currency') }})" type="number" step="0.01" min="0" :value="$search->unit_price" id="bill-price" hint="Set when the order was placed." />
                                 </div>
-                                <label class="check mb-2"><input type="hidden" name="no_charge" value="0"><input type="checkbox" name="no_charge" value="1" @checked($search->billing_status === 'no_charge')> No charge for this search</label>
-                                <x-field name="reason" label="Reason" id="bill-reason" required />
-                                <button type="submit" class="btn btn-sm">Save Quantity and Price</button>
+                                <label class="check"><input type="hidden" name="no_charge" value="0"><input type="checkbox" name="no_charge" value="1" @checked(old('no_charge', $search->billing_status === 'no_charge' ? '1' : '0') === '1')> No charge for this search</label>
+                                <x-field name="reason" label="Reason for Price Change" id="bill-reason" hint="Needed only when you change the quantity, base price or no charge." />
                             </fieldset>
-                            @if (in_array($search->billing_status, ['draft', 'invoiced'], true))<p class="muted mb-0 mt-1">Already on an invoice: change the draft line, or use a credit memo.</p>@endif
-                        </form>
-                    @else
-                        <p class="mb-0">Quantity and base price: {{ $search->quantity }} × {{ \App\Support\Money::format($search->unit_price) }}</p>
-                    @endcan
-                    <form method="POST" action="{{ route('ops.cases.search.fee', [$order, $search->id]) }}" class="billing-fee">
-                        @csrf @method('PUT')
-                        <h4 class="billing-sub">Third-Party Fee</h4>
-                        <div class="grid grid-2">
-                            <x-field name="third_party_fee" label="Amount ({{ config('screening.currency') }})" type="number" step="0.01" min="0" :value="$search->third_party_fee" id="fee-amount" hint="Court or agency fee passed through to the client's invoice." />
-                            <x-field name="third_party_note" label="Description" :value="$search->third_party_note" id="fee-note" />
+                            @if ($billLocked)<p class="muted mb-0">Already on an invoice: change the draft line, or use a credit memo.</p>@endif
+                        @else
+                            <p class="mb-0">Quantity and base price: {{ $search->quantity }} × {{ \App\Support\Money::format($search->unit_price) }}</p>
+                        @endcan
+                        <div class="billing-fee stack">
+                            <h4 class="billing-sub">Third-Party Fee</h4>
+                            <div class="grid grid-2">
+                                <x-field name="third_party_fee" label="Amount ({{ config('screening.currency') }})" type="number" step="0.01" min="0" :value="$search->third_party_fee" id="fee-amount" hint="Court or agency fee passed through to the client's invoice." />
+                                <x-field name="third_party_note" label="Description" :value="$search->third_party_note" id="fee-note" />
+                            </div>
                         </div>
-                        @can('cases.manage')<button type="submit" class="btn btn-sm">Save Fee</button>@endcan
+                        @can('cases.manage')<div><button type="submit" class="btn btn-primary btn-sm"><x-icon name="check" /> Save Billing</button></div>@endcan
                     </form>
                     <p class="billing-total mb-0"><span>Total</span><strong>{{ \App\Support\Money::format($billTotal) }}</strong></p>
                     <p class="xsmall muted mt-0 mb-0">Quantity × base price + third-party fee.</p>

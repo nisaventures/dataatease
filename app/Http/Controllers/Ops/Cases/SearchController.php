@@ -125,13 +125,48 @@ class SearchController extends Controller
         return redirect(route('ops.cases.search', [$order, $item->id]).'#attempts')->with('status', 'Contact attempt logged.');
     }
 
-    public function fee(Request $request, string $order, int $search, CaseProcessing $processing): RedirectResponse
+    /**
+     * The Billing card's one Save button (round 26): third-party fee, and for pricing managers the
+     * quantity, base price and no charge. A reason is needed only when the price side changes.
+     */
+    public function fee(Request $request, string $order, int $search, CaseProcessing $processing, Billing $billing): RedirectResponse
     {
         [$order, $item] = $this->load($order, $search);
-        $data = $request->validate(['third_party_fee' => ['nullable', 'numeric', 'min:0', 'max:99999'], 'third_party_note' => ['nullable', 'string', 'max:255']]);
-        $processing->saveFee($item, $data['third_party_fee'] ?? null, $data['third_party_note'] ?? null, $request->user('staff'));
+        $staff = $request->user('staff');
+        $pricing = $staff->can('pricing.manage') && $request->has('quantity') && ! in_array($item->billing_status, ['draft', 'invoiced'], true);
+        $data = $request->validate([
+            'third_party_fee' => ['nullable', 'numeric', 'min:0', 'max:99999'],
+            'third_party_note' => ['nullable', 'string', 'max:255'],
+        ] + ($pricing ? [
+            'quantity' => ['required', 'integer', 'min:1', 'max:999'],
+            'unit_price' => [$item->unit_price === null ? 'nullable' : 'required', 'numeric', 'min:0', 'max:99999'],
+            'no_charge' => ['boolean'],
+            'reason' => ['nullable', 'string', 'max:500'],
+        ] : []), ['reason.required' => 'Give a reason for changing the quantity, base price or no charge.']);
 
-        return back()->with('status', 'Third-party fee saved.');
+        $priceChanged = $pricing && ((int) $data['quantity'] !== $item->quantity || (string) ($data['unit_price'] ?? '') !== '' && (float) $data['unit_price'] !== (float) $item->unit_price);
+        $chargeChanged = $pricing && $request->boolean('no_charge') !== ($item->billing_status === 'no_charge');
+        if (($priceChanged || $chargeChanged) && mb_strlen(trim((string) ($data['reason'] ?? ''))) < 5) {
+            return back()->withInput()->withErrors(['reason' => 'Give a reason (at least 5 characters) for changing the quantity, base price or no charge.']);
+        }
+
+        try {
+            if ($priceChanged) {
+                $billing->overrideSearch($item, (int) $data['quantity'], (string) ($data['unit_price'] ?? $item->unit_price ?? '0'), $staff, $data['reason']);
+            }
+            if ($chargeChanged) {
+                $billing->setNoCharge($item->fresh(), $request->boolean('no_charge'), $staff, $data['reason']);
+            }
+        } catch (RuntimeException $e) {
+            return back()->withInput()->with('warning', $e->getMessage());
+        }
+        $fee = $data['third_party_fee'] ?? null;
+        $note = $data['third_party_note'] ?? null;
+        if ((float) $fee !== (float) $item->third_party_fee || (string) $note !== (string) $item->third_party_note) {
+            $processing->saveFee($item->fresh(), $fee, $note, $staff);
+        }
+
+        return redirect()->to(route('ops.cases.search', [$order, $item->id]).'#billing')->with('status', 'Billing saved.');
     }
 
     public function assign(Request $request, string $order, int $search, CaseProcessing $processing): RedirectResponse
