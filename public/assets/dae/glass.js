@@ -1265,13 +1265,12 @@ document.addEventListener('change', function (e) {
   apply();
 }());
 
-/* Package picker on New Order (round 21): filter by package or search name; show the chosen package's searches. */
+/* Package picker on New Order (round 21): filter by package or search name. The chosen card lists all its searches (CSS). */
 (function () {
   document.querySelectorAll('[data-package-picker]').forEach(function (picker) {
     var filter = picker.querySelector('[data-package-filter]');
     var options = Array.prototype.slice.call(picker.querySelectorAll('[data-option]'));
     var empty = picker.querySelector('[data-package-empty]');
-    var panel = picker.querySelector('[data-package-selected]');
     filter.addEventListener('input', function () {
       var words = filter.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
       var shown = 0;
@@ -1284,15 +1283,6 @@ document.addEventListener('change', function (e) {
       empty.hidden = shown !== 0;
       var count = picker.querySelector('[data-package-count]'), total = +count.getAttribute('data-total');
       count.textContent = words.length ? shown + ' of ' + total + ' packages' : total + (total === 1 ? ' package' : ' packages');
-    });
-    picker.addEventListener('change', function (e) {
-      var input = e.target;
-      if (input.name !== 'bundle_id') { return; }
-      panel.hidden = false;
-      panel.querySelector('[data-package-selected-name]').textContent = input.getAttribute('data-package-name');
-      panel.querySelector('[data-package-selected-count]').textContent = input.getAttribute('data-package-count');
-      var chips = input.closest('label').querySelector('[data-package-chips]');
-      panel.querySelector('[data-package-selected-chips]').innerHTML = chips ? chips.innerHTML : '';
     });
   });
 }());

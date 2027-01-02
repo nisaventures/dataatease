@@ -21,19 +21,13 @@
                 $count = $bundle->products->count();
             @endphp
             <label class="option" data-option="{{ mb_strtolower($bundle->name.' '.$bundle->products->pluck('name')->implode(' ')) }}">
-                <input type="radio" name="bundle_id" value="{{ $bundle->id }}" @checked($bundle->id === $selectedId)
-                       data-package-name="{{ $bundle->name }}" data-package-count="{{ $count }} {{ str('search')->plural($count) }}">
+                <input type="radio" name="bundle_id" value="{{ $bundle->id }}" @checked($bundle->id === $selectedId)>
                 <span class="option-text">
                     <span class="option-title">{{ $bundle->name }}</span>
                     <span class="option-sub">{{ $count }} {{ str('search')->plural($count) }}@if ($description) · {{ $description }}@endif</span>
                     <span class="package-includes" title="{{ $bundle->products->pluck('name')->implode(' · ') }}">{{ $bundle->products->pluck('name')->implode(' · ') }}</span>
-                    <span class="type-list" data-package-chips hidden>@foreach ($bundle->products as $p)<span class="type-chip">{{ $p->name }}</span>@endforeach</span>
                 </span>
             </label>
         @endforeach
-    </div>
-    <div class="package-selected" data-package-selected @if (! $chosen) hidden @endif aria-live="polite">
-        <div class="package-selected-head"><span class="label">Selected Package</span><strong data-package-selected-name>{{ $chosen?->name }}</strong><span class="small muted" data-package-selected-count>{{ $chosen ? $chosen->products->count().' '.str('search')->plural($chosen->products->count()) : '' }}</span></div>
-        <div class="type-list" data-package-selected-chips>@if ($chosen)@foreach ($chosen->products as $p)<span class="type-chip">{{ $p->name }}</span>@endforeach @endif</div>
     </div>
 </div>
