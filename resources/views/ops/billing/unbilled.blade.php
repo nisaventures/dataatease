@@ -9,6 +9,10 @@
         <button type="submit" class="btn">Show</button>
     </form>
 
+    @if ($older['count'])
+        <div class="alert alert-warning" role="status"><x-icon name="alert" /><span>{{ $older['count'] }} completed {{ $older['count'] === 1 ? 'item is' : 'items are' }} still unbilled from before {{ $from->appDate() }} and {{ $older['count'] === 1 ? 'is' : 'are' }} not in this period. <a href="{{ route('ops.billing.unbilled', ['from' => $older['earliest']->format('m/d/Y'), 'until' => $until->format('m/d/Y')]) }}">Include From {{ $older['earliest']->appDate() }}</a></span></div>
+    @endif
+
     <form method="POST" action="{{ route('ops.billing.drafts') }}" class="stack">
         @csrf
         <input type="hidden" name="from" value="{{ $from->toDateString() }}"><input type="hidden" name="until" value="{{ $until->toDateString() }}">
@@ -21,15 +25,15 @@
                 </summary>
                 <div class="table-scroll">
                     <table class="table">
-                        <thead><tr><th>Search</th><th>Applicant</th><th>Completed</th><th class="text-right">Qty × price</th><th class="text-right">Fee</th></tr></thead>
+                        <thead><tr><th>Applicant</th><th>Search</th><th>Completed</th><th class="text-right">Qty × price</th><th class="text-right">Fee</th></tr></thead>
                         <tbody>
                         @foreach ($row['packages'] as $order)
-                            <tr><td class="cell-primary">Package: {{ $order->bundle?->name }}</td><td>{{ $order->applicant->fullName() }}<span class="cell-sub">{{ $order->reference }}</span></td><td>{{ $order->completed_at?->appDate() }}</td><td class="text-right num">{{ Money::format($order->bundle_price) }}</td><td></td></tr>
+                            <tr><td class="cell-primary"><a href="{{ route('ops.cases.show', $order) }}">{{ $order->applicant->fullName() }}</a><span class="cell-sub">{{ $order->reference }}</span></td><td>Package: {{ $order->bundle?->name }}</td><td>{{ $order->completed_at?->appDate() }}</td><td class="text-right num">{{ Money::format($order->bundle_price) }}</td><td></td></tr>
                         @endforeach
                         @foreach ($row['searches'] as $s)
                             <tr>
-                                <td class="cell-primary">{{ $s->product->name }}@if ($s->in_package)<span class="cell-sub">In package</span>@endif</td>
-                                <td><a href="{{ route('ops.cases.search', [$s->order, $s->id]) }}">{{ $s->order->applicant->fullName() }}</a><span class="cell-sub">{{ $s->order->reference }}</span></td>
+                                <td class="cell-primary"><a href="{{ route('ops.cases.show', $s->order) }}">{{ $s->order->applicant->fullName() }}</a><span class="cell-sub">{{ $s->order->reference }}</span></td>
+                                <td><a href="{{ route('ops.cases.search', [$s->order, $s->id]) }}">{{ $s->product->name }}</a>@if ($s->in_package)<span class="cell-sub">In package</span>@endif</td>
                                 <td class="nowrap">{{ $s->completed_at?->appDate() }}</td>
                                 <td class="text-right num">{{ $s->in_package ? '—' : $s->quantity.' × '.Money::format($s->unit_price) }}</td>
                                 <td class="text-right num">{{ (float) $s->third_party_fee ? Money::format($s->third_party_fee) : '—' }}</td>
@@ -40,7 +44,7 @@
                 </div>
             </details>
         @empty
-            <div class="card"><div class="card-body empty"><x-icon name="check-circle" /><h3>Nothing to Bill</h3><p>All completed work up to {{ $until->appDate() }} is invoiced.</p></div></div>
+            <div class="card"><div class="card-body empty"><x-icon name="check-circle" /><h3>Nothing to Bill</h3><p>All work completed from {{ $from->appDate() }} to {{ $until->appDate() }} is invoiced.</p></div></div>
         @endforelse
         @if ($rows->isNotEmpty() && auth('staff')->user()->can('billing.manage'))
             <div class="text-right"><button type="submit" class="btn btn-primary"><x-icon name="receipt" /> Create Draft Invoices for the Selected Clients</button></div>

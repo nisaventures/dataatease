@@ -15,6 +15,7 @@ use App\Support\Audit;
 use App\Support\Money;
 use Carbon\CarbonInterface;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -48,22 +49,42 @@ class Billing
 
     // ------------------------------------------------------------------ what can be billed
 
-    /** Completed, unbilled searches of a company up to a date. */
-    public function unbilledSearches(Company $company, ?CarbonInterface $until = null): Collection
+    /**
+     * Completed, unbilled searches of a company completed in a period (from is optional: without it,
+     * everything up to the end date). Grouped by applicant (order), then by completion (round 26).
+     */
+    public function unbilledSearches(Company $company, ?CarbonInterface $until = null, ?CarbonInterface $from = null): Collection
     {
         return OrderSearch::query()->with(['product', 'order.applicant'])
             ->whereHas('order', fn ($q) => $q->where('company_id', $company->id))
             ->where('status', 'completed')->where('billing_status', 'unbilled')
             ->when($until, fn ($q) => $q->where('completed_at', '<=', $until->endOfDay()))
-            ->orderBy('completed_at')->get();
+            ->when($from, fn ($q) => $q->where('completed_at', '>=', $from->startOfDay()))
+            ->orderBy('order_id')->orderBy('completed_at')->orderBy('id')->get();
     }
 
     /** Fixed-price packages of completed orders not billed yet. */
-    public function unbilledPackages(Company $company, ?CarbonInterface $until = null): Collection
+    public function unbilledPackages(Company $company, ?CarbonInterface $until = null, ?CarbonInterface $from = null): Collection
     {
         return Order::forCompany($company)->with(['applicant', 'bundle'])->where('status', 'completed')
             ->whereNotNull('bundle_price')->where('bundle_billing_status', 'unbilled')
-            ->when($until, fn ($q) => $q->where('completed_at', '<=', $until->endOfDay()))->get();
+            ->when($until, fn ($q) => $q->where('completed_at', '<=', $until->endOfDay()))
+            ->when($from, fn ($q) => $q->where('completed_at', '>=', $from->startOfDay()))->orderBy('id')->get();
+    }
+
+    /**
+     * Unbilled work completed before a date, across all clients: shown as a reminder on Ready to Bill
+     * so nothing is forgotten when the period starts later (round 26).
+     *
+     * @return array{count: int, earliest: ?CarbonInterface}
+     */
+    public function unbilledBefore(CarbonInterface $from): array
+    {
+        $searches = OrderSearch::where('status', 'completed')->where('billing_status', 'unbilled')->where('completed_at', '<', $from->startOfDay());
+        $packages = Order::where('status', 'completed')->whereNotNull('bundle_price')->where('bundle_billing_status', 'unbilled')->where('completed_at', '<', $from->startOfDay());
+        $earliest = collect([(clone $searches)->min('completed_at'), (clone $packages)->min('completed_at')])->filter()->min();
+
+        return ['count' => $searches->count() + $packages->count(), 'earliest' => $earliest ? Carbon::parse($earliest) : null];
     }
 
     /** Invoiced work that was reopened and completed again: needs a decision (BL-10). */
@@ -76,11 +97,11 @@ class Billing
     }
 
     /** Total of what would be billed for a company (searches, fees, packages). */
-    public function unbilledTotal(Company $company, ?CarbonInterface $until = null): int
+    public function unbilledTotal(Company $company, ?CarbonInterface $until = null, ?CarbonInterface $from = null): int
     {
-        $searches = $this->unbilledSearches($company, $until)->sum(fn (OrderSearch $s) => Money::times($s->quantity, $s->unit_price) + Money::cents($s->third_party_fee));
+        $searches = $this->unbilledSearches($company, $until, $from)->sum(fn (OrderSearch $s) => Money::times($s->quantity, $s->unit_price) + Money::cents($s->third_party_fee));
 
-        return $searches + $this->unbilledPackages($company, $until)->sum(fn (Order $o) => Money::cents($o->bundle_price));
+        return $searches + $this->unbilledPackages($company, $until, $from)->sum(fn (Order $o) => Money::cents($o->bundle_price));
     }
 
     /** The original invoice a search was billed on. */
@@ -93,7 +114,7 @@ class Billing
     // ------------------------------------------------------------------ drafts
 
     /**
-     * Create a draft invoice for a company with everything billable up to $until,
+     * Create a draft invoice for a company with everything billable completed from $from to $until,
      * plus any reopened searches chosen for re-billing.
      */
     public function createDraft(Company $company, CarbonInterface $from, CarbonInterface $until, StaffUser $staff, array $rebillSearchIds = []): Invoice
@@ -107,14 +128,14 @@ class Billing
             ]);
             $sort = 0;
 
-            foreach ($this->unbilledPackages($company, $until) as $order) {
+            foreach ($this->unbilledPackages($company, $until, $from) as $order) {
                 $invoice->lines()->create(['order_id' => $order->id, 'kind' => 'package', 'sort' => $sort += 10,
                     'description' => 'Package: '.($order->bundle?->name ?? 'package').' – '.$order->applicant->fullName().' ('.$order->reference.')',
                     'quantity' => 1, 'unit_price' => $order->bundle_price, 'amount' => $order->bundle_price]);
                 $order->forceFill(['bundle_billing_status' => 'draft'])->save();
             }
 
-            $searches = $this->unbilledSearches($company, $until);
+            $searches = $this->unbilledSearches($company, $until, $from);
             $rebill = OrderSearch::with(['product', 'order.applicant'])->whereIn('id', $rebillSearchIds)->where('billing_status', 'reopened_after_invoice')
                 ->whereHas('order', fn ($q) => $q->where('company_id', $company->id))->where('status', 'completed')->get();
 

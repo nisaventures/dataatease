@@ -195,6 +195,28 @@ class BillingTest extends TestCase
         $this->assertSame([2, '20.00', '9.00', 'Two county courts'], [$fresh->quantity, (string) $fresh->unit_price, (string) $fresh->third_party_fee, $fresh->third_party_note]);
     }
 
+    public function test_ready_to_bill_uses_the_whole_period_and_reminds_about_older_unbilled_work(): void
+    {
+        $old = $this->completedCase([5]);
+        $old->searches()->update(['completed_at' => '2026-12-27 10:00:00']);
+        $new = $this->completedCase([18]);
+        $new->searches()->update(['completed_at' => '2027-01-02 10:00:00']);
+        $this->travelTo('2027-01-03 09:00:00');
+
+        $page = $this->get('/ops/billing/unbilled?from=01/01/2027&until=01/02/2027')->assertOk()
+            ->assertSee('still unbilled from before 01/01/2027')->assertSee('Include From 12/27/2026');
+        $searches = $page->viewData('rows')->first()['searches'];
+        $this->assertSame([$new->id], $searches->pluck('order_id')->unique()->values()->all(), 'Only work completed in the period.');
+        $this->assertMatchesRegularExpression('/<th>Applicant<\/th><th>Search<\/th>/', $page->getContent());
+
+        // A draft for the period leaves the older work unbilled.
+        $this->post('/ops/billing/drafts', ['companies' => [$this->client->company_id], 'from' => '01/01/2027', 'until' => '01/02/2027'])->assertRedirect();
+        $this->assertSame('draft', $new->searches()->first()->billing_status);
+        $this->assertSame('unbilled', $old->searches()->first()->billing_status);
+
+        $this->get('/ops/billing/unbilled?from=12/27/2026&until=01/02/2027')->assertOk()->assertDontSee('still unbilled from before');
+    }
+
     public function test_payments_credit_notes_ageing_and_overdue_reminder(): void
     {
         $this->completedCase([5, 18]); // 35.00

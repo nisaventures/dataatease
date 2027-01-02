@@ -177,3 +177,7 @@ In the Operations Console, each sidebar section heading (`[data-nav-section]`, a
 ## Report: provided and verified (round 26)
 
 In the PDF reports (`reports/_search-detail.blade.php`), each employment, education or other entry lists "Provided by the Applicant" (`Reports::providedFacts()`: employer, job title, dates, supervisor, phone, address, permission to contact, reason for leaving; or school, degree, major, dates attended, location, graduation) and then "Verified by Data At Ease" (the findings). Empty answers are left out; national ID fields never appear.
+
+## Ready to Bill period (round 26)
+
+Ready to Bill and the draft invoices it creates include only work completed between "Billing Period From" and "Completed Up To" (before round 26, the From date was ignored and all older unbilled work was included). Unbilled work completed before the period is counted in a reminder (`Billing::unbilledBefore()`) with a link that widens the period. The table lists Applicant first and groups each applicant's searches (also the order of invoice lines).

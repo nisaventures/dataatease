@@ -54,12 +54,13 @@ class BillingController extends Controller
 
         $rows = Company::orderBy('name')->get()->map(fn (Company $c) => [
             'company' => $c,
-            'searches' => $this->billing->unbilledSearches($c, $until),
-            'packages' => $this->billing->unbilledPackages($c, $until),
-            'total' => $this->billing->unbilledTotal($c, $until),
+            'searches' => $this->billing->unbilledSearches($c, $until, $from),
+            'packages' => $this->billing->unbilledPackages($c, $until, $from),
+            'total' => $this->billing->unbilledTotal($c, $until, $from),
         ])->filter(fn ($r) => $r['total'] > 0 || $r['searches']->isNotEmpty() || $r['packages']->isNotEmpty())->values();
+        $older = $this->billing->unbilledBefore($from);
 
-        return view('ops.billing.unbilled', compact('rows', 'from', 'until'));
+        return view('ops.billing.unbilled', compact('rows', 'from', 'until', 'older'));
     }
 
     public function createDrafts(Request $request): RedirectResponse
@@ -74,7 +75,7 @@ class BillingController extends Controller
 
         $created = 0;
         foreach (Company::whereIn('id', $data['companies'])->get() as $company) {
-            if ($this->billing->unbilledTotal($company, $until) > 0 || $this->billing->unbilledSearches($company, $until)->isNotEmpty()) {
+            if ($this->billing->unbilledTotal($company, $until, $from) > 0 || $this->billing->unbilledSearches($company, $until, $from)->isNotEmpty()) {
                 $this->billing->createDraft($company, $from, $until, $request->user('staff'));
                 $created++;
             }
