@@ -27,7 +27,8 @@ use RuntimeException;
  *    ordered), its third-party fee, and fixed-price packages once the order is
  *    COMPLETED (BL-02, BL-03).
  *  - Drafts are reviewed and edited, then issued: sequential number, locked (BL-04, BL-13).
- *  - Billing status on every search: unbilled, draft, invoiced, reopened_after_invoice, no_charge (BL-09).
+ *  - Billing status on every search: unbilled, draft, invoiced, reopened_after_invoice,
+ *    changed_after_invoice (the third-party fee changed after it was invoiced, round 26), no_charge (BL-09).
  *  - Reopened invoiced work is listed for review and can be billed again (BL-10).
  */
 class Billing
@@ -36,7 +37,10 @@ class Billing
     public const PAID_BEFORE_UPLOAD = 'Paid before the invoice was uploaded';
 
     public const STATUS_LABELS = ['unbilled' => 'Unbilled', 'draft' => 'On draft invoice', 'invoiced' => 'Invoiced',
-        'reopened_after_invoice' => 'Reopened After Invoice', 'no_charge' => 'No charge'];
+        'reopened_after_invoice' => 'Reopened After Invoice', 'changed_after_invoice' => 'Changed After Invoice', 'no_charge' => 'No Charge'];
+
+    /** Statuses of searches already billed on an invoice (issued or being edited). */
+    public const BILLED = ['invoiced', 'reopened_after_invoice', 'changed_after_invoice'];
 
     public static function profile(): array
     {
@@ -87,11 +91,11 @@ class Billing
         return ['count' => $searches->count() + $packages->count(), 'earliest' => $earliest ? Carbon::parse($earliest) : null];
     }
 
-    /** Invoiced work that was reopened and completed again: needs a decision (BL-10). */
+    /** Invoiced work that was reopened, or whose third-party fee changed after the invoice: needs a decision (BL-10, round 26). */
     public function reopenedForReview(?Company $company = null): Collection
     {
         return OrderSearch::query()->with(['product', 'order.applicant', 'order.company'])
-            ->where('billing_status', 'reopened_after_invoice')
+            ->whereIn('billing_status', ['reopened_after_invoice', 'changed_after_invoice'])
             ->when($company, fn ($q) => $q->whereHas('order', fn ($o) => $o->where('company_id', $company->id)))
             ->get();
     }
@@ -102,6 +106,81 @@ class Billing
         $searches = $this->unbilledSearches($company, $until, $from)->sum(fn (OrderSearch $s) => Money::times($s->quantity, $s->unit_price) + Money::cents($s->third_party_fee));
 
         return $searches + $this->unbilledPackages($company, $until, $from)->sum(fn (Order $o) => Money::cents($o->bundle_price));
+    }
+
+    /** Third-party fee already billed for a search: fee lines on invoices that are not void (round 26). */
+    public function billedFee(OrderSearch $search): int
+    {
+        return InvoiceLine::where('order_search_id', $search->id)->where('kind', 'fee')
+            ->whereHas('invoice', fn ($q) => $q->where('type', 'invoice')->where('status', '!=', 'void'))
+            ->get()->sum(fn ($l) => Money::cents($l->amount));
+    }
+
+    /** Third-party fee not billed yet on invoiced work (negative when the fee was lowered). */
+    public function feeDifference(OrderSearch $search): int
+    {
+        return Money::cents($search->third_party_fee) - $this->billedFee($search);
+    }
+
+    /**
+     * After the third-party fee of a search changes (round 26): a draft invoice holding the search is
+     * updated; on invoiced work the change is flagged under Changes After Invoice so the difference is
+     * billed (or waived) and never lost.
+     */
+    public function feeChanged(OrderSearch $search, StaffUser $staff): void
+    {
+        $search->refresh();
+        $draft = InvoiceLine::where('order_search_id', $search->id)->whereIn('kind', ['search', 'fee'])
+            ->whereHas('invoice', fn ($q) => $q->where('type', 'invoice')->where('status', 'draft'))->latest('id')->first()?->invoice;
+        if ($draft) {
+            $this->syncDraftFee($draft, $search);
+
+            return;
+        }
+        if (! in_array($search->billing_status, ['invoiced', 'changed_after_invoice'], true)) {
+            return;
+        }
+        $status = $this->feeDifference($search) !== 0 ? 'changed_after_invoice' : 'invoiced';
+        if ($status !== $search->billing_status) {
+            $search->update(['billing_status' => $status]);
+        }
+    }
+
+    private function syncDraftFee(Invoice $invoice, OrderSearch $search): void
+    {
+        DB::transaction(function () use ($invoice, $search) {
+            $lines = $invoice->lines()->where('order_search_id', $search->id)->get();
+            $feeLine = $lines->firstWhere('kind', 'fee');
+            $onlyFee = $lines->count() === 1 && $feeLine;
+            // Whatever is billed for this fee on other invoices stays there; this draft carries the rest.
+            $amount = Money::cents($search->third_party_fee) - ($this->billedFee($search) - ($feeLine ? Money::cents($feeLine->amount) : 0));
+            if ($amount <= 0 && $feeLine && $onlyFee && $feeLine->is_rebill) {
+                // A difference-only line with nothing left to bill: the search is billed as before.
+                $feeLine->delete();
+                $search->update(['billing_status' => 'invoiced']);
+            } elseif ($amount <= 0 && $feeLine && ! $onlyFee) {
+                $feeLine->delete();
+            } elseif ($feeLine) {
+                $amount = max(0, $amount);
+                $feeLine->update(['unit_price' => Money::decimal($amount), 'amount' => Money::decimal($amount),
+                    'description' => $this->feeDescription($search, $feeLine->is_rebill, $feeLine->is_rebill ? $this->originalInvoice($search) : null)]);
+            } elseif ($amount > 0) {
+                $base = $lines->first();
+                $invoice->lines()->create(['order_id' => $search->order_id, 'order_search_id' => $search->id, 'kind' => 'fee',
+                    'sort' => ($base?->sort ?? (int) $invoice->lines()->max('sort')) + 1,
+                    'description' => $this->feeDescription($search, (bool) $base?->is_rebill, $base?->is_rebill ? $this->originalInvoice($search) : null),
+                    'quantity' => 1, 'unit_price' => Money::decimal($amount), 'amount' => Money::decimal($amount), 'is_rebill' => (bool) $base?->is_rebill]);
+            }
+            $invoice->recalculate();
+        });
+    }
+
+    private function feeDescription(OrderSearch $search, bool $additional, ?Invoice $original = null): string
+    {
+        $who = $search->order->applicant->fullName().' ('.$search->order->reference.')';
+
+        return ($additional ? 'Additional third-party fee' : 'Third-party fee').($search->third_party_note ? ' ('.$search->third_party_note.')' : '')
+            .($additional && $original ? ', after invoice '.$original->number : '').': '.$search->product->name.' – '.$who;
     }
 
     /** The original invoice a search was billed on. */
@@ -115,11 +194,11 @@ class Billing
 
     /**
      * Create a draft invoice for a company with everything billable completed from $from to $until,
-     * plus any reopened searches chosen for re-billing.
+     * plus any reopened searches chosen for re-billing, and fee differences on invoiced work (round 26).
      */
-    public function createDraft(Company $company, CarbonInterface $from, CarbonInterface $until, StaffUser $staff, array $rebillSearchIds = []): Invoice
+    public function createDraft(Company $company, CarbonInterface $from, CarbonInterface $until, StaffUser $staff, array $rebillSearchIds = [], array $differenceSearchIds = []): Invoice
     {
-        return DB::transaction(function () use ($company, $from, $until, $staff, $rebillSearchIds) {
+        return DB::transaction(function () use ($company, $from, $until, $staff, $rebillSearchIds, $differenceSearchIds) {
             $profile = self::profile();
             $invoice = Invoice::create([
                 'type' => 'invoice', 'company_id' => $company->id, 'status' => 'draft',
@@ -145,6 +224,23 @@ class Billing
                 $search->update(['billing_status' => 'draft']);
             }
 
+            $differences = OrderSearch::with(['product', 'order.applicant'])->whereIn('id', $differenceSearchIds)
+                ->whereIn('billing_status', ['reopened_after_invoice', 'changed_after_invoice'])
+                ->whereHas('order', fn ($q) => $q->where('company_id', $company->id))->get();
+            foreach ($differences as $search) {
+                $difference = $this->feeDifference($search);
+                if ($difference <= 0) {
+                    continue;
+                }
+                $invoice->lines()->create(['order_id' => $search->order_id, 'order_search_id' => $search->id, 'kind' => 'fee', 'sort' => $sort += 10,
+                    'description' => $this->feeDescription($search, true, $this->originalInvoice($search)),
+                    'quantity' => 1, 'unit_price' => Money::decimal($difference), 'amount' => Money::decimal($difference), 'is_rebill' => true]);
+                $search->update(['billing_status' => 'draft']);
+            }
+            if ($invoice->lines()->count() === 0) {
+                throw new RuntimeException('Nothing to bill: the difference is already billed.');
+            }
+
             $invoice->recalculate();
             Audit::event('invoice_draft_created', $invoice, ['lines' => $invoice->lines()->count()], actor: $staff);
 
@@ -162,10 +258,12 @@ class Billing
                 'quantity' => $search->quantity, 'unit_price' => $price ?? 0,
                 'amount' => Money::decimal(Money::times($search->quantity, $price ?? 0)), 'is_rebill' => $rebill]);
         }
-        if (Money::cents($search->third_party_fee) > 0) {
+        // A re-check bills the fee only for what was not billed before (round 26: never the same fee twice).
+        $fee = $rebill ? $this->feeDifference($search) : Money::cents($search->third_party_fee);
+        if ($fee > 0) {
             $invoice->lines()->create(['order_id' => $search->order_id, 'order_search_id' => $search->id, 'kind' => 'fee', 'sort' => $sort += 10,
-                'description' => 'Third-party fee'.($search->third_party_note ? ' ('.$search->third_party_note.')' : '').': '.$search->product->name.' – '.$who,
-                'quantity' => 1, 'unit_price' => $search->third_party_fee, 'amount' => $search->third_party_fee, 'is_rebill' => $rebill]);
+                'description' => $this->feeDescription($search, $rebill, $rebill ? $this->originalInvoice($search) : null),
+                'quantity' => 1, 'unit_price' => Money::decimal($fee), 'amount' => Money::decimal($fee), 'is_rebill' => $rebill]);
         }
     }
 
@@ -195,7 +293,8 @@ class Billing
         $this->assertDraft($invoice);
         DB::transaction(function () use ($line, $invoice, $reason) {
             if ($line->order_search_id && $invoice->lines()->where('order_search_id', $line->order_search_id)->count() === 1) {
-                $line->search?->update(['billing_status' => $line->is_rebill ? 'reopened_after_invoice' : 'unbilled']);
+                // A re-check returns to Reopened After Invoice; a fee difference alone to Changed After Invoice (round 26).
+                $line->search?->update(['billing_status' => ! $line->is_rebill ? 'unbilled' : ($line->kind === 'fee' ? 'changed_after_invoice' : 'reopened_after_invoice')]);
             }
             if ($line->kind === 'package') {
                 $line->order?->forceFill(['bundle_billing_status' => 'unbilled'])->save();
@@ -291,9 +390,8 @@ class Billing
         DB::transaction(function () use ($invoice, $staff, $due) {
             $invoice->recalculate();
             $invoice->forceFill(['status' => 'issued', 'due_date' => $due])->save();
-            foreach ($invoice->lines()->whereNotNull('order_search_id')->pluck('order_search_id')->unique() as $id) {
-                OrderSearch::whereKey($id)->update(['billing_status' => 'invoiced']);
-            }
+            OrderSearch::whereIn('id', $invoice->lines()->whereNotNull('order_search_id')->pluck('order_search_id')->unique())
+                ->where('billing_status', 'draft')->update(['billing_status' => 'invoiced']);
             Order::whereIn('id', $invoice->lines()->where('kind', 'package')->pluck('order_id'))->update(['bundle_billing_status' => 'invoiced']);
             $this->refreshPaid($invoice);
             Audit::event('invoice_reissued', $invoice, ['number' => $invoice->number, 'total' => $invoice->fresh()->total], actor: $staff);
@@ -439,7 +537,7 @@ class Billing
         }
     }
 
-    /** Decide on reopened, already-invoiced work without billing it again. */
+    /** Decide on reopened or changed, already-invoiced work without billing it again. */
     public function markNoFurtherCharge(OrderSearch $search, StaffUser $staff, string $reason): void
     {
         Audit::withReason($reason, fn () => $search->update(['billing_status' => 'invoiced']));
@@ -447,7 +545,7 @@ class Billing
 
     public function setNoCharge(OrderSearch $search, bool $noCharge, StaffUser $staff, string $reason): void
     {
-        if (in_array($search->billing_status, ['draft', 'invoiced'], true)) {
+        if (in_array($search->billing_status, ['draft', ...self::BILLED], true)) {
             throw new RuntimeException('This search is already on an invoice.');
         }
         Audit::withReason($reason, fn () => $search->update(['billing_status' => $noCharge ? 'no_charge' : 'unbilled']));
@@ -456,7 +554,7 @@ class Billing
     /** Quantity and price overrides on a search (BL-11, BL-12), before it is invoiced. */
     public function overrideSearch(OrderSearch $search, int $quantity, string $unitPrice, StaffUser $staff, string $reason): void
     {
-        if (in_array($search->billing_status, ['draft', 'invoiced'], true)) {
+        if (in_array($search->billing_status, ['draft', ...self::BILLED], true)) {
             throw new RuntimeException('This search is already on an invoice. Change the draft line, or use a credit memo.');
         }
         Audit::withReason($reason, fn () => $search->update(['quantity' => $quantity, 'unit_price' => $unitPrice]));

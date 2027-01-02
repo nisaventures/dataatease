@@ -9,6 +9,9 @@
         <button type="submit" class="btn">Show</button>
     </form>
 
+    @if ($changed)
+        <div class="alert alert-warning" role="status"><x-icon name="alert" /><span>{{ $changed }} invoiced {{ $changed === 1 ? 'search was' : 'searches were' }} reopened or had {{ $changed === 1 ? 'its' : 'their' }} third-party fee changed after the invoice. <a href="{{ route('ops.billing.review') }}">Review Changes After Invoice</a></span></div>
+    @endif
     @if ($older['count'])
         <div class="alert alert-warning" role="status"><x-icon name="alert" /><span>{{ $older['count'] }} completed {{ $older['count'] === 1 ? 'item is' : 'items are' }} still unbilled from before {{ $from->appDate() }} and {{ $older['count'] === 1 ? 'is' : 'are' }} not in this period. <a href="{{ route('ops.billing.unbilled', ['from' => $older['earliest']->format('m/d/Y'), 'until' => $until->format('m/d/Y')]) }}">Include From {{ $older['earliest']->appDate() }}</a></span></div>
     @endif

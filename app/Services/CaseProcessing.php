@@ -135,7 +135,7 @@ class CaseProcessing
         }
         DB::transaction(function () use ($search, $staff, $reason) {
             Audit::withReason($reason, fn () => $search->update(['status' => 'ongoing', 'completed_at' => null, 'completed_by' => null, 'reopen_count' => $search->reopen_count + 1]
-                + ($search->billing_status === 'invoiced' ? ['billing_status' => 'reopened_after_invoice'] : [])));
+                + (in_array($search->billing_status, ['invoiced', 'changed_after_invoice'], true) ? ['billing_status' => 'reopened_after_invoice'] : [])));
             $search->log('reopened', $staff, $reason);
             $this->reopenOrderIfCompleted($search->order, $staff, $reason);
         });
@@ -226,6 +226,7 @@ class CaseProcessing
     {
         $search->update(['third_party_fee' => $amount === null || $amount === '' ? null : $amount, 'third_party_note' => $note ?: null]);
         $search->log('fee', $staff, ($amount !== null && $amount !== '' ? '$'.number_format((float) $amount, 2) : 'Cleared').($note ? ' · '.Str::ucfirst($note) : ''));
+        app(Billing::class)->feeChanged($search, $staff);
     }
 
     // ------------------------------------------------------------------ rules
@@ -292,7 +293,7 @@ class CaseProcessing
     {
         if ($search->isCompleted()) {
             $search->update(['status' => 'ongoing', 'completed_at' => null, 'completed_by' => null, 'reopen_count' => $search->reopen_count + 1]
-                + ($search->billing_status === 'invoiced' ? ['billing_status' => 'reopened_after_invoice'] : []));
+                + (in_array($search->billing_status, ['invoiced', 'changed_after_invoice'], true) ? ['billing_status' => 'reopened_after_invoice'] : []));
             $search->log('reopened', $staff, $reason ?? 'Findings changed');
             $this->team($search->order, $staff, 'reopened the '.$search->product->name.' search to change its findings', $reason);
             $this->notifier->reportReopened($search->order, $search->product->name);

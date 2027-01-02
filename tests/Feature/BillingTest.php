@@ -435,4 +435,86 @@ class BillingTest extends TestCase
         $this->assertSame(['invoiced'], $order->searches()->pluck('billing_status')->unique()->values()->all());
         $this->assertSame(1, Invoice::count());
     }
+
+    public function test_fee_changed_after_invoice_is_flagged_and_only_the_difference_is_billed(): void
+    {
+        $order = $this->completedCase([18]);
+        $billing = app(Billing::class);
+        $search = $order->searches()->first();
+        $search->update(['third_party_fee' => '7.50']);
+        $first = $billing->issue($billing->createDraft($this->client->company, today()->toImmutable(), today()->toImmutable(), $this->staff), $this->staff, today()->addDays(30));
+        $this->post("/ops/billing/invoices/{$first->id}/payments", ['amount' => $first->total, 'paid_on' => today()->format('m/d/Y'), 'method' => 'ach'])->assertSessionHas('status');
+        $this->assertSame('paid', $first->fresh()->status);
+
+        // Saving a higher fee on the invoiced (and paid) search flags the difference.
+        $url = "/ops/cases/{$order->uuid}/searches/{$search->id}/fee";
+        $this->put($url, ['third_party_fee' => '9.50', 'third_party_note' => 'Court fee'])->assertSessionHas('status');
+        $this->assertSame('changed_after_invoice', $search->fresh()->billing_status);
+        $this->assertSame(200, $billing->feeDifference($search->fresh()));
+        $this->get("/ops/cases/{$order->uuid}/searches/{$search->id}")->assertSee('of the third-party fee is not billed yet');
+        $this->get('/ops/billing/unbilled')->assertSee('Review Changes After Invoice');
+        $this->get('/ops/billing/review')->assertOk()->assertSee($first->number)->assertSee('+$2.00')->assertSee('Bill the Difference')->assertDontSee('value="rebill"', false);
+
+        // Bill the difference only: one $2.00 line, then issued; nothing is billed twice.
+        $this->post("/ops/billing/review/{$search->id}", ['decision' => 'difference', 'reason' => 'Court fee went up'])->assertRedirect();
+        $draft = Invoice::where('status', 'draft')->firstOrFail();
+        $this->assertSame(['2.00'], $draft->lines()->pluck('amount')->all());
+        $this->assertStringStartsWith('Additional third-party fee (Court fee), after invoice '.$first->number, $draft->lines()->first()->description);
+        $billing->issue($draft, $this->staff, today()->addDays(30));
+        $this->assertSame('invoiced', $search->fresh()->billing_status);
+        $this->assertSame(0, $billing->feeDifference($search->fresh()));
+        $this->get('/ops/billing/review')->assertSee('No invoiced work waiting');
+
+        // Back to the same fee: no change. A further rise and No Further Charge: settled.
+        $this->put($url, ['third_party_fee' => '9.50', 'third_party_note' => 'Court fee']);
+        $this->assertSame('invoiced', $search->fresh()->billing_status);
+        $this->put($url, ['third_party_fee' => '12.00', 'third_party_note' => 'Court fee']);
+        $this->assertSame('changed_after_invoice', $search->fresh()->billing_status);
+        $this->post("/ops/billing/review/{$search->id}", ['decision' => 'no_charge', 'reason' => 'Absorbed by us'])->assertSessionHas('status');
+        $this->assertSame('invoiced', $search->fresh()->billing_status);
+    }
+
+    public function test_fee_changed_on_a_draft_or_while_editing_an_invoice_updates_its_fee_line(): void
+    {
+        $order = $this->completedCase([18]);
+        $billing = app(Billing::class);
+        $search = $order->searches()->first();
+        $url = "/ops/cases/{$order->uuid}/searches/{$search->id}/fee";
+        $draft = $billing->createDraft($this->client->company, today()->toImmutable(), today()->toImmutable(), $this->staff);
+        $base = $draft->fresh()->total;
+
+        $this->put($url, ['third_party_fee' => '4.00'])->assertSessionHas('status');
+        $this->assertSame('4.00', $draft->lines()->where('kind', 'fee')->value('amount'));
+        $this->assertSame(Money::decimal(Money::cents($base) + 400), $draft->fresh()->total);
+
+        // Issue, reopen for editing, change the fee: the open invoice's line follows; issue again.
+        $invoice = $billing->issue($draft->fresh(), $this->staff, today()->addDays(30));
+        $billing->reopenForEditing($invoice, $this->staff, 'Fee was wrong');
+        $this->put($url, ['third_party_fee' => '6.00'])->assertSessionHas('status');
+        $this->assertSame('6.00', $invoice->lines()->where('kind', 'fee')->value('amount'));
+        $this->assertSame('invoiced', $search->fresh()->billing_status);
+        $billing->issue($invoice->fresh(), $this->staff, today()->addDays(30));
+        $this->assertSame('invoiced', $search->fresh()->billing_status);
+        $this->assertSame(0, $billing->feeDifference($search->fresh()));
+    }
+
+    public function test_bill_again_after_reopen_bills_only_the_fee_difference(): void
+    {
+        $order = $this->completedCase([5]);
+        $billing = app(Billing::class);
+        $search = $order->searches()->first();
+        $search->update(['third_party_fee' => '5.00']);
+        $billing->issue($billing->createDraft($this->client->company, today()->toImmutable(), today()->toImmutable(), $this->staff), $this->staff, today()->addDays(30));
+
+        app(CaseProcessing::class)->reopenSearch($search->fresh(), $this->staff, 'Client asked for a re-check');
+        $this->put("/ops/cases/{$order->uuid}/searches/{$search->id}/fee", ['third_party_fee' => '8.00']);
+        $this->assertSame('reopened_after_invoice', $search->fresh()->billing_status);
+        app(CaseProcessing::class)->saveResult($search->fresh(), null, ['record_found' => 'no'], true, $this->staff);
+        $this->get('/ops/billing/review')->assertSee('Bill Again')->assertSee('Bill the Difference')->assertSee('+$3.00');
+
+        $this->post("/ops/billing/review/{$search->id}", ['decision' => 'rebill', 'reason' => 'Extra work'])->assertRedirect();
+        $rebill = Invoice::where('status', 'draft')->firstOrFail();
+        $this->assertSame('3.00', $rebill->lines()->where('kind', 'fee')->value('amount'));
+        $this->assertTrue($rebill->lines()->where('kind', 'search')->value('is_rebill'));
+    }
 }

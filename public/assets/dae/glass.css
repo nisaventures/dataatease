@@ -1744,3 +1744,8 @@ button.nav-section:focus-visible { outline: 2px solid var(--accent); outline-off
 @media (prefers-reduced-motion: reduce) { .nav-section-chevron { transition: none; } }
 .billing-fee.stack .billing-sub { margin: 0; }
 #billing form.stack .field { margin-bottom: 0; }
+
+/* Changes After Invoice (round 26) */
+.review-change { display: flex; flex-direction: column; gap: 6px; min-width: 130px; }
+.review-decision { display: flex; flex-direction: column; gap: 8px; min-width: 190px; }
+.review-decision .row { flex-wrap: wrap; gap: 8px; }

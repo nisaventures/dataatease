@@ -135,7 +135,13 @@
                 <div class="card-header"><h3>Billing</h3><span class="badge no-dot">{{ \App\Services\Billing::STATUS_LABELS[$search->billing_status] ?? $search->billing_status }}</span></div>
                 <div class="card-body small stack">
                     @if ($search->in_package)<p class="mt-0 mb-0">Billed through the package's fixed price on this order.</p>@endif
-                    @php $billLocked = in_array($search->billing_status, ['draft', 'invoiced'], true); @endphp
+                    @php $billLocked = in_array($search->billing_status, ['draft', ...\App\Services\Billing::BILLED], true);
+                        $feeDiff = in_array($search->billing_status, \App\Services\Billing::BILLED, true) ? app(\App\Services\Billing::class)->feeDifference($search) : 0; @endphp
+                    @if ($feeDiff > 0)
+                        <div class="alert alert-warning mb-0"><x-icon name="alert" /><span>{{ \App\Support\Money::format(\App\Support\Money::decimal($feeDiff)) }} of the third-party fee is not billed yet. @can('billing.view')<a href="{{ route('ops.billing.review') }}">Review Changes After Invoice</a>@endcan</span></div>
+                    @elseif ($feeDiff < 0)
+                        <div class="alert alert-warning mb-0"><x-icon name="alert" /><span>The third-party fee is {{ \App\Support\Money::format(\App\Support\Money::decimal(-$feeDiff)) }} lower than billed. Use a credit memo on the original invoice.</span></div>
+                    @endif
                     <form method="POST" action="{{ route('ops.cases.search.fee', [$order, $search->id]) }}" class="stack" novalidate>
                         @csrf @method('PUT')
                         @can('pricing.manage')
@@ -147,7 +153,7 @@
                                 <label class="check"><input type="hidden" name="no_charge" value="0"><input type="checkbox" name="no_charge" value="1" @checked(old('no_charge', $search->billing_status === 'no_charge' ? '1' : '0') === '1')> No charge for this search</label>
                                 <x-field name="reason" label="Reason for Price Change" id="bill-reason" hint="Needed only when you change the quantity, base price or no charge." />
                             </fieldset>
-                            @if ($billLocked)<p class="muted mb-0">Already on an invoice: change the draft line, or use a credit memo.</p>@endif
+                            @if ($billLocked)<p class="muted mb-0">Already on an invoice: change the quantity or price on the invoice (Edit Invoice), or use a credit memo. A third-party fee saved below is billed as a difference.</p>@endif
                         @else
                             <p class="mb-0">Quantity and base price: {{ $search->quantity }} × {{ \App\Support\Money::format($search->unit_price) }}</p>
                         @endcan

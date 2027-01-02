@@ -60,7 +60,9 @@ class BillingController extends Controller
         ])->filter(fn ($r) => $r['total'] > 0 || $r['searches']->isNotEmpty() || $r['packages']->isNotEmpty())->values();
         $older = $this->billing->unbilledBefore($from);
 
-        return view('ops.billing.unbilled', compact('rows', 'from', 'until', 'older'));
+        $changed = $this->billing->reopenedForReview()->count();
+
+        return view('ops.billing.unbilled', compact('rows', 'from', 'until', 'older', 'changed'));
     }
 
     public function createDrafts(Request $request): RedirectResponse
@@ -86,15 +88,16 @@ class BillingController extends Controller
 
     public function review(): View
     {
-        $items = $this->billing->reopenedForReview()->map(fn (OrderSearch $s) => ['search' => $s, 'original' => $this->billing->originalInvoice($s)]);
+        $items = $this->billing->reopenedForReview()->map(fn (OrderSearch $s) => ['search' => $s, 'original' => $this->billing->originalInvoice($s), 'difference' => $this->billing->feeDifference($s)]);
 
         return view('ops.billing.review', compact('items'));
     }
 
     public function reviewDecision(Request $request, OrderSearch $search): RedirectResponse
     {
-        abort_unless($search->billing_status === 'reopened_after_invoice', 404);
-        $data = $request->validate(['decision' => ['required', Rule::in(['rebill', 'no_charge'])], 'reason' => ['required', 'string', 'min:5', 'max:500']]);
+        abort_unless(in_array($search->billing_status, ['reopened_after_invoice', 'changed_after_invoice'], true), 404);
+        $data = $request->validate(['decision' => ['required', Rule::in(['rebill', 'difference', 'no_charge'])], 'reason' => ['required', 'string', 'min:5', 'max:500']],
+            ['reason.required' => 'Give a reason for the decision.', 'reason.min' => 'Give a reason of at least 5 characters.']);
         $staff = $request->user('staff');
 
         if ($data['decision'] === 'no_charge') {
@@ -102,11 +105,18 @@ class BillingController extends Controller
 
             return back()->with('status', 'Marked as no further charge.');
         }
-        if (! $search->isCompleted()) {
+        $company = $search->order->company;
+        if ($data['decision'] === 'difference') {
+            if ($this->billing->feeDifference($search) <= 0) {
+                return back()->with('warning', 'There is no unbilled difference. If the fee was lowered, use a credit memo on the original invoice.');
+            }
+            $invoice = Audit::withReason($data['reason'], fn () => $this->billing->createDraft($company, today()->toImmutable(), today()->toImmutable(), $staff, [], [$search->id]));
+
+            return to_route('ops.billing.invoice', $invoice)->with('status', 'Draft created with the difference. Review it, then issue.');
+        }
+        if ($search->billing_status !== 'reopened_after_invoice' || ! $search->isCompleted()) {
             return back()->with('warning', 'This search is still being reworked. Bill it once it is completed again.');
         }
-
-        $company = $search->order->company;
         $invoice = Audit::withReason($data['reason'], fn () => $this->billing->createDraft($company, today()->toImmutable(), today()->toImmutable(), $staff, [$search->id]));
 
         return to_route('ops.billing.invoice', $invoice)->with('status', 'Draft created with the re-check. Review it, then issue.');
