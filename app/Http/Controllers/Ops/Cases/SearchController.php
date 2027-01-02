@@ -68,6 +68,10 @@ class SearchController extends Controller
         $reason = null;
         if ($item->isCompleted() && $existing) {
             $reason = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:500']], ['reason.required' => 'Give a reason for changing completed findings.'])['reason'];
+        } elseif ($existing && $this->findingsChanged($existing->data ?? [], (array) $request->input('fields', []))) {
+            // Round 26: changing saved (draft) findings needs a reason too; staff see it in the activity, clients never do.
+            $reason = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:500']],
+                ['reason.required' => 'Give a reason for changing the saved findings.', 'reason.min' => 'Give a reason of at least 5 characters.'])['reason'];
         }
 
         try {
@@ -85,6 +89,22 @@ class SearchController extends Controller
         };
 
         return redirect()->route('ops.cases.search', [$order, $item->id])->with('status', $message);
+    }
+
+    /**
+     * Whether saved findings are changed or cleared. Filling in a field that was still empty is
+     * continuing the work, not a change, so it needs no reason (round 26).
+     */
+    private function findingsChanged(array $saved, array $input): bool
+    {
+        $norm = fn ($v) => is_array($v) ? implode('|', array_map(fn ($x) => trim((string) $x), $v)) : trim((string) $v);
+        foreach ($saved as $key => $value) {
+            if ($norm($value) !== '' && $norm($value) !== $norm($input[$key] ?? '')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function destroyResult(Request $request, string $order, int $search, int $result, CaseProcessing $processing): RedirectResponse

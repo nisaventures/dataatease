@@ -94,6 +94,8 @@
         @endforeach
         @if ($search->isCompleted() && $result && ! $locked)
             <div class="span-full"><x-field name="reason" label="Reason for Changing Completed Findings" :id="$prefix.'-reason'" required hint="Saving changes to a completed search is recorded with this reason." /></div>
+        @elseif ($result && $canSave)
+            <div class="span-full"><x-field name="reason" label="Reason for Changing Findings" :id="$prefix.'-reason'" :value="$oldFor ? old('reason') : ''" maxlength="500" hint="Needed when you change saved findings. Kept in the case activity for staff; clients never see it." /></div>
         @endif
     </fieldset>
     @if ($canSave && $order->status !== 'invited')

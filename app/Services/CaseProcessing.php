@@ -94,7 +94,8 @@ class CaseProcessing
                 $result ? $result->update($values) : $result = $search->results()->create($values + ['applicant_entry_id' => $entry?->id, 'entered_by' => $staff->id]);
             });
 
-            $search->log($wasFinal !== null ? 'edited' : 'entered', $staff, $entry ? $this->entryLabel($search, $entry) : null);
+            $label = $entry ? $this->entryLabel($search, $entry) : null;
+            $search->log($wasFinal !== null ? 'edited' : 'entered', $staff, $wasFinal !== null && $reason ? ($label ? $label.' · ' : '').$reason : $label);
             if ($search->order->status === 'requested') {
                 $this->moveToOngoing($search->order, $staff); // findings entered: the case is being worked on
                 $search->refresh();
@@ -109,7 +110,7 @@ class CaseProcessing
                 }
                 $this->completeIfReady($search, $staff);
             } else {
-                $search->log('saved_ongoing', $staff, $reason);
+                $search->log('saved_ongoing', $staff, $wasFinal === true ? $reason : null);
                 $this->returnToOngoing($search, $staff, $reason);
             }
 

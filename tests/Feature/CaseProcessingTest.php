@@ -143,7 +143,7 @@ class CaseProcessingTest extends TestCase
         $this->post("/ops/cases/{$order->uuid}/searches/{$oig->id}/results", ['save' => 'ongoing', 'fields' => ['details' => 'Checked LEIE']])->assertSessionHasNoErrors();
         $this->assertSame('ongoing', $oig->fresh()->status);
 
-        $this->post("/ops/cases/{$order->uuid}/searches/{$oig->id}/results", ['save' => 'complete', 'fields' => ['record_found' => 'no', 'details' => 'No match in LEIE']])->assertSessionHasNoErrors();
+        $this->post("/ops/cases/{$order->uuid}/searches/{$oig->id}/results", ['save' => 'complete', 'fields' => ['record_found' => 'no', 'details' => 'No match in LEIE'], 'reason' => 'Added the LEIE result'])->assertSessionHasNoErrors();
         $this->assertSame('completed', $oig->fresh()->status);
         $this->assertFalse($oig->fresh()->record_found);
         $this->assertSame('ongoing', $order->fresh()->status, 'The case waits for the other search.');
@@ -627,7 +627,7 @@ class CaseProcessingTest extends TestCase
         // A draft (saved, not completed) can be changed again and again.
         $this->post("$url/results", ['save' => 'ongoing', 'fields' => ['record_found' => 'yes']])->assertRedirect();
         $this->get($url)->assertOk()->assertDontSee('is-locked');
-        $this->post("$url/results", ['save' => 'complete', 'fields' => ['record_found' => 'no']])->assertRedirect();
+        $this->post("$url/results", ['save' => 'complete', 'fields' => ['record_found' => 'no'], 'reason' => 'Checked again'])->assertRedirect();
         $this->assertTrue($oig->fresh()->isCompleted());
 
         // Once completed: locked, grayed out, and the server refuses a change.
@@ -640,5 +640,32 @@ class CaseProcessingTest extends TestCase
         Role::findByName('Operations', 'staff')->givePermissionTo('results.edit');
         app(PermissionRegistrar::class)->forgetCachedPermissions();
         $this->get($url)->assertOk()->assertDontSee('is-locked')->assertSee('Reason for Changing Completed Findings');
+    }
+
+    public function test_changing_saved_draft_findings_needs_a_reason_that_only_staff_see(): void
+    {
+        $order = $this->requestedCase([5]);
+        $search = $this->search($order, 5);
+        $url = "/ops/cases/{$order->uuid}/searches/{$search->id}";
+
+        // First save: no reason needed; the form then asks for one.
+        $this->post("$url/results", ['save' => 'ongoing', 'fields' => ['record_found' => 'no']])->assertRedirect();
+        $this->get($url)->assertSee('Reason for Changing Findings');
+
+        // Saving the same findings again, or filling in an empty field, needs no reason.
+        $this->post("$url/results", ['save' => 'ongoing', 'fields' => ['record_found' => 'no ']])->assertSessionHasNoErrors();
+
+        // A change without a reason is refused; with one it is saved and logged for staff.
+        $this->post("$url/results", ['save' => 'ongoing', 'fields' => ['record_found' => 'yes']])->assertSessionHasErrors('reason');
+        $this->assertSame('no', $search->fresh()->results->first()->data['record_found']);
+        $this->post("$url/results", ['save' => 'ongoing', 'fields' => ['record_found' => 'yes'], 'reason' => 'Court called back'])->assertSessionHasNoErrors();
+        $this->assertSame('yes', $search->fresh()->results->first()->data['record_found']);
+        $this->assertTrue($search->activity()->where('action', 'edited')->where('note', 'Court called back')->exists());
+        $this->assertTrue(AuditLog::where('reason', 'Court called back')->exists());
+        $this->get($url)->assertSee('Court called back');
+
+        // The client never sees the edit reason.
+        $this->actingAs($this->client, 'client');
+        $this->get('/portal/orders/'.$order->uuid)->assertOk()->assertDontSee('Court called back');
     }
 }

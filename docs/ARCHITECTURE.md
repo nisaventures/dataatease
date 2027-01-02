@@ -189,3 +189,7 @@ An issued (generated) invoice can be corrected: **Edit Invoice** (reason require
 ## Changes After Invoice: fee differences (round 26)
 
 Billing status `changed_after_invoice` marks an invoiced search whose third-party fee no longer matches the fee billed (`Billing::billedFee()`: fee lines on invoices that are not void). `CaseProcessing::saveFee()` calls `Billing::feeChanged()`: a draft invoice (or an issued invoice reopened for editing) holding the search gets its fee line updated; otherwise the search is flagged, or unflagged when the fee is back to what was billed. Billing > Changes After Invoice (route `ops.billing.review`) lists reopened and changed searches: **Bill the Difference** creates a draft with one "Additional third-party fee" line for the unbilled part, **Bill Again** bills a re-check at the search's price plus only the fee difference, **No Further Charge** settles it. A lowered fee is shown with a pointer to a credit memo. Migration `2027_01_09_000100_flag_fee_changes_after_invoice` (SQL `dataatease-db-update-round26c.sql`) flags existing cases.
+
+## Reason for changing draft findings (round 26)
+
+Changing or clearing a value in saved (draft) findings needs a reason, like changing completed findings; filling in a field that was still empty does not (`SearchController::findingsChanged()`). The reason is kept with the audit entry and on the search's "Edited findings" activity, which only staff see; the Client Portal shows only the case status history (with reopen reasons).
