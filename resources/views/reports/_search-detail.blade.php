@@ -17,6 +17,14 @@
 @foreach ($finals as $result)
     <div class="entry">
         @if ($title = $reports->entryTitle($result->entry))<div class="entry-title">{{ $title }}</div>@endif
+        @if ($provided = $reports->providedFacts($result->entry))
+            {{-- Round 26: what the applicant gave, then what Data At Ease verified. --}}
+            <div class="entry-sub">Provided by the Applicant</div>
+            <table class="facts qa">
+                @foreach ($provided as $label => $value)<tr><td class="k">{{ $label }}</td><td class="pre">{{ $value }}</td></tr>@endforeach
+            </table>
+            <div class="entry-sub">Verified by Data At Ease</div>
+        @endif
         <table class="facts qa">
             @foreach (($result->labels ?? []) as $key => $label)
                 @continue(! array_key_exists($key, $result->data ?? []) || ($inProgress && in_array($result->data[$key], [null, '', []], true)))

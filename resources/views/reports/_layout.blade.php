@@ -49,6 +49,7 @@
     .entry { margin: 0; page-break-inside: avoid; }
     .entry + .entry, .entry-title { margin-top: 10px; }
     .entry-title { font-weight: bold; padding: 6px 6px 4px; border-bottom: 1.5px solid #ddd; }
+    .entry-sub { font-size: 7.5pt; font-weight: bold; text-transform: uppercase; letter-spacing: .06em; color: #8a2a68; padding: 8px 6px 3px; }
     .pre { white-space: pre-wrap; }
     .auth-body { font-size: 9.5pt; line-height: 1.5; margin: 10px 0 14px; }
     .auth-body p { margin: 0 0 9px; text-align: justify; }

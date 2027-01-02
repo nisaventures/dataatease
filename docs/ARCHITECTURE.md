@@ -173,3 +173,7 @@ Anyone with `results.enter` can enter and change findings while a search is not 
 ## Collapsible sidebar sections (round 26)
 
 In the Operations Console, each sidebar section heading (`[data-nav-section]`, a button with a chevron) shows or hides its group (`.nav-group`). Hidden sections are remembered in localStorage (`dae.nav.collapsed`); the section of the current page always opens on load; a hidden section with an unread count shows a red dot. The icon-only sidebar always shows every item. The Client Portal is unchanged.
+
+## Report: provided and verified (round 26)
+
+In the PDF reports (`reports/_search-detail.blade.php`), each employment, education or other entry lists "Provided by the Applicant" (`Reports::providedFacts()`: employer, job title, dates, supervisor, phone, address, permission to contact, reason for leaving; or school, degree, major, dates attended, location, graduation) and then "Verified by Data At Ease" (the findings). Empty answers are left out; national ID fields never appear.

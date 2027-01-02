@@ -290,6 +290,50 @@ class Reports
     }
 
     /** Label shown above the findings of a per-entry result (employer, school, ...). */
+    /**
+     * What the applicant gave for one entry, for the report (round 26): shown above what Data At Ease
+     * verified. Addresses are joined into one line and dates into a period; empty answers are left out.
+     *
+     * @return array<string, string> label => value
+     */
+    public function providedFacts(?ApplicantEntry $entry): array
+    {
+        if (! $entry) {
+            return [];
+        }
+        $schema = new SectionSchema($entry->section_key);
+        $d = $entry->data ?? [];
+        $v = fn (string $key) => ($d[$key] ?? '') === '' || ($d[$key] ?? null) === null ? null : $schema->display($key, $d[$key]);
+        $place = fn (array $keys) => implode(', ', array_filter(array_map(fn ($k) => $k === 'country_code' && ($d[$k] ?? 'US') === 'US' ? null : $v($k), $keys))) ?: null;
+
+        $facts = match ($entry->section_key) {
+            'employment' => [
+                'Employer' => $v('employer'),
+                'Job Title' => $v('position'),
+                'Dates of Employment' => $schema->period($d),
+                'Supervisor' => $v('supervisor'),
+                'Employer Phone' => $v('phone'),
+                'Employer Address' => $place(['line1', 'line2', 'city', 'state', 'postal_code', 'country_code']),
+                'May We Contact This Employer?' => $v('may_contact'),
+                'Reason for Leaving' => ($d['is_current'] ?? '0') === '1' ? null : $v('leaving_reason'),
+            ],
+            'education' => [
+                'School' => $v('institution'),
+                'Degree or Qualification' => $v('degree'),
+                'Major / Field of Study' => $v('major'),
+                'Dates Attended' => $schema->period($d),
+                'Location' => $place(['city', 'state', 'country_code']),
+                'Graduated' => $v('graduated'),
+                'Graduation Date' => ($d['graduated'] ?? '') === 'yes' ? $v('graduation') : null,
+            ],
+            default => collect($schema->fields())
+                ->filter(fn ($f, $key) => SectionSchema::conditionHolds($f['show_when'] ?? null, $d) && ! in_array($f['type'], ['national_id', 'ssn'], true))
+                ->mapWithKeys(fn ($f, $key) => [$f['label'] => $v($key)])->all(),
+        };
+
+        return array_filter($facts, fn ($value) => $value !== null && $value !== '' && $value !== '—');
+    }
+
     public function entryTitle(?ApplicantEntry $entry): ?string
     {
         return $entry ? (new SectionSchema($entry->section_key))->summary($entry->data) : null;
