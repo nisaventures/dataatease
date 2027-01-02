@@ -2269,3 +2269,9 @@ document.addEventListener('input', function (e) {
     new MutationObserver(function () { clearTimeout(pending); pending = setTimeout(watch, 50); }).observe(document.body || document.documentElement, { childList: true, subtree: true });
   }
 })();
+
+/* Error pages (round 27): "Go Back" returns to the previous page, or the site's start page with no history. */
+document.addEventListener('click', function (e) {
+  if (!e.target.closest('[data-history-back]')) { return; }
+  if (history.length > 1 && document.referrer) { history.back(); } else { location.href = document.querySelector('.error-card a.btn') ? document.querySelector('.error-card a.btn').href : '/'; }
+});

@@ -201,3 +201,8 @@ Changing or clearing a value in saved (draft) findings needs a reason, like chan
 - Consents, signatures, the signed authorization and uploaded documents are never copied: a new signed authorization is always required (uploaded or signed on screen when completed on the applicant's behalf, e-signed via the emailed link). Missing sections (e.g., Education added to an order that had none) are asked for.
 - After saving a page the form now skips pages that are already complete (`ApplicationController::save`).
 - Audit event `order_reordered` (from, pages carried). No database change.
+
+### Permission popup and error pages (round 27)
+- `App\Support\PermissionDenied` (registered in `bootstrap/app.php`): a 403 for a signed-in Operations Console or Client Portal user returns to the page they came from (same area, same site, never the refused page) with a "You Do Not Have Permission" popup (`partials/permission-denied`, included by `partials/flash`). Staff are told to contact management; clients, their company administrator.
+- With no page to return to (a typed or bookmarked address), JSON requests, applicants and signed-out visitors: the branded `errors/403` page with status 403. `errors/page` also serves 404, 419, 429, 500 and 503; it avoids session and sign-in lookups so it renders when those fail.
+- The Operations dashboard's View As Client menu and the preview banner's sign-in link now need every permission the Sign In link uses (`clients.view`, `clients.impersonate-view`, `clients.sign-in-as`), so they never lead to a refused page.

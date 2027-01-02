@@ -5,7 +5,7 @@
             <p>{{ now()->format('l') }}, {{ now()->appDate() }} · Atlanta time {{ now()->format('g:i A T') }}</p>
         </div>
         <div class="page-actions">
-            @can('clients.sign-in-as')
+            @if (auth('staff')->user()->can('clients.sign-in-as') && auth('staff')->user()->can('clients.view') && auth('staff')->user()->can('clients.impersonate-view'))
                 @php $viewClients = \App\Models\Company::orderBy('name')->get(['id', 'name', 'status']); @endphp
                 <div class="dropdown client-switch">
                     <button type="button" class="btn" data-dropdown-toggle aria-haspopup="menu" aria-expanded="false"><x-icon name="eye" /> View As Client<x-icon name="chevron-down" class="icon" /></button>
@@ -27,7 +27,7 @@
                         </div>
                     </div>
                 </div>
-            @endcan
+            @endif
             <button type="button" class="btn" data-modal-open="customize-dashboard"><x-icon name="settings" /> Customize View</button>
         </div>
     </div>

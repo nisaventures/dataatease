@@ -9,12 +9,14 @@ use App\Http\Middleware\OnBehalfApplication;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\StaffApplication;
 use App\Http\Middleware\SyncPublicAssets;
+use App\Support\PermissionDenied;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 use Spatie\Permission\Middleware\RoleMiddleware;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -50,4 +52,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // Round 27: a signed-in user who opens something their role does not allow stays on the page
+        // they came from, which shows a "You Do Not Have Permission" popup (partials/flash). With no
+        // page to return to, the branded errors/403 page shows.
+        $exceptions->render(fn (HttpExceptionInterface $e, Request $request) => PermissionDenied::respond($e, $request));
     })->create();

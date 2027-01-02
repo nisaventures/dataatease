@@ -27,7 +27,7 @@
     <div class="preview-banner" role="status">
         <x-icon name="eye" class="icon" />
         <span>Read-only preview of the Client Portal for <strong>{{ \App\Support\Text::sentenceEnd($preview['company']->name) }}</strong> Nothing can be changed here.</span>
-        @if (auth('staff')->user()?->can('clients.sign-in-as'))
+        @if (auth('staff')->user()?->can('clients.sign-in-as') && auth('staff')->user()->can('clients.view'))
             <a href="{{ route('ops.clients.show', [$preview['company'], 'sign-in' => 1]) }}">Sign in as this client to make changes</a>
         @endif
         <a href="{{ route('ops.clients.show', $preview['company']) }}">Back to Operations Console</a>

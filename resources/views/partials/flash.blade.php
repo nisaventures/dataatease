@@ -8,3 +8,4 @@
         @endif
     </div>
 @endif
+@include('partials.permission-denied')

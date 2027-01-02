@@ -1753,3 +1753,20 @@ button.nav-section:focus-visible { outline: 2px solid var(--accent); outline-off
 .table-note { margin: 0; padding: 12px 20px 16px; }
 .reorder-onfile { display: flex; flex-direction: column; gap: 8px; }
 .reorder-onfile .type-chip .icon { width: 13px; height: 13px; color: var(--success, #1d7a45); vertical-align: -2px; }
+
+/* Permission popup and error pages (round 27) */
+dialog.modal.modal-notice { width: min(400px, calc(100% - 32px)); text-align: center; }
+.notice-body { padding: 30px 28px 4px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.notice-body h3 { margin: 4px 0 0; font-size: 19px; letter-spacing: -.015em; }
+.notice-body p { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.5; }
+.notice-icon { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #FF5757, #D4418E 55%, #9B27B0); box-shadow: 0 8px 24px rgba(212, 65, 142, .35); }
+.notice-icon .icon, .notice-icon svg { width: 24px; height: 24px; }
+.notice-footer { justify-content: center; padding-top: 18px; }
+.notice-footer .btn { min-width: 120px; justify-content: center; }
+.error-shell { min-height: 100vh; display: grid; place-items: center; padding: 48px var(--gutter); }
+.error-card { width: min(440px, 100%); border-radius: var(--r-xl); padding: 36px 32px 30px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.error-card .brand { margin-bottom: 14px; }
+.error-card .error-code { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.error-card h1 { margin: 0; font-size: 24px; letter-spacing: -.02em; }
+.error-card p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.5; }
+.error-card .row { margin-top: 14px; justify-content: center; flex-wrap: wrap; }
